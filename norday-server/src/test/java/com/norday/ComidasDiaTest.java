@@ -172,36 +172,41 @@ class ComidasDiaTest {
 
     /**
      * La V35, ejecutada tal cual está en el fichero sobre una tabla con filas:
-     * las que ya existen quedan a 0. En los tests la columna la crea Hibernate,
-     * así que se quita antes, como estaba antes de la V35.
+     * las que ya existen quedan a 0.
+     *
+     * Nunca se toca la tabla real {@code mascota}: el test no hace DDL sobre
+     * ella. Todo ocurre en una transacción que se deshace al final, dentro de
+     * un esquema propio {@code prueba_v35}, con {@code search_path} puesto
+     * sólo para esa transacción ({@code SET LOCAL}). Así la V35 cae sobre
+     * {@code prueba_v35.mascota}, una tabla con la forma de antes de la V35
+     * (sin {@code comidas_dia}). Si el test hiciera ALTER sobre la tabla real,
+     * las consultas preparadas de las conexiones del pool quedarían con la
+     * forma vieja y el siguiente test que las usara fallaría.
      */
     @Test
     void laV35_dejaLasFilasQueYaExistian_aCero() throws Exception {
-        tx.executeWithoutResult(estado -> {
-            em.createNativeQuery("UPDATE mascota SET comidas_dia = 2 WHERE usuario_id = :u")
-                    .setParameter("u", usuarioId).executeUpdate();
-            em.createNativeQuery("ALTER TABLE mascota DROP COLUMN comidas_dia").executeUpdate();
-        });
-        try {
-            String sql = new ClassPathResource("db/migration/V35__comidas_dia.sql")
-                    .getContentAsString(StandardCharsets.UTF_8);
-            List<String> sentencias = Arrays.stream(sql.replaceAll("(?m)^--.*$", "").split(";"))
-                    .map(String::trim)
-                    .filter(s -> !s.isEmpty())
-                    .toList();
-            assertEquals(1, sentencias.size());
-            tx.executeWithoutResult(estado -> sentencias.forEach(
-                    s -> em.createNativeQuery(s).executeUpdate()));
+        String sql = new ClassPathResource("db/migration/V35__comidas_dia.sql")
+                .getContentAsString(StandardCharsets.UTF_8);
+        List<String> sentencias = Arrays.stream(sql.replaceAll("(?m)^--.*$", "").split(";"))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
+        assertEquals(1, sentencias.size());
 
-            Number comidas = tx.execute(estado -> (Number) em.createNativeQuery(
-                    "SELECT comidas_dia FROM mascota WHERE usuario_id = :u")
-                    .setParameter("u", usuarioId).getSingleResult());
-            assertEquals(0, comidas.intValue());
-        } finally {
-            // Si la migración no llegó a crear la columna, que el resto de la suite no la eche de menos.
-            tx.executeWithoutResult(estado -> em.createNativeQuery(
-                    "ALTER TABLE mascota ADD COLUMN IF NOT EXISTS comidas_dia INTEGER NOT NULL DEFAULT 0")
-                    .executeUpdate());
-        }
+        Number comidas = tx.execute(estado -> {
+            em.createNativeQuery("CREATE SCHEMA prueba_v35").executeUpdate();
+            em.createNativeQuery("SET LOCAL search_path TO prueba_v35").executeUpdate();
+            em.createNativeQuery("CREATE TABLE prueba_v35.mascota (usuario_id INTEGER NOT NULL)")
+                    .executeUpdate();
+            em.createNativeQuery("INSERT INTO prueba_v35.mascota (usuario_id) VALUES (1)")
+                    .executeUpdate();
+            sentencias.forEach(s -> em.createNativeQuery(s).executeUpdate());
+            Number resultado = (Number) em.createNativeQuery(
+                    "SELECT comidas_dia FROM prueba_v35.mascota").getSingleResult();
+            estado.setRollbackOnly(); // el esquema y la tabla desaparecen solos
+            return resultado;
+        });
+
+        assertEquals(0, comidas.intValue());
     }
 }
