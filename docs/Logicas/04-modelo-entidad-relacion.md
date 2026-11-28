@@ -311,6 +311,8 @@ Los productos pueden estar relacionados con:
 
 `version_minima_core` (`varchar(20)`, nula, V30): desde qué versión del core de Flutter (cabecera `X-Norday-Core`) se ve y se vende el producto; nula = todos. No viaja al cliente. Las reglas, en `03`, «Versión mínima del core».
 
+`fecha_alta` (`date`, nula, V36): día (UTC) en que se dio de alta el producto; la pone sola el `@PrePersist` de `Producto`. Nula = de antes de que existiera el campo (no se rellenó) y nunca cuenta como novedad. Viaja al catálogo como `fechaAlta`. Ver `docs/funcionamiento/catalogos.md`.
+
 ### Oferta
 
 Un periodo en el que un producto se vende a un precio (tabla `oferta`, V28; Nori vestida, N-4):

@@ -41,6 +41,17 @@ justo para cazar a otro módulo sembrando sin `origenApp`.
 El saldo de puntos (UsuarioMoneda) es único y compartido entre todas las
 apps del ecosistema — no crear muros entre apps.
 
+## Fecha de alta del producto
+
+`Producto.fechaAlta` (`fecha_alta`, `DATE`, V36) se pone sola al crear el
+producto: un `@PrePersist` la fija a `LocalDate.now(ZoneOffset.UTC)` si está
+vacía. Un producto que ya existe no se toca: **NULL significa «de antes de que
+existiera el campo»**, nunca cuenta como novedad, y ni la migración ni los
+initializers rellenan nada. Sale en el catálogo
+(`GET /api/gamificacion/productos/catalogo`) como `"2026-11-27"` o `null`. Sirve
+para las «novedades» de la tienda (alta hace 30 días o menos), que calculará el
+core; el backend solo guarda y devuelve la fecha.
+
 ## Lo retirado del catálogo
 
 Retirado no es borrado: si la fila ya existía, queda en la BD con

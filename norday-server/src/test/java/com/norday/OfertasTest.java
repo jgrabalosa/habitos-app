@@ -115,6 +115,7 @@ class OfertasTest {
         Set<String> esperados = new HashSet<>(CAMPOS_DE_ANTES);
         esperados.add("coleccion");
         esperados.add("ofertas");
+        esperados.add("fechaAlta");
         assertEquals(esperados, campos(prenda));
         assertEquals("NAVIDAD_2026", prenda.get("coleccion").asText());
         JsonNode ofertas = prenda.get("ofertas");
@@ -165,6 +166,7 @@ class OfertasTest {
         JsonNode producto = inventario.get(0).get("producto");
         Set<String> esperados = new HashSet<>(CAMPOS_DE_ANTES);
         esperados.add("coleccion");
+        esperados.add("fechaAlta");
         assertEquals(esperados, campos(producto), "el inventario no trae ofertas");
 
         JsonNode exportado = json.readTree(mockMvc.perform(
