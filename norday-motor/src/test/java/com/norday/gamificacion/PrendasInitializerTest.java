@@ -45,7 +45,7 @@ class PrendasInitializerTest {
         when(ofertaDAO.deProducto(anyInt())).thenReturn(List.of());
         inicializador.run();
         ArgumentCaptor<Oferta> ofertas = ArgumentCaptor.forClass(Oferta.class);
-        verify(ofertaDAO, times(4)).save(ofertas.capture());
+        verify(ofertaDAO, times(6)).save(ofertas.capture());
         return ofertas.getAllValues().stream()
                 .collect(Collectors.toMap(o -> o.getProducto().getCodigo(), o -> o));
     }
@@ -58,6 +58,9 @@ class PrendasInitializerTest {
         assertEquals(0, ofertas.get("PRENDA_GORRO_NOEL").getPrecio());
         assertEquals(LocalDate.of(2027, 1, 7), ofertas.get("PRENDA_TRAJE_NOEL").getHasta());
         assertEquals(LocalDate.of(2027, 2, 28), ofertas.get("PRENDA_BUFANDA").getHasta());
+        // Las dos comidas de temporada (T-078) salen por el mismo camino.
+        assertEquals(LocalDate.of(2027, 2, 28), ofertas.get("COMIDA_CHOCOLATE").getHasta());
+        assertEquals(150, ofertas.get("COMIDA_TURRON").getPrecio());
     }
 
     @Test
@@ -67,5 +70,7 @@ class PrendasInitializerTest {
                 o.getProducto().getCodigo()));
         assertEquals(LocalDate.of(2027, 1, 7), ofertas.get("PRENDA_GORRO_NOEL").getDesde());
         assertEquals(LocalDate.of(2027, 2, 28), ofertas.get("PRENDA_GORRO_LANA").getDesde());
+        assertEquals(LocalDate.of(2027, 2, 28), ofertas.get("COMIDA_CHOCOLATE").getDesde());
+        assertEquals(LocalDate.of(2027, 1, 7), ofertas.get("COMIDA_TURRON").getDesde());
     }
 }

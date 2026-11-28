@@ -12,7 +12,12 @@ tienda, con `origenApp = habitos`), `LogrosEnfoqueInitializer` (enfoque: los
 21 logros de Norday Focus, con `origenApp = enfoque`) y
 `CatalogoGamificacionInitializer` (gamificacion; también las cuatro prendas
 de Nori, genéricas, con su colección, la versión mínima del core y su
-oferta: ver «Catálogo de productos» en `docs/Logicas/03`).
+oferta: ver «Catálogo de productos» en `docs/Logicas/03`) y las cinco comidas
+nuevas (T-078, lista `COMIDAS`, versión mínima `0.65.0`). Las comidas de
+temporada (chocolate, turrón) llevan oferta con el mismo criterio que las
+prendas, desde un método propio (`inicializarComidas`); las demás no llevan
+oferta y se venden siempre. Cambiar el nombre de un producto que ya existe
+exige migración (el initializer no toca lo creado): V37 con `COMIDA_BASICA`.
 
 La comprobación de idempotencia de logros y productos es **por código,
 fila a fila** (`findByCodigo(...) != null` → saltar), no una guarda
