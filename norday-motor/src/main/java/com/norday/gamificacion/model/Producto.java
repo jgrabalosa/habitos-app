@@ -4,6 +4,9 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+
 @Entity
 @Table(name = "producto")
 public class Producto {
@@ -64,6 +67,21 @@ public class Producto {
     @Column(name = "version_minima_core", length = 20)
     private String versionMinimaCore;
 
+    /**
+     * Día (UTC) en que se dio de alta el producto; la pone sola el
+     * @PrePersist. NULL = de antes de que existiera el campo: nunca cuenta
+     * como novedad. No se rellena en lo que ya existe.
+     */
+    @Column(name = "fecha_alta")
+    private LocalDate fechaAlta;
+
+    @PrePersist
+    void alCrear() {
+        if (fechaAlta == null) {
+            fechaAlta = LocalDate.now(ZoneOffset.UTC);
+        }
+    }
+
     // Constructor vacío — obligatorio para JPA
     public Producto() {}
 
@@ -122,6 +140,8 @@ public class Producto {
 
     public String getVersionMinimaCore() { return versionMinimaCore; }
     public void setVersionMinimaCore(String versionMinimaCore) { this.versionMinimaCore = versionMinimaCore; }
+
+    public LocalDate getFechaAlta() { return fechaAlta; }
 
     @Override
     public String toString() {
