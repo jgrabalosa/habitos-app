@@ -28,7 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Fecha de alta del producto (T-106): la pone sola el @PrePersist (UTC), lo que
- * ya existía se queda en NULL aunque corran los initializers, la V37 tal cual
+ * ya existía se queda en NULL aunque corran los initializers, la V36 tal cual
  * está en el fichero no falla si la columna ya existe, y el catálogo por HTTP
  * la devuelve (o null).
  */
@@ -90,8 +90,8 @@ class FechaAltaProductoTest {
     }
 
     @Test
-    void laV37_ejecutadaTalCual_noFallaAunqueLaColumnaYaExista() throws Exception {
-        String sql = new ClassPathResource("db/migration/V37__fecha_alta_producto.sql")
+    void laV36_ejecutadaTalCual_noFallaAunqueLaColumnaYaExista() throws Exception {
+        String sql = new ClassPathResource("db/migration/V36__fecha_alta_producto.sql")
                 .getContentAsString(StandardCharsets.UTF_8);
         String sentencia = sql.replaceAll("(?m)^--.*$", "").trim();
         assertTrue(sentencia.endsWith(";"));

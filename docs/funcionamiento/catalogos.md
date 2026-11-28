@@ -43,7 +43,7 @@ apps del ecosistema — no crear muros entre apps.
 
 ## Fecha de alta del producto
 
-`Producto.fechaAlta` (`fecha_alta`, `DATE`, V37) se pone sola al crear el
+`Producto.fechaAlta` (`fecha_alta`, `DATE`, V36) se pone sola al crear el
 producto: un `@PrePersist` la fija a `LocalDate.now(ZoneOffset.UTC)` si está
 vacía. Un producto que ya existe no se toca: **NULL significa «de antes de que
 existiera el campo»**, nunca cuenta como novedad, y ni la migración ni los
