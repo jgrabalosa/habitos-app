@@ -25,6 +25,26 @@ todo-o-nada sobre la tabla entera: el catálogo de logros lo siembran dos
 módulos distintos, y una guarda global haría que el segundo en arrancar no
 sembrara nada.
 
+## Los fondos de la casa de Nori
+
+T-067a. Un fondo es el momento del cielo que se pinta detrás de la casa de
+Nori. Hoy hay dos, en la lista `FONDOS` de `CatalogoGamificacionInitializer`
+(método `inicializarFondos`, junto a las comidas):
+
+- `FONDO_ATARDECER` («Atardecer») y `FONDO_LLUVIA` («Lluvia»). Los códigos
+  tienen que coincidir con los del core (`lib/theme/casa_nori.dart`).
+- Son `EQUIPABLE`, categoría `Fondo` (un sitio más, como `Cabeza` o `Cuerpo`:
+  una sola cosa puesta por sitio, `usuario_equipado`), colección `CASA`,
+  genéricos (`origenApp = null`) y están en la lista de vigentes, así que el
+  arranque no los retira.
+- **Sin oferta**: se venden siempre, a 1000 puntos, como los temas.
+- Solo los ve y los compra un core `0.65.0` o más (`VERSION_CORE_CASA`, el
+  mismo que las comidas): uno anterior no los trae en el catálogo.
+- **Noche es lo de serie y no es un producto**: sin fondo puesto, la casa
+  está de noche. Desequipar el fondo vuelve a ella.
+- Equipar y desequipar usan los endpoints de siempre; poner un fondo no toca
+  las prendas puestas.
+
 ## Catálogos compartidos
 
 Los catálogos de logros y productos distinguen a qué app pertenecen con el
