@@ -169,6 +169,24 @@ public class CatalogoGamificacionInitializer implements CommandLineRunner {
     );
 
     /**
+     * Un fondo de la casa de Nori (T-067a): un momento del cielo que se
+     * pinta detrás de la casa. Es un equipable de la categoría "Fondo" (un
+     * sitio más, como "Cabeza" o "Cuerpo") y se vende siempre a [precio], sin
+     * oferta. La noche es lo de serie y no es un producto.
+     */
+    private record Fondo(String codigo, String nombre, String descripcion, int precio) {}
+
+    /** El core que sabe pintar los fondos: el mismo que las comidas, la versión grande. */
+    static final String VERSION_CORE_CASA = "0.65.0";
+
+    // Los códigos tienen que coincidir con los del core (lib/theme/casa_nori.dart).
+    static final List<Fondo> FONDOS = List.of(
+            new Fondo("FONDO_ATARDECER", "Atardecer",
+                    "El cielo se tiñe de naranja detrás de la casa.", 1000),
+            new Fondo("FONDO_LLUVIA", "Lluvia",
+                    "Llueve fuera; dentro, Nori está a gusto.", 1000));
+
+    /**
      * Una prenda de Nori (Nori vestida, N-13): genérica, para todas las apps.
      * El sitio es la categoría (una equipada por sitio, V29). Se vende con
      * una sola oferta, a [precio], desde el día del alta hasta [hasta].
@@ -301,6 +319,7 @@ public class CatalogoGamificacionInitializer implements CommandLineRunner {
 
         creados += inicializarPrendas();
         creados += inicializarComidas();
+        creados += inicializarFondos();
 
         if (creados > 0) {
             log.info("Productos nuevos creados: {}", creados);
@@ -318,12 +337,13 @@ public class CatalogoGamificacionInitializer implements CommandLineRunner {
         // el catálogo de la otra app.
         // Las prendas también son genéricas (origenApp null): si no estuvieran
         // aquí, el siguiente arranque las retiraría.
-        // Y las comidas nuevas, por lo mismo.
-        Set<String> codigosVigentes = Stream.concat(
-                        Stream.concat(
-                                Arrays.stream(PRODUCTOS).map(datos -> datos[0]),
-                                PRENDAS.stream().map(Prenda::codigo)),
-                        COMIDAS.stream().map(Comida::codigo))
+        // Y las comidas nuevas y los fondos de la casa, por lo mismo.
+        Set<String> codigosVigentes = Stream.of(
+                        Arrays.stream(PRODUCTOS).map(datos -> datos[0]),
+                        PRENDAS.stream().map(Prenda::codigo),
+                        COMIDAS.stream().map(Comida::codigo),
+                        FONDOS.stream().map(Fondo::codigo))
+                .flatMap(c -> c)
                 .collect(Collectors.toSet());
 
         List<Producto> candidatosRetirada = new ArrayList<>();
@@ -427,5 +447,28 @@ public class CatalogoGamificacionInitializer implements CommandLineRunner {
             }
         }
         return creadas;
+    }
+
+    /**
+     * Da de alta los fondos de la casa de Nori (T-067a). Se crean una vez,
+     * por código, y lo que ya existe no se toca. Sin oferta: se venden siempre
+     * a su precio, como los temas.
+     *
+     * @return cuántos fondos se han creado.
+     */
+    private int inicializarFondos() {
+        int creados = 0;
+        for (Fondo datos : FONDOS) {
+            if (productoDAO.findByCodigo(datos.codigo()) != null) {
+                continue; // ya existe, no lo tocamos
+            }
+            Producto producto = new Producto(datos.codigo(), datos.nombre(), datos.descripcion(),
+                    "Fondo", "EQUIPABLE", datos.precio(), null);
+            producto.setColeccion("CASA");
+            producto.setVersionMinimaCore(VERSION_CORE_CASA);
+            productoDAO.save(producto);
+            creados++;
+        }
+        return creados;
     }
 }

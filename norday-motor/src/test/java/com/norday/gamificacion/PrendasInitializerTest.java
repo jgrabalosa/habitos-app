@@ -2,6 +2,7 @@ package com.norday.gamificacion;
 
 import com.norday.gamificacion.config.CatalogoGamificacionInitializer;
 import com.norday.gamificacion.model.Oferta;
+import com.norday.gamificacion.model.Producto;
 import com.norday.gamificacion.repository.ILogroDAO;
 import com.norday.gamificacion.repository.IOfertaDAO;
 import com.norday.gamificacion.repository.IProductoDAO;
@@ -72,5 +73,55 @@ class PrendasInitializerTest {
         assertEquals(LocalDate.of(2027, 2, 28), ofertas.get("PRENDA_GORRO_LANA").getDesde());
         assertEquals(LocalDate.of(2027, 2, 28), ofertas.get("COMIDA_CHOCOLATE").getDesde());
         assertEquals(LocalDate.of(2027, 1, 7), ofertas.get("COMIDA_TURRON").getDesde());
+    }
+
+    // Los dos fondos de la casa de Nori (T-067a).
+
+    private List<Producto> productosGuardadosAlArrancar() {
+        when(reloj.ahora()).thenReturn(Instant.parse("2026-11-20T00:30:00Z"));
+        when(logroDAO.findAll()).thenReturn(List.of());
+        when(productoDAO.findAll()).thenReturn(List.of());
+        when(ofertaDAO.deProducto(anyInt())).thenReturn(List.of());
+        inicializador.run();
+        ArgumentCaptor<Producto> productos = ArgumentCaptor.forClass(Producto.class);
+        verify(productoDAO, atLeastOnce()).save(productos.capture());
+        return productos.getAllValues();
+    }
+
+    @Test
+    void losDosFondos_seCreanConSusDatos_ySinOferta() {
+        List<Producto> fondos = productosGuardadosAlArrancar().stream()
+                .filter(p -> p.getCodigo().startsWith("FONDO_")).toList();
+        assertEquals(List.of("FONDO_ATARDECER", "FONDO_LLUVIA"),
+                fondos.stream().map(Producto::getCodigo).toList());
+        fondos.forEach(p -> {
+            assertEquals("Fondo", p.getCategoria(), p.getCodigo());
+            assertEquals("EQUIPABLE", p.getTipo(), p.getCodigo());
+            assertEquals(1000, p.getPrecio(), p.getCodigo());
+            assertEquals("CASA", p.getColeccion(), p.getCodigo());
+            assertEquals("0.65.0", p.getVersionMinimaCore(), p.getCodigo());
+            assertNull(p.getOrigenApp(), p.getCodigo());
+            assertFalse(p.getDescripcion().isBlank(), p.getCodigo());
+        });
+        // Solo las seis ofertas de temporada: los fondos se venden siempre.
+        verify(ofertaDAO, times(6)).save(any(Oferta.class));
+    }
+
+    @Test
+    void losFondosQueYaExisten_noSeVuelvenACrearNiSeRetiran() {
+        Producto atardecer = new Producto("FONDO_ATARDECER", "Atardecer", "x", "Fondo", "EQUIPABLE", 1000, null);
+        when(reloj.ahora()).thenReturn(Instant.parse("2026-11-20T00:30:00Z"));
+        when(logroDAO.findAll()).thenReturn(List.of());
+        when(productoDAO.findAll()).thenReturn(List.of(atardecer));
+        lenient().when(productoDAO.findByCodigo(anyString())).thenReturn(null);
+        when(productoDAO.findByCodigo("FONDO_ATARDECER")).thenReturn(atardecer);
+        when(ofertaDAO.deProducto(anyInt())).thenReturn(List.of());
+        inicializador.run();
+
+        ArgumentCaptor<Producto> productos = ArgumentCaptor.forClass(Producto.class);
+        verify(productoDAO, atLeastOnce()).save(productos.capture());
+        assertTrue(productos.getAllValues().stream()
+                .noneMatch(p -> "FONDO_ATARDECER".equals(p.getCodigo())), "ya existía");
+        assertTrue(atardecer.isActivo(), "está en el catálogo del motor: no se retira");
     }
 }
