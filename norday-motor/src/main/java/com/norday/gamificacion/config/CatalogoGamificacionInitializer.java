@@ -137,8 +137,36 @@ public class CatalogoGamificacionInitializer implements CommandLineRunner {
             // {"AVATAR_PINGUINO", "Pingüino", "Avatar ilustrado de pingüino", "Avatar", "EQUIPABLE", "500"},
             // {"AVATAR_LEON", "León", "Avatar ilustrado de león", "Avatar", "EQUIPABLE", "500"},
             // placeholder: falta imagen/icono real. Precio del rebalanceo del 24-nov-2026.
-            {"COMIDA_BASICA", "Comida", "Alimenta a tu mascota y gana experiencia", "Consumible", "CONSUMIBLE", "100"},
+            // Sigue siendo la comida de bienvenida; solo cambia el nombre (V37).
+            {"COMIDA_BASICA", "Bayas del bosque", "Bayas del bosque para Nori: alimentan y dan experiencia", "Consumible", "CONSUMIBLE", "100"},
     };
+
+    /**
+     * Una comida de Nori (T-078). Con [hasta] y [coleccion] es de temporada:
+     * se vende solo con su oferta, a [precio]. Sin ellos se vende siempre.
+     */
+    private record Comida(String codigo, String nombre, String descripcion, int precio,
+                          String coleccion, LocalDate hasta) {}
+
+    /** El core que sabe pintar las cinco comidas nuevas. */
+    static final String VERSION_CORE_COMIDAS = "0.65.0";
+
+    // Las cinco comidas que acompañan a COMIDA_BASICA. Los códigos tienen que
+    // coincidir con los del core. Todas dan lo mismo al comerlas (usarProducto).
+    static final List<Comida> COMIDAS = List.of(
+            new Comida("COMIDA_AGUA_FRESCA", "Agua fresca",
+                    "Agua fresca para Nori: alimenta y da experiencia", 50, null, null),
+            new Comida("COMIDA_CHOCOLATE", "Chocolate caliente",
+                    "Chocolate caliente para Nori: alimenta y da experiencia", 150,
+                    "INVIERNO_2026", LocalDate.of(2027, 2, 28)),
+            new Comida("COMIDA_TURRON", "Turrón",
+                    "Turrón para Nori: alimenta y da experiencia", 150,
+                    "NAVIDAD_2026", LocalDate.of(2027, 1, 7)),
+            new Comida("COMIDA_AGUA_GAS", "Agua con gas",
+                    "Agua con gas para Nori: alimenta y da experiencia", 200, null, null),
+            new Comida("COMIDA_MIEL", "Miel de flor",
+                    "Miel de flor para Nori: alimenta y da experiencia", 250, null, null)
+    );
 
     /**
      * Una prenda de Nori (Nori vestida, N-13): genérica, para todas las apps.
@@ -272,6 +300,7 @@ public class CatalogoGamificacionInitializer implements CommandLineRunner {
         }
 
         creados += inicializarPrendas();
+        creados += inicializarComidas();
 
         if (creados > 0) {
             log.info("Productos nuevos creados: {}", creados);
@@ -289,9 +318,12 @@ public class CatalogoGamificacionInitializer implements CommandLineRunner {
         // el catálogo de la otra app.
         // Las prendas también son genéricas (origenApp null): si no estuvieran
         // aquí, el siguiente arranque las retiraría.
+        // Y las comidas nuevas, por lo mismo.
         Set<String> codigosVigentes = Stream.concat(
-                        Arrays.stream(PRODUCTOS).map(datos -> datos[0]),
-                        PRENDAS.stream().map(Prenda::codigo))
+                        Stream.concat(
+                                Arrays.stream(PRODUCTOS).map(datos -> datos[0]),
+                                PRENDAS.stream().map(Prenda::codigo)),
+                        COMIDAS.stream().map(Comida::codigo))
                 .collect(Collectors.toSet());
 
         List<Producto> candidatosRetirada = new ArrayList<>();
@@ -359,6 +391,36 @@ public class CatalogoGamificacionInitializer implements CommandLineRunner {
                 creadas++;
             }
             if (ofertaDAO.deProducto(producto.getProductoId()).isEmpty()) {
+                LocalDate inicio = desde.isAfter(datos.hasta()) ? datos.hasta() : desde;
+                ofertaDAO.save(new Oferta(producto, inicio, datos.hasta(), datos.precio()));
+                log.info("Oferta de {}: del {} al {}, a {}", datos.codigo(), inicio, datos.hasta(), datos.precio());
+            }
+        }
+        return creadas;
+    }
+
+    /**
+     * Crea las comidas nuevas que falten (CONSUMIBLE, categoría «Consumible»,
+     * versión mínima del core 0.65.0). Una comida que ya existe no se toca.
+     * Las de temporada reciben su oferta igual que las prendas (mismo
+     * criterio de inicio); las demás no llevan oferta y se venden siempre.
+     *
+     * @return cuántas comidas se han creado.
+     */
+    private int inicializarComidas() {
+        LocalDate desde = LocalDate.ofInstant(reloj.ahora(), ZoneOffset.UTC).minusDays(1);
+        int creadas = 0;
+        for (Comida datos : COMIDAS) {
+            Producto producto = productoDAO.findByCodigo(datos.codigo());
+            if (producto == null) {
+                producto = new Producto(datos.codigo(), datos.nombre(), datos.descripcion(),
+                        "Consumible", "CONSUMIBLE", datos.precio(), null);
+                producto.setColeccion(datos.coleccion());
+                producto.setVersionMinimaCore(VERSION_CORE_COMIDAS);
+                productoDAO.save(producto);
+                creadas++;
+            }
+            if (datos.hasta() != null && ofertaDAO.deProducto(producto.getProductoId()).isEmpty()) {
                 LocalDate inicio = desde.isAfter(datos.hasta()) ? datos.hasta() : desde;
                 ofertaDAO.save(new Oferta(producto, inicio, datos.hasta(), datos.precio()));
                 log.info("Oferta de {}: del {} al {}, a {}", datos.codigo(), inicio, datos.hasta(), datos.precio());

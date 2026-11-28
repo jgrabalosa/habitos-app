@@ -606,8 +606,18 @@ Actualmente el catálogo contiene:
 | `TEMA_PROFUNDIDAD` | Profundidad | Equipable | 1250 | Identidad visual |
 | `TEMA_NEOTOKYO_PLUS` | Neotokyo+ | Equipable | 1250 | Identidad visual |
 | `TEMA_DULCE` | Dulce | Equipable | 1250 | Identidad visual |
-| `COMIDA_BASICA` | Comida | Consumible | 100 | Alimentar a la mascota y ganar experiencia |
+| `COMIDA_BASICA` | Bayas del bosque | Consumible | 100 | Alimentar a la mascota y ganar experiencia (la comida de bienvenida; V37 le cambió el nombre) |
 | `PAUSA_HABITO` | Pausa | Consumible | 350 | Pausar un hábito (ver «Pausa») |
+
+Las otras cinco comidas (T-078), genéricas, `CONSUMIBLE`, categoría «Consumible», con versión mínima del core `0.65.0` (un core anterior no las ve). Todas dan lo mismo que las Bayas (15 XP) y comparten el tope de 3 comidas al día (`usarProducto` trata igual todo `COMIDA_*`):
+
+| Código | Producto | Precio | Venta |
+|---|---|---:|---|
+| `COMIDA_AGUA_FRESCA` | Agua fresca | 50 | siempre |
+| `COMIDA_CHOCOLATE` | Chocolate caliente | 150 | oferta hasta el 28-feb-2027 (`INVIERNO_2026`) |
+| `COMIDA_TURRON` | Turrón | 150 | oferta hasta el 7-ene-2027 (`NAVIDAD_2026`) |
+| `COMIDA_AGUA_GAS` | Agua con gas | 200 | siempre |
+| `COMIDA_MIEL` | Miel de flor | 250 | siempre |
 
 Precios del rebalanceo del 24-nov-2026 (migración V34, ver `docs/decisiones/2026-11-24-precios-tienda.md`): lo que se gana no cambió, lo que se compra cuesta más. Lo ya comprado y los saldos no se tocaron.
 
