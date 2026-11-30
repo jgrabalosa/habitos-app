@@ -46,7 +46,8 @@ class PrendasInitializerTest {
         when(ofertaDAO.deProducto(anyInt())).thenReturn(List.of());
         inicializador.run();
         ArgumentCaptor<Oferta> ofertas = ArgumentCaptor.forClass(Oferta.class);
-        verify(ofertaDAO, times(6)).save(ofertas.capture());
+        // Siete ofertas de temporada: las cuatro prendas, las dos comidas y las luces (T-068a).
+        verify(ofertaDAO, times(7)).save(ofertas.capture());
         return ofertas.getAllValues().stream()
                 .collect(Collectors.toMap(o -> o.getProducto().getCodigo(), o -> o));
     }
@@ -62,6 +63,9 @@ class PrendasInitializerTest {
         // Las dos comidas de temporada (T-078) salen por el mismo camino.
         assertEquals(LocalDate.of(2027, 2, 28), ofertas.get("COMIDA_CHOCOLATE").getHasta());
         assertEquals(150, ofertas.get("COMIDA_TURRON").getPrecio());
+        // Las luces de invierno (T-068a) salen por el mismo camino.
+        assertEquals(LocalDate.of(2027, 2, 28), ofertas.get("OBJETO_LUCES_INVIERNO").getHasta());
+        assertEquals(400, ofertas.get("OBJETO_LUCES_INVIERNO").getPrecio());
     }
 
     @Test
@@ -103,8 +107,9 @@ class PrendasInitializerTest {
             assertNull(p.getOrigenApp(), p.getCodigo());
             assertFalse(p.getDescripcion().isBlank(), p.getCodigo());
         });
-        // Solo las seis ofertas de temporada: los fondos se venden siempre.
-        verify(ofertaDAO, times(6)).save(any(Oferta.class));
+        // Solo las siete ofertas de temporada (las luces de invierno incluidas):
+        // los fondos se venden siempre.
+        verify(ofertaDAO, times(7)).save(any(Oferta.class));
     }
 
     @Test

@@ -45,6 +45,9 @@ public class ProductoService {
     /** La que se regala al elegir identidad en el onboarding. */
     private static final String CODIGO_COMIDA_BIENVENIDA = "COMIDA_BASICA";
 
+    /** La alfombra que se regala con la elección de identidad (solo core 0.65.0 o más). */
+    private static final String CODIGO_ALFOMBRA_BIENVENIDA = "OBJETO_ALFOMBRA_REDONDA";
+
     @Autowired
     private IProductoDAO productoDAO;
 
@@ -465,6 +468,16 @@ public class ProductoService {
      */
     @Transactional
     public List<String> otorgarIdentidadElegida(Usuario usuario, int productoId) {
+        return otorgarIdentidadElegida(usuario, productoId, null);
+    }
+
+    /**
+     * La misma elección, desde un cliente con el core [versionCore] (cabecera
+     * X-Norday-Core). La versión solo decide la alfombra de regalo (ver
+     * regalarAlfombraDeBienvenida); lo demás no cambia.
+     */
+    @Transactional
+    public List<String> otorgarIdentidadElegida(Usuario usuario, int productoId, String versionCore) {
         bloquearUsuario(usuario);
         Producto producto = productoDAO.findById(productoId);
         if (producto == null || !producto.isActivo()) {
@@ -489,8 +502,48 @@ public class ProductoService {
         );
 
         regalarComidaDeBienvenida(usuario);
+        regalarAlfombraDeBienvenida(usuario, versionCore);
 
         return otorgarLogroDeIdentidad(usuario, producto);
+    }
+
+    /**
+     * La alfombra de la casa de Nori, puesta en el sitio Suelo, con la
+     * elección de identidad (T-068a). Solo la regala un core que sabe pintarla
+     * (la versión 0.65.0 o más): una APK más vieja no la ve ni la pinta, y el
+     * inventario no se filtra por core, así que sin esta comprobación recibiría
+     * una alfombra invisible. El core nuevo la conseguirá al abrir la casa
+     * (T-068b). Sin cabecera, no sale: es lo normal y no se avisa.
+     *
+     * Las mismas reglas que la comida: nunca tumba la elección, no usa
+     * otorgarProducto (que lanza excepción y marcaría la transacción entera), y
+     * se avisa en el log si la alfombra no está en el catálogo activo.
+     */
+    private void regalarAlfombraDeBienvenida(Usuario usuario, String versionCore) {
+        Producto alfombra = productoDAO.findByCodigo(CODIGO_ALFOMBRA_BIENVENIDA);
+        if (alfombra == null || !alfombra.isActivo()) {
+            log.warn("Alfombra de bienvenida: {} no está en el catálogo activo, "
+                            + "el usuario {} se queda sin ella",
+                    CODIGO_ALFOMBRA_BIENVENIDA, usuario.getUsuarioId());
+            return;
+        }
+        if (!VersionCore.alcanza(versionCore, alfombra.getVersionMinimaCore())) {
+            return;
+        }
+        if (usuarioProductoDAO.findByUsuarioYProducto(
+                usuario.getUsuarioId(), alfombra.getProductoId()) != null) {
+            return;
+        }
+
+        UsuarioProducto nueva = new UsuarioProducto(usuario, alfombra, 1);
+        nueva.setEquipado(true);
+        usuarioProductoDAO.save(nueva);
+        usuarioEquipadoDAO.poner(usuario.getUsuarioId(), alfombra.getCategoria(), nueva.getUsuarioProductoId());
+
+        usuarioMonedaService.registrarMovimiento(
+                usuario, 0, "REGALO", alfombra.getProductoId(),
+                "Alfombra de bienvenida"
+        );
     }
 
     /**

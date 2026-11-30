@@ -76,3 +76,13 @@ cubre todo lo anterior, incluido el borrado con dos hábitos. Tiene que ser de
 integración: el fallo original es de la clave ajena y un unitario con DAOs
 mockeados no lo ve. `AutorizacionPorUsuarioTest` ya cubre el 403 del `GET`
 con el id de otro usuario.
+
+## Sitios de la casa de Nori (producto, no categoría del usuario)
+
+T-068a. Las categorías `Suelo`, `Izquierda`, `Derecha` y `Arriba` son la
+categoría de un producto de la tienda (`producto.categoria`), no una categoría
+propia de `/api/categorias`. Son los cuatro sitios donde se coloca un objeto de
+la casa de Nori (`OBJETO_*` en `CatalogoGamificacionInitializer`): como con
+`Cabeza` o `Cuerpo`, **una sola cosa puesta por sitio** en `usuario_equipado`.
+Poner un objeto en un sitio sustituye al que hubiera; los fondos (`Fondo`) y
+las prendas no lo tocan.

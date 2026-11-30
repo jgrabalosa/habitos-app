@@ -222,6 +222,45 @@ public class CatalogoGamificacionInitializer implements CommandLineRunner {
                     "Cuerpo", "NAVIDAD_2026", 500, LocalDate.of(2027, 1, 7))
     );
 
+    /**
+     * Un objeto de la casa de Nori (T-068a): algo que se coloca en uno de los
+     * cuatro sitios de la casa (Suelo, Izquierda, Derecha, Arriba). El sitio es
+     * la categoría (un objeto puesto por sitio). Se vende a [precio]; con [hasta]
+     * lleva una oferta de temporada, con el mismo criterio que las prendas.
+     */
+    private record Objeto(String codigo, String nombre, String descripcion, String sitio,
+                          String coleccion, int precio, LocalDate hasta) {}
+
+    // Los códigos y los sitios tienen que coincidir con los del core
+    // (lib/theme/casa_nori.dart). Los precios y los textos son provisionales
+    // hasta tener el arte. Las luces de invierno son la única oferta de temporada.
+    // Se usa VERSION_CORE_CASA: el mismo core 0.65.0 que los fondos.
+    static final List<Objeto> OBJETOS = List.of(
+            new Objeto("OBJETO_ALFOMBRA_REDONDA", "Alfombra redonda",
+                    "Redonda y mullida: el primer regalo de la casa.", "Suelo", "CASA", 0, null),
+            new Objeto("OBJETO_COJIN_GRANDE", "Cojín grande",
+                    "Para hundirse en él toda la tarde.", "Suelo", "CASA", 300, null),
+            new Objeto("OBJETO_ESTERA_HOJAS", "Estera de hojas",
+                    "Tejida con hojas; huele a campo.", "Suelo", "CASA", 300, null),
+            new Objeto("OBJETO_MONSTERA", "Monstera en maceta",
+                    "Hojas grandes con agujeros. Nori la riega.", "Izquierda", "CASA", 500, null),
+            new Objeto("OBJETO_BONSAI", "Bonsái",
+                    "Un árbol pequeño que pide paciencia.", "Izquierda", "CASA", 750, null),
+            new Objeto("OBJETO_GIRASOL", "Girasol en maceta",
+                    "Siempre mira hacia la luz, como Nori.", "Izquierda", "CASA", 300, null),
+            new Objeto("OBJETO_LAMPARA_PIE", "Lámpara de pie",
+                    "Luz cálida para leer junto a Nori.", "Derecha", "CASA", 750, null),
+            new Objeto("OBJETO_PILA_LIBROS", "Pila de libros",
+                    "Los que Nori ha leído y los que leerá.", "Derecha", "CASA", 300, null),
+            new Objeto("OBJETO_FAROLILLO", "Farolillo",
+                    "Una lucecita de papel para las noches.", "Derecha", "CASA", 500, null),
+            new Objeto("OBJETO_BANDERINES", "Banderines",
+                    "De colores, para que cada día parezca fiesta.", "Arriba", "CASA", 500, null),
+            new Objeto("OBJETO_LUCES_INVIERNO", "Luces de invierno",
+                    "Una guirnalda de luces para los días cortos.", "Arriba", "INVIERNO_2026", 400,
+                    LocalDate.of(2027, 2, 28))
+    );
+
     @Override
     public void run(String... args) {
         inicializarLogros();
@@ -320,6 +359,7 @@ public class CatalogoGamificacionInitializer implements CommandLineRunner {
         creados += inicializarPrendas();
         creados += inicializarComidas();
         creados += inicializarFondos();
+        creados += inicializarObjetos();
 
         if (creados > 0) {
             log.info("Productos nuevos creados: {}", creados);
@@ -337,12 +377,13 @@ public class CatalogoGamificacionInitializer implements CommandLineRunner {
         // el catálogo de la otra app.
         // Las prendas también son genéricas (origenApp null): si no estuvieran
         // aquí, el siguiente arranque las retiraría.
-        // Y las comidas nuevas y los fondos de la casa, por lo mismo.
+        // Y las comidas nuevas, los fondos y los objetos de la casa, por lo mismo.
         Set<String> codigosVigentes = Stream.of(
                         Arrays.stream(PRODUCTOS).map(datos -> datos[0]),
                         PRENDAS.stream().map(Prenda::codigo),
                         COMIDAS.stream().map(Comida::codigo),
-                        FONDOS.stream().map(Fondo::codigo))
+                        FONDOS.stream().map(Fondo::codigo),
+                        OBJETOS.stream().map(Objeto::codigo))
                 .flatMap(c -> c)
                 .collect(Collectors.toSet());
 
@@ -468,6 +509,36 @@ public class CatalogoGamificacionInitializer implements CommandLineRunner {
             producto.setVersionMinimaCore(VERSION_CORE_CASA);
             productoDAO.save(producto);
             creados++;
+        }
+        return creados;
+    }
+
+    /**
+     * Da de alta los objetos de la casa de Nori (T-068a). Se crean una vez, por
+     * código, y lo que ya existe no se toca, salvo una oferta que le falte: las
+     * luces de invierno reciben la suya con el mismo criterio que las prendas
+     * (inicio el día anterior en UTC; solo si no tiene ninguna oferta).
+     *
+     * @return cuántos objetos se han creado.
+     */
+    private int inicializarObjetos() {
+        LocalDate desde = LocalDate.ofInstant(reloj.ahora(), ZoneOffset.UTC).minusDays(1);
+        int creados = 0;
+        for (Objeto datos : OBJETOS) {
+            Producto producto = productoDAO.findByCodigo(datos.codigo());
+            if (producto == null) {
+                producto = new Producto(datos.codigo(), datos.nombre(), datos.descripcion(),
+                        datos.sitio(), "EQUIPABLE", datos.precio(), null);
+                producto.setColeccion(datos.coleccion());
+                producto.setVersionMinimaCore(VERSION_CORE_CASA);
+                productoDAO.save(producto);
+                creados++;
+            }
+            if (datos.hasta() != null && ofertaDAO.deProducto(producto.getProductoId()).isEmpty()) {
+                LocalDate inicio = desde.isAfter(datos.hasta()) ? datos.hasta() : desde;
+                ofertaDAO.save(new Oferta(producto, inicio, datos.hasta(), datos.precio()));
+                log.info("Oferta de {}: del {} al {}, a {}", datos.codigo(), inicio, datos.hasta(), datos.precio());
+            }
         }
         return creados;
     }

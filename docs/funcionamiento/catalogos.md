@@ -45,6 +45,48 @@ Nori. Hoy hay dos, en la lista `FONDOS` de `CatalogoGamificacionInitializer`
 - Equipar y desequipar usan los endpoints de siempre; poner un fondo no toca
   las prendas puestas.
 
+## Los objetos de la casa de Nori
+
+T-068a. Un objeto es algo que se coloca en uno de los cuatro sitios de la casa
+(Suelo, Izquierda, Derecha, Arriba). En la lista `OBJETOS` de
+`CatalogoGamificacionInitializer` (método `inicializarObjetos`, después de
+los fondos). Son once, provisionales hasta tener el arte:
+
+| Código | Nombre | Sitio | Colección | Puntos | Oferta |
+|---|---|---|---|---|---|
+| `OBJETO_ALFOMBRA_REDONDA` | Alfombra redonda | Suelo | CASA | 0 | sin oferta |
+| `OBJETO_COJIN_GRANDE` | Cojín grande | Suelo | CASA | 300 | sin oferta |
+| `OBJETO_ESTERA_HOJAS` | Estera de hojas | Suelo | CASA | 300 | sin oferta |
+| `OBJETO_MONSTERA` | Monstera en maceta | Izquierda | CASA | 500 | sin oferta |
+| `OBJETO_BONSAI` | Bonsái | Izquierda | CASA | 750 | sin oferta |
+| `OBJETO_GIRASOL` | Girasol en maceta | Izquierda | CASA | 300 | sin oferta |
+| `OBJETO_LAMPARA_PIE` | Lámpara de pie | Derecha | CASA | 750 | sin oferta |
+| `OBJETO_PILA_LIBROS` | Pila de libros | Derecha | CASA | 300 | sin oferta |
+| `OBJETO_FAROLILLO` | Farolillo | Derecha | CASA | 500 | sin oferta |
+| `OBJETO_BANDERINES` | Banderines | Arriba | CASA | 500 | sin oferta |
+| `OBJETO_LUCES_INVIERNO` | Luces de invierno | Arriba | INVIERNO_2026 | 400 | hasta el 2027-02-28 |
+
+- Son `EQUIPABLE`, con la categoría de su sitio, genéricos (`origenApp = null`)
+  y en la lista de vigentes (`codigosVigentes`), así que el arranque no los
+  retira. Los códigos y los sitios tienen que coincidir con el core
+  (`lib/theme/casa_nori.dart`).
+- Se crean una vez, por código. Lo que ya existe no se toca, salvo la oferta de
+  las luces si no tiene ninguna: recibe la de las prendas (inicio el día
+  anterior en UTC, o el propio `hasta` si ya ha pasado).
+- Solo los ve y los compra un core `0.65.0` o más (`VERSION_CORE_CASA`).
+
+**La alfombra de regalo.** Al elegir identidad en el onboarding, un core
+`0.65.0` o más recibe `OBJETO_ALFOMBRA_REDONDA` ya puesta en `Suelo`, con su
+movimiento `REGALO` («Alfombra de bienvenida»). Va en
+`ProductoService.otorgarIdentidadElegida(usuario, productoId, versionCore)`,
+después de la comida, con las mismas reglas: nunca tumba la elección, no usa
+`otorgarProducto` y avisa en el log si la alfombra no está activa. Sin la
+cabecera `X-Norday-Core` (o con un core anterior) no se regala: la APK vieja no
+sabe pintarla, y el inventario no se filtra por core, así que sin esa
+comprobación recibiría una alfombra invisible. El core nuevo la conseguirá al
+abrir la casa (T-068b). La versión llega por `elegirIdentidad` y no por
+`asegurarIdentidad`, que no regala a quien no ha visto el onboarding.
+
 ## Catálogos compartidos
 
 Los catálogos de logros y productos distinguen a qué app pertenecen con el
