@@ -67,6 +67,24 @@ class LogroServiceTest {
     }
 
     @Test
+    void catalogoActivo_todosConApp_devuelveElCatalogoEntero_ignorandoLaApp() {
+        List<Logro> activos = List.of(logro);
+        when(logroDAO.findActivos()).thenReturn(activos);
+
+        assertSame(activos, logroService.catalogoActivo("enfoque", true));
+        verify(logroDAO, never()).findActivosParaApp(any());
+    }
+
+    @Test
+    void catalogoActivo_sinTodos_conApp_comoHoy() {
+        List<Logro> deLaApp = List.of(logro);
+        when(logroDAO.findActivosParaApp("enfoque")).thenReturn(deLaApp);
+
+        assertSame(deLaApp, logroService.catalogoActivo("enfoque", false));
+        verify(logroDAO, never()).findActivos();
+    }
+
+    @Test
     void catalogoActivo_conApp_devuelveElCatalogoDeEsaApp() {
         List<Logro> deLaApp = List.of(logro);
         when(logroDAO.findActivosParaApp("app")).thenReturn(deLaApp);
