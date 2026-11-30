@@ -175,6 +175,93 @@ class ProductoServiceTest {
         verify(usuarioProductoDAO, times(1)).save(any());
     }
 
+    /** La alfombra de la casa (T-068a), con su sitio Suelo y la versión 0.65.0. */
+    private Producto alfombra() {
+        Producto alfombra = new Producto();
+        alfombra.setProductoId(50);
+        alfombra.setCodigo("OBJETO_ALFOMBRA_REDONDA");
+        alfombra.setNombre("Alfombra redonda");
+        alfombra.setCategoria("Suelo");
+        alfombra.setTipo("EQUIPABLE");
+        alfombra.setActivo(true);
+        alfombra.setVersionMinimaCore("0.65.0");
+        return alfombra;
+    }
+
+    @Test
+    void elegirIdentidadConCore065_regalaLaAlfombraEquipadaEnSuelo() {
+        when(usuarioProductoDAO.poseeAlgunoDeCategoria(1, "Tema")).thenReturn(false);
+        when(productoDAO.findById(10)).thenReturn(identidad);
+        // lenient: el servicio busca antes la comida, y el stub estricto de otro código
+        // dispararía PotentialStubbingProblem.
+        lenient().when(productoDAO.findByCodigo("OBJETO_ALFOMBRA_REDONDA")).thenReturn(alfombra());
+
+        productoService.otorgarIdentidadElegida(usuario, 10, "0.65.0");
+
+        ArgumentCaptor<UsuarioProducto> captor = ArgumentCaptor.forClass(UsuarioProducto.class);
+        verify(usuarioProductoDAO, times(2)).save(captor.capture());
+        UsuarioProducto regalada = captor.getAllValues().get(1);
+        assertEquals("OBJETO_ALFOMBRA_REDONDA", regalada.getProducto().getCodigo());
+        assertEquals(1, regalada.getCantidad());
+        assertTrue(regalada.isEquipado());
+        verify(usuarioEquipadoDAO).poner(eq(1), eq("Suelo"), anyInt());
+        verify(usuarioMonedaService).registrarMovimiento(
+                usuario, 0, "REGALO", 50, "Alfombra de bienvenida");
+    }
+
+    @Test
+    void elegirIdentidadSinCabeceraOConCoreAnterior_noRegalaLaAlfombra() {
+        lenient().when(productoDAO.findByCodigo("OBJETO_ALFOMBRA_REDONDA")).thenReturn(alfombra());
+        lenient().when(usuarioProductoDAO.poseeAlgunoDeCategoria(1, "Tema")).thenReturn(false);
+        lenient().when(productoDAO.findById(10)).thenReturn(identidad);
+
+        for (String core : new String[]{null, "0.63.0"}) {
+            productoService.otorgarIdentidadElegida(usuario, 10, core);
+        }
+
+        verify(usuarioEquipadoDAO, never()).poner(anyInt(), eq("Suelo"), anyInt());
+        verify(usuarioProductoDAO, times(2)).save(any()); // solo la identidad, dos veces
+    }
+
+    @Test
+    void elegirIdentidadSinVersion_noRegalaLaAlfombra() {
+        lenient().when(productoDAO.findByCodigo("OBJETO_ALFOMBRA_REDONDA")).thenReturn(alfombra());
+        when(usuarioProductoDAO.poseeAlgunoDeCategoria(1, "Tema")).thenReturn(false);
+        when(productoDAO.findById(10)).thenReturn(identidad);
+
+        productoService.otorgarIdentidadElegida(usuario, 10);
+
+        verify(usuarioEquipadoDAO, never()).poner(anyInt(), eq("Suelo"), anyInt());
+        verify(usuarioProductoDAO, times(1)).save(any());
+    }
+
+    @Test
+    void elegirIdentidadConCore065_sinAlfombraEnElCatalogo_laIdentidadSeOtorgaIgual() {
+        when(usuarioProductoDAO.poseeAlgunoDeCategoria(1, "Tema")).thenReturn(false);
+        when(productoDAO.findById(10)).thenReturn(identidad);
+        lenient().when(productoDAO.findByCodigo("OBJETO_ALFOMBRA_REDONDA")).thenReturn(null);
+
+        assertDoesNotThrow(() -> productoService.otorgarIdentidadElegida(usuario, 10, "0.65.0"));
+
+        verify(usuarioProductoDAO, times(1)).save(any());
+        verify(usuarioEquipadoDAO, never()).poner(anyInt(), eq("Suelo"), anyInt());
+    }
+
+    @Test
+    void elegirIdentidadConCore065_siYaTieneLaAlfombra_noGuardaOtra() {
+        Producto alfombra = alfombra();
+        when(usuarioProductoDAO.poseeAlgunoDeCategoria(1, "Tema")).thenReturn(false);
+        when(productoDAO.findById(10)).thenReturn(identidad);
+        lenient().when(productoDAO.findByCodigo("OBJETO_ALFOMBRA_REDONDA")).thenReturn(alfombra);
+        when(usuarioProductoDAO.findByUsuarioYProducto(1, 50))
+                .thenReturn(new UsuarioProducto(usuario, alfombra, 1));
+
+        productoService.otorgarIdentidadElegida(usuario, 10, "0.65.0");
+
+        verify(usuarioProductoDAO, times(1)).save(any());
+        verify(usuarioEquipadoDAO, never()).poner(anyInt(), eq("Suelo"), anyInt());
+    }
+
     @Test
     void comprarProducto_siNoEsCategoriaTema_noOtorgaLogro() {
         Producto avatar = new Producto();

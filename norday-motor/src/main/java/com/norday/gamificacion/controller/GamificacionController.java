@@ -142,6 +142,7 @@ public class GamificacionController extends ControladorAutorizado {
     @PostMapping("/identidad/elegir/{usuarioId}/{productoId}")
     public ResponseEntity<?> elegirIdentidad(@PathVariable int usuarioId,
                                              @PathVariable int productoId,
+                                             @RequestHeader(value = "X-Norday-Core", required = false) String versionCore,
                                              Authentication authentication) {
         if (!esElUsuarioAutenticado(usuarioId, authentication)) {
             return prohibido();
@@ -150,7 +151,7 @@ public class GamificacionController extends ControladorAutorizado {
         if (usuario == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Usuario no encontrado");
         }
-        List<String> logrosOtorgados = productoService.otorgarIdentidadElegida(usuario, productoId);
+        List<String> logrosOtorgados = productoService.otorgarIdentidadElegida(usuario, productoId, versionCore);
         return ResponseEntity.ok(Map.of(
                 "mensaje", "Identidad otorgada correctamente",
                 "logrosOtorgados", logrosOtorgados
