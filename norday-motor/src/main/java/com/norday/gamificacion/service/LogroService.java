@@ -33,6 +33,18 @@ public class LogroService {
      * —la que está en test cerrado— sigue viendo lo mismo que veía.
      */
     public List<Logro> catalogoActivo(String appId) {
+        return catalogoActivo(appId, false);
+    }
+
+    /**
+     * Con [todos] devuelve el catálogo entero de logros activos, de cualquier
+     * app, e ignora [appId] (T-087: el core nuevo pide los logros de las demás
+     * apps para mostrarlos). Sin [todos], lo de siempre: el de [appId].
+     */
+    public List<Logro> catalogoActivo(String appId, boolean todos) {
+        if (todos) {
+            return catalogoActivo();
+        }
         if (appId == null || appId.isBlank()) {
             return catalogoActivo();
         }

@@ -48,11 +48,16 @@ public class GamificacionController extends ControladorAutorizado {
      * La cabecera es opcional a propósito: si falta, catálogo completo. La app
      * que está en test cerrado todavía no la manda y no puede quedarse sin
      * logros por eso.
+     *
+     * {@code ?todos=true} devuelve el catálogo entero de logros activos, de
+     * cualquier app (cada uno con su {@code origenApp}), e ignora la cabecera.
+     * Sin él, lo de siempre.
      */
     @GetMapping("/logros/catalogo")
     public ResponseEntity<List<Logro>> catalogoLogros(
-            @RequestHeader(value = "X-Norday-App", required = false) String appId) {
-        return ResponseEntity.ok(logroService.catalogoActivo(appId));
+            @RequestHeader(value = "X-Norday-App", required = false) String appId,
+            @RequestParam(value = "todos", required = false, defaultValue = "false") boolean todos) {
+        return ResponseEntity.ok(logroService.catalogoActivo(appId, todos));
     }
 
     @GetMapping("/logros/usuario/{usuarioId}")

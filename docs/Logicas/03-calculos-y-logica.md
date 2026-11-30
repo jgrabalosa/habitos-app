@@ -485,6 +485,15 @@ Los logros están divididos entre:
 2. logros específicos del dominio `enfoque` (Norday Focus, ver «Logros de Norday Focus»);
 3. logros genéricos del motor de gamificación.
 
+### Contrato de `?todos=true` (T-087)
+
+`GET /api/gamificacion/logros/catalogo?todos=true` devuelve **todos los logros activos de cualquier app**, cada uno con su `origenApp` (`null`, `"habitos"` o `"enfoque"`). La cabecera `X-Norday-App` se ignora con el parámetro.
+
+- Sin `todos` (o con `todos=false`), todo igual que antes: el catálogo de la app de la cabecera, o el entero si no hay cabecera.
+- No cambia `/logros/usuario/{id}`, ni el catálogo de productos, ni el filtro por app del resto.
+- Lo pide el core nuevo (T-088), que muestra los logros de las demás apps. Las apps ya instaladas no lo mandan y no lo necesitan.
+- Decisión y alternativas descartadas: `docs/decisiones/2026-11-30-logros-comunes.md`.
+
 El dominio de hábitos decide qué código corresponde a cada evento mediante `LogrosHabitosService`. El otorgamiento efectivo lo realiza el `LogroService` genérico, que no concede dos veces el mismo logro.
 
 ### Logros de hábitos

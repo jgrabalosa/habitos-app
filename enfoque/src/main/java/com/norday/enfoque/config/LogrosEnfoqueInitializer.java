@@ -77,7 +77,7 @@ public class LogrosEnfoqueInitializer implements CommandLineRunner {
             {SESION_120, "Maratón", "Completa una sesión de 120 minutos", "Volumen", "Dificil", "250"},
             {CUATRO, "Cuatro seguidas", "Completa 4 sesiones en un día", "Volumen", "Medio", "100"},
             {SIN_RENDIRSE, "Sin rendirse", "Haz 10 sesiones seguidas sin perder ninguna", "Constancia", "Medio", "100"},
-            {TOPE, "Al máximo", "Llega al tope de monedas de las sesiones en un día", "Volumen", "Medio", "100"},
+            {TOPE, "Al máximo", "Llega al tope de puntos de las sesiones en un día", "Volumen", "Medio", "100"},
             // Horario, en la zona del usuario (categoría Variedad)
             {MANANA, "A primera hora", "Empieza una sesión antes de las 8:00", "Variedad", "Facil", "50"},
             {NOCHE, "Turno de noche", "Empieza una sesión a las 22:00 o más tarde", "Variedad", "Facil", "50"},
