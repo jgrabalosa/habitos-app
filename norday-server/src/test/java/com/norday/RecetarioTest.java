@@ -37,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * El recetario de Nori (T-108a) de punta a punta, con Postgres de verdad:
  * lo que se apunta al comer, los dos logros, GET /recetario, el borrado de
- * cuenta, la exportación y la V44.
+ * cuenta, la exportación y la V45.
  *
  * Como en ComidasDiaTest, el «día siguiente» sale de cambiar la zona del
  * usuario de Pago Pago a Kiritimati (25 horas de diferencia).
@@ -245,14 +245,14 @@ class RecetarioTest {
     }
 
     /**
-     * La V44, ejecutada tal cual está en el fichero en un esquema propio
+     * La V45, ejecutada tal cual está en el fichero en un esquema propio
      * (SET LOCAL, transacción que se deshace): las bayas quedan probadas para
      * la mascota con fecha_ultima_comida y no para la que no la tiene. Ver
      * ComidasDiaTest.laV35 para el porqué de no tocar las tablas reales.
      */
     @Test
-    void laV44_marcaLasBayasAQuienHaAlimentadoAAlgunaVez() throws Exception {
-        String sql = new ClassPathResource("db/migration/V44__comida_probada.sql")
+    void laV45_marcaLasBayasAQuienHaAlimentadoAAlgunaVez() throws Exception {
+        String sql = new ClassPathResource("db/migration/V45__comida_probada.sql")
                 .getContentAsString(StandardCharsets.UTF_8);
         List<String> sentencias = Arrays.stream(sql.replaceAll("(?m)^--.*$", "").split(";"))
                 .map(String::trim)

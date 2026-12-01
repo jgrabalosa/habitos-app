@@ -93,7 +93,7 @@ T-108a. Un librito con cada comida que Nori ha probado, cuándo fue la primera
 vez y cuántas veces se la ha comido; lo no probado sale en silueta (lo pinta el
 core). **Nunca obliga a nada:** sin rachas ni castigos.
 
-- **La tabla `comida_probada`** (V44): `usuario_id`, `producto_id`, `primera_vez`
+- **La tabla `comida_probada`** (V45): `usuario_id`, `producto_id`, `primera_vez`
   (con zona), `veces` (por defecto 1); clave primaria `(usuario_id, producto_id)`.
   Entidad `ComidaProbada` y `IComidaProbadaDAO` en el motor.
 - **Cuándo se apunta:** en `ProductoService.usarProducto`, después de dar la XP y
@@ -112,7 +112,7 @@ core). **Nunca obliga a nada:** sin rachas ni castigos.
   (esté a la venta o no) más las que el usuario ya probó aunque su core no las
   vea: `codigo`, `nombre`, `probada`, `primeraVez` (`null` si no), `veces` (`0`
   si no) y `aLaVenta` (si hoy sale en `catalogoConOfertas` para ese cliente).
-- **La V44 y las bayas:** quien alimentó alguna vez a Nori (`mascota` con
+- **La V45 y las bayas:** quien alimentó alguna vez a Nori (`mascota` con
   `fecha_ultima_comida`) recibe una fila de `COMIDA_BASICA` con `primera_vez` = ese
   día a las 00:00 UTC y `veces` = 1: antes era la única comida que existía.
 - **Datos del usuario:** `LimpiadorGamificacion` borra sus filas (antes de lo que
