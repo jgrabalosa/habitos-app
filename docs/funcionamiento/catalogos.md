@@ -87,6 +87,38 @@ comprobación recibiría una alfombra invisible. El core nuevo la conseguirá al
 abrir la casa (T-068b). La versión llega por `elegirIdentidad` y no por
 `asegurarIdentidad`, que no regala a quien no ha visto el onboarding.
 
+## El recetario
+
+T-108a. Un librito con cada comida que Nori ha probado, cuándo fue la primera
+vez y cuántas veces se la ha comido; lo no probado sale en silueta (lo pinta el
+core). **Nunca obliga a nada:** sin rachas ni castigos.
+
+- **La tabla `comida_probada`** (V44): `usuario_id`, `producto_id`, `primera_vez`
+  (con zona), `veces` (por defecto 1); clave primaria `(usuario_id, producto_id)`.
+  Entidad `ComidaProbada` y `IComidaProbadaDAO` en el motor.
+- **Cuándo se apunta:** en `ProductoService.usarProducto`, después de dar la XP y
+  en la misma transacción. Primera vez: fila nueva con `primera_vez` = ahora; si
+  no, `veces + 1`. La respuesta añade `primeraVez` (`true`/`false`); lo demás no
+  cambia. La cuarta comida del día (409) no apunta nada.
+- **Los logros** (categoría `Mascota`, en el array `LOGROS`): `RECETARIO_3`
+  («Paladar curioso», 3 comidas distintas, Fácil, 50) y `RECETARIO_COMPLETO`
+  («Recetario completo», Medio, 100), cuando lo probado cubre todas las comidas
+  activas del catálogo (productos activos `COMIDA_…`, sin mirar versión ni
+  ofertas). Se dan con `otorgarSiNoTiene`; si llega una comida nueva, a quien ya
+  lo tenía no se le quita.
+- **`GET /api/gamificacion/recetario/{usuarioId}`**, solo el propio usuario, con
+  `X-Norday-Core` (y `X-Norday-App`, opcional) como el catálogo. Lista, en orden
+  del catálogo, cada comida `COMIDA_…` activa cuya versión mínima alcanza el core
+  (esté a la venta o no) más las que el usuario ya probó aunque su core no las
+  vea: `codigo`, `nombre`, `probada`, `primeraVez` (`null` si no), `veces` (`0`
+  si no) y `aLaVenta` (si hoy sale en `catalogoConOfertas` para ese cliente).
+- **La V44 y las bayas:** quien alimentó alguna vez a Nori (`mascota` con
+  `fecha_ultima_comida`) recibe una fila de `COMIDA_BASICA` con `primera_vez` = ese
+  día a las 00:00 UTC y `veces` = 1: antes era la única comida que existía.
+- **Datos del usuario:** `LimpiadorGamificacion` borra sus filas (antes de lo que
+  dependa del usuario) y `ExportadorGamificacion` añade la sección `recetario`
+  (código, primera vez y veces).
+
 ## Catálogos compartidos
 
 Los catálogos de logros y productos distinguen a qué app pertenecen con el

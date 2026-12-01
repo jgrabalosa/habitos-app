@@ -208,6 +208,21 @@ public class GamificacionController extends ControladorAutorizado {
         return ResponseEntity.ok(resultado);
     }
 
+    /**
+     * El recetario de Nori: las comidas que este cliente puede ver y las que ya
+     * probó, con la primera vez y cuántas veces. Solo de lectura.
+     */
+    @GetMapping("/recetario/{usuarioId}")
+    public ResponseEntity<?> recetario(@PathVariable int usuarioId,
+                                       @RequestHeader(value = "X-Norday-App", required = false) String appId,
+                                       @RequestHeader(value = "X-Norday-Core", required = false) String versionCore,
+                                       Authentication authentication) {
+        if (!esElUsuarioAutenticado(usuarioId, authentication)) {
+            return prohibido();
+        }
+        return ResponseEntity.ok(productoService.recetario(usuarioId, appId, versionCore));
+    }
+
     @Override
     protected String mensajeProhibido() {
         return "Solo puedes operar sobre tu propia cuenta";
