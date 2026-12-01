@@ -369,6 +369,8 @@ Los productos pueden estar relacionados con:
 
 `fecha_alta` (`date`, nula, V36): día (UTC) en que se dio de alta el producto; la pone sola el `@PrePersist` de `Producto`. Nula = de antes de que existiera el campo (no se rellenó) y nunca cuenta como novedad. Viaja al catálogo como `fechaAlta`. Ver `docs/funcionamiento/catalogos.md`.
 
+`categoria` de los objetos de la casa (V43): el sitio donde se coloca (`Suelo`, `Izquierda`, `Rincon`, `Arriba`; ya no hay `Derecha`). La V43 movió la lámpara de pie a `Izquierda` y el bonsái, la pila de libros y el farolillo a `Rincon`, y pasó a la categoría nueva las filas de `usuario_equipado`; donde dos objetos caían en el mismo sitio, se quitó el que no estaba ya en él (en `Rincon`, el que venía de `Derecha`) sin quitárselo al usuario. Ver `docs/funcionamiento/categorias.md`.
+
 ### Oferta
 
 Un periodo en el que un producto se vende a un precio (tabla `oferta`, V28; Nori vestida, N-4):

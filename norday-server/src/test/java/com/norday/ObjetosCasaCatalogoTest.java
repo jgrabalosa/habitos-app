@@ -41,7 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Los once objetos de la casa de Nori (T-068a) y la alfombra de regalo. Los
  * siembra el initializer: cada uno es un equipable de su sitio (Suelo,
- * Izquierda, Derecha, Arriba), con su colección, su precio y la versión 0.65.0.
+ * Izquierda, Rincon, Arriba), con su colección, su precio y la versión 0.65.0.
  * Las luces de invierno llevan oferta; el resto se vende siempre. La alfombra
  * se regala al elegir identidad, pero solo a un core 0.65.0 o más.
  */
@@ -57,11 +57,11 @@ class ObjetosCasaCatalogoTest {
         OBJETOS.put("OBJETO_COJIN_GRANDE", new Object[]{"Suelo", "CASA", 300, null});
         OBJETOS.put("OBJETO_ESTERA_HOJAS", new Object[]{"Suelo", "CASA", 300, null});
         OBJETOS.put("OBJETO_MONSTERA", new Object[]{"Izquierda", "CASA", 500, null});
-        OBJETOS.put("OBJETO_BONSAI", new Object[]{"Izquierda", "CASA", 750, null});
+        OBJETOS.put("OBJETO_BONSAI", new Object[]{"Rincon", "CASA", 750, null});
         OBJETOS.put("OBJETO_GIRASOL", new Object[]{"Izquierda", "CASA", 300, null});
-        OBJETOS.put("OBJETO_LAMPARA_PIE", new Object[]{"Derecha", "CASA", 750, null});
-        OBJETOS.put("OBJETO_PILA_LIBROS", new Object[]{"Derecha", "CASA", 300, null});
-        OBJETOS.put("OBJETO_FAROLILLO", new Object[]{"Derecha", "CASA", 500, null});
+        OBJETOS.put("OBJETO_LAMPARA_PIE", new Object[]{"Izquierda", "CASA", 750, null});
+        OBJETOS.put("OBJETO_PILA_LIBROS", new Object[]{"Rincon", "CASA", 300, null});
+        OBJETOS.put("OBJETO_FAROLILLO", new Object[]{"Rincon", "CASA", 500, null});
         OBJETOS.put("OBJETO_BANDERINES", new Object[]{"Arriba", "CASA", 500, null});
         OBJETOS.put("OBJETO_LUCES_INVIERNO", new Object[]{"Arriba", "INVIERNO_2026", 400, LocalDate.of(2027, 2, 28)});
     }
