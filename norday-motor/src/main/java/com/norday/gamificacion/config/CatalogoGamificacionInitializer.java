@@ -84,6 +84,10 @@ public class CatalogoGamificacionInitializer implements CommandLineRunner {
             // aquí los deja inalcanzables sin que nada falle.
             {"MASCOTA_CRIA", "Ha salido del cascarón", "Tu mascota evoluciona de huevo a cría", "Mascota", "Medio", "100"},
             {"MASCOTA_ADULTO", "Nori ha crecido", "Tu mascota evoluciona de cría a adulto", "Mascota", "Medio", "100"},
+            // El recetario de Nori (T-108a). Se otorgan en ProductoService al
+            // comer; los códigos se comparan literalmente allí.
+            {"RECETARIO_3", "Paladar curioso", "Prueba 3 comidas distintas", "Mascota", "Facil", "50"},
+            {"RECETARIO_COMPLETO", "Recetario completo", "Prueba todas las comidas de Nori", "Mascota", "Medio", "100"},
     };
 
     // {codigo, nombre, descripcion, categoria, tipo, precio}
