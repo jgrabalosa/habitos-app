@@ -407,9 +407,9 @@ El nivel no se guarda: se deriva de la experiencia, y la fase (huevo, cría, adu
 
 La mascota puede generar logros indirectamente derivados de acciones realizadas desde hábitos.
 
-### ComidaProbada (V44)
+### ComidaProbada (V45)
 
-El recetario de Nori: una fila por (`usuario_id`, `producto_id`), clave primaria compuesta y FK a `usuario` y `producto`, con `primera_vez` (con zona) y `veces` (por defecto 1). Se apunta al comer; la V44 dejó las bayas (`COMIDA_BASICA`) como probadas para quien ya había alimentado a Nori. Ver «El recetario» en `docs/funcionamiento/catalogos.md`.
+El recetario de Nori: una fila por (`usuario_id`, `producto_id`), clave primaria compuesta y FK a `usuario` y `producto`, con `primera_vez` (con zona) y `veces` (por defecto 1). Se apunta al comer; la V45 dejó las bayas (`COMIDA_BASICA`) como probadas para quien ya había alimentado a Nori. Ver «El recetario» en `docs/funcionamiento/catalogos.md`.
 
 ---
 
