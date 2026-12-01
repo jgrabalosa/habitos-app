@@ -48,7 +48,8 @@ Nori. Hoy hay dos, en la lista `FONDOS` de `CatalogoGamificacionInitializer`
 ## Los objetos de la casa de Nori
 
 T-068a. Un objeto es algo que se coloca en uno de los cuatro sitios de la casa
-(Suelo, Izquierda, Derecha, Arriba). En la lista `OBJETOS` de
+(Suelo, Izquierda, Rincon, Arriba; el hueco de la derecha queda para una
+estantería que llegará más adelante). En la lista `OBJETOS` de
 `CatalogoGamificacionInitializer` (método `inicializarObjetos`, después de
 los fondos). Son once, provisionales hasta tener el arte:
 
@@ -58,11 +59,11 @@ los fondos). Son once, provisionales hasta tener el arte:
 | `OBJETO_COJIN_GRANDE` | Cojín grande | Suelo | CASA | 300 | sin oferta |
 | `OBJETO_ESTERA_HOJAS` | Estera de hojas | Suelo | CASA | 300 | sin oferta |
 | `OBJETO_MONSTERA` | Monstera en maceta | Izquierda | CASA | 500 | sin oferta |
-| `OBJETO_BONSAI` | Bonsái | Izquierda | CASA | 750 | sin oferta |
+| `OBJETO_BONSAI` | Bonsái | Rincon | CASA | 750 | sin oferta |
 | `OBJETO_GIRASOL` | Girasol en maceta | Izquierda | CASA | 300 | sin oferta |
-| `OBJETO_LAMPARA_PIE` | Lámpara de pie | Derecha | CASA | 750 | sin oferta |
-| `OBJETO_PILA_LIBROS` | Pila de libros | Derecha | CASA | 300 | sin oferta |
-| `OBJETO_FAROLILLO` | Farolillo | Derecha | CASA | 500 | sin oferta |
+| `OBJETO_LAMPARA_PIE` | Lámpara de pie | Izquierda | CASA | 750 | sin oferta |
+| `OBJETO_PILA_LIBROS` | Pila de libros | Rincon | CASA | 300 | sin oferta |
+| `OBJETO_FAROLILLO` | Farolillo | Rincon | CASA | 500 | sin oferta |
 | `OBJETO_BANDERINES` | Banderines | Arriba | CASA | 500 | sin oferta |
 | `OBJETO_LUCES_INVIERNO` | Luces de invierno | Arriba | INVIERNO_2026 | 400 | hasta el 2027-02-28 |
 

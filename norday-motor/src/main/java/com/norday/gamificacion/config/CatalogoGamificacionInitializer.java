@@ -228,8 +228,9 @@ public class CatalogoGamificacionInitializer implements CommandLineRunner {
 
     /**
      * Un objeto de la casa de Nori (T-068a): algo que se coloca en uno de los
-     * cuatro sitios de la casa (Suelo, Izquierda, Derecha, Arriba). El sitio es
-     * la categoría (un objeto puesto por sitio). Se vende a [precio]; con [hasta]
+     * cuatro sitios de la casa (Suelo, Izquierda, Rincon, Arriba). El hueco de
+     * la derecha queda para la estantería. El sitio es la categoría (un objeto
+     * puesto por sitio). Se vende a [precio]; con [hasta]
      * lleva una oferta de temporada, con el mismo criterio que las prendas.
      */
     private record Objeto(String codigo, String nombre, String descripcion, String sitio,
@@ -249,15 +250,15 @@ public class CatalogoGamificacionInitializer implements CommandLineRunner {
             new Objeto("OBJETO_MONSTERA", "Monstera en maceta",
                     "Hojas grandes con agujeros. Nori la riega.", "Izquierda", "CASA", 500, null),
             new Objeto("OBJETO_BONSAI", "Bonsái",
-                    "Un árbol pequeño que pide paciencia.", "Izquierda", "CASA", 750, null),
+                    "Un árbol pequeño que pide paciencia.", "Rincon", "CASA", 750, null),
             new Objeto("OBJETO_GIRASOL", "Girasol en maceta",
                     "Siempre mira hacia la luz, como Nori.", "Izquierda", "CASA", 300, null),
             new Objeto("OBJETO_LAMPARA_PIE", "Lámpara de pie",
-                    "Luz cálida para leer junto a Nori.", "Derecha", "CASA", 750, null),
+                    "Luz cálida para leer junto a Nori.", "Izquierda", "CASA", 750, null),
             new Objeto("OBJETO_PILA_LIBROS", "Pila de libros",
-                    "Los que Nori ha leído y los que leerá.", "Derecha", "CASA", 300, null),
+                    "Los que Nori ha leído y los que leerá.", "Rincon", "CASA", 300, null),
             new Objeto("OBJETO_FAROLILLO", "Farolillo",
-                    "Una lucecita de papel para las noches.", "Derecha", "CASA", 500, null),
+                    "Una lucecita de papel para las noches.", "Rincon", "CASA", 500, null),
             new Objeto("OBJETO_BANDERINES", "Banderines",
                     "De colores, para que cada día parezca fiesta.", "Arriba", "CASA", 500, null),
             new Objeto("OBJETO_LUCES_INVIERNO", "Luces de invierno",

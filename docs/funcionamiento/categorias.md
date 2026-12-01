@@ -79,10 +79,17 @@ con el id de otro usuario.
 
 ## Sitios de la casa de Nori (producto, no categoría del usuario)
 
-T-068a. Las categorías `Suelo`, `Izquierda`, `Derecha` y `Arriba` son la
+T-068a, cambiados en T-109a (V43). Las categorías `Suelo`, `Izquierda`, `Rincon` y `Arriba` son la
 categoría de un producto de la tienda (`producto.categoria`), no una categoría
 propia de `/api/categorias`. Son los cuatro sitios donde se coloca un objeto de
 la casa de Nori (`OBJETO_*` en `CatalogoGamificacionInitializer`): como con
 `Cabeza` o `Cuerpo`, **una sola cosa puesta por sitio** en `usuario_equipado`.
 Poner un objeto en un sitio sustituye al que hubiera; los fondos (`Fondo`) y
 las prendas no lo tocan.
+
+`Derecha` ya no existe (su hueco queda para una estantería futura) y `Rincon`
+(pequeño, delante a la derecha) es nuevo; el código va sin tilde. La V43 pasó la
+lámpara de pie a `Izquierda` y el bonsái, la pila de libros y el farolillo a
+`Rincon`. A quien tuviera dos objetos en el mismo sitio nuevo se le queda puesto
+el que ya estaba en él (en `Rincon`, el que venía de `Derecha`); el otro se quita
+pero sigue siendo suyo.
