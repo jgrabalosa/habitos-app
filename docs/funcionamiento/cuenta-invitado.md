@@ -80,6 +80,14 @@ En los dos, con el usuario bloqueado y releído primero (`bloquearYReleer`):
 - Responde **200** con la sesión y un **JWT nuevo** (el anterior llevaba el
   correo de relleno). `invitado/entrar` con el secreto de antes da 401.
 
-## Lo que falta
+## Limpieza
 
-- Borrar las cuentas de invitado abandonadas: **T-107c**.
+`LimpiezaInvitadosScheduler` (motor, `core.service`) corre una vez al día a las
+04:40 UTC y borra las cuentas `INVITADO` que nadie ha abierto en **90 días**
+(`DIAS_SIN_ABRIR`; **provisional**, lo decide Quim). Cuenta como último uso
+`ultimo_acceso` o, si es nulo, `fecha_registro`. Borra como mucho 500 por vuelta
+(`MAXIMO_POR_VUELTA`), las más viejas primero, cada una con
+`UsuarioService.eliminarCuenta` en su propia transacción: el mismo borrado que
+la baja de cuenta. Antes de borrar vuelve a comprobar que la cuenta sigue siendo
+`INVITADO` (si se convirtió, no se toca). Un fallo con una cuenta se apunta
+(`log.warn` con el id) y sigue con las demás. `LOCAL` y `GOOGLE` no se tocan nunca.
