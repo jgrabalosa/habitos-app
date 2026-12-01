@@ -45,7 +45,8 @@ public class RecuperacionService {
         }
 
         Usuario usuario = usuarioDAO.findByEmail(email.trim());
-        if (usuario == null || "GOOGLE".equals(usuario.getProveedorAuth())) {
+        if (usuario == null || "GOOGLE".equals(usuario.getProveedorAuth())
+                || Usuario.PROVEEDOR_INVITADO.equals(usuario.getProveedorAuth())) {
             return;
         }
 

@@ -105,11 +105,58 @@ public class UsuarioService {
         if (usuario == null) {
             throw new RuntimeException("Email no encontrado");
         }
+        if (Usuario.PROVEEDOR_INVITADO.equals(usuario.getProveedorAuth())) {
+            throw new RuntimeException("Email no encontrado");
+        }
         if ("GOOGLE".equals(usuario.getProveedorAuth())) {
             throw new RuntimeException("Esta cuenta usa Google para iniciar sesión. Pulsa \"Continuar con Google\".");
         }
         if (!passwordEncoder.matches(contrasena, usuario.getContrasena())) {
             throw new RuntimeException("Contraseña incorrecta");
+        }
+        return usuario;
+    }
+
+    private static final int MAX_INTENTOS_USERNAME_INVITADO = 5;
+
+    /**
+     * Crea una cuenta de invitado: un usuario más, con valores de relleno que
+     * cumplen las validaciones de Usuario y sin correo de bienvenida. El
+     * secreto se guarda con hash. Ver docs/funcionamiento/cuenta-invitado.md.
+     */
+    @Transactional
+    public Usuario crearInvitado(String secreto) {
+        String username = null;
+        for (int i = 0; i < MAX_INTENTOS_USERNAME_INVITADO; i++) {
+            String candidato = "invitado_" + java.util.UUID.randomUUID()
+                    .toString().replace("-", "").substring(0, 8);
+            if (usuarioDAO.findByUsername(candidato) == null) {
+                username = candidato;
+                break;
+            }
+        }
+        if (username == null) {
+            throw new ConflictoException("No se pudo crear la cuenta de invitado");
+        }
+        String email = "invitado-" + java.util.UUID.randomUUID().toString().replace("-", "")
+                + "@norday.invalid";
+        Usuario invitado = new Usuario("Invitado", username, email,
+                passwordEncoder.encode(java.util.UUID.randomUUID().toString()));
+        invitado.setProveedorAuth(Usuario.PROVEEDOR_INVITADO);
+        invitado.setSecretoInvitado(passwordEncoder.encode(secreto));
+        invitado.setFechaRegistro(LocalDateTime.now(ZoneOffset.UTC));
+        usuarioDAO.save(invitado);
+        return invitado;
+    }
+
+    /** El invitado que casa con id y secreto, o null (sin distinguir el motivo). */
+    public Usuario entrarInvitado(int usuarioId, String secreto) {
+        Usuario usuario = usuarioDAO.findById(usuarioId);
+        if (usuario == null
+                || !Usuario.PROVEEDOR_INVITADO.equals(usuario.getProveedorAuth())
+                || usuario.getSecretoInvitado() == null
+                || !passwordEncoder.matches(secreto, usuario.getSecretoInvitado())) {
+            return null;
         }
         return usuario;
     }

@@ -107,6 +107,8 @@ por fichero):
 
 - Antes de añadir un paquete o módulo, o de importar entre dominios, lee
   `docs/funcionamiento/paquetes-y-modulos.md`.
+- Antes de tocar el registro, el login o `proveedor_auth`, lee
+  `docs/funcionamiento/cuenta-invitado.md`.
 - Antes de tocar `UsuarioService.eliminarCuenta`, `ExportacionDatosService` o
   cualquier `Limpiador*` / `Exportador*`, lee `docs/funcionamiento/datos-de-usuario.md`.
 - Antes de tocar `DispositivoService`, `AppNorday`, `fcm-token` o cualquier envío
