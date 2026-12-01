@@ -48,6 +48,13 @@ public interface IUsuarioDAO {
      */
     Map<Integer, String> fcmTokensDe(Collection<Integer> usuarioIds);
 
+    /**
+     * Los usuario_id de las cuentas de invitado cuyo último uso es anterior a
+     * {@code limite}, siendo el último uso ultimo_acceso o, si es nulo,
+     * fecha_registro. Del más antiguo al más reciente, como mucho {@code maximo}.
+     */
+    List<Integer> idsInvitadosSinAbrirDesde(LocalDateTime limite, int maximo);
+
     /** Pone a null usuario.fcm_token de todo usuario que no sea ese y tenga ese token. */
     void quitarFcmTokenDeOtros(int usuarioId, String fcmToken);
 }
