@@ -36,6 +36,9 @@ El orden entre limpiadores es indiferente (son árboles de FK
 independientes que solo apuntan a `Usuario`); el orden *dentro* de cada
 limpiador sí importa.
 
+Las cuentas de invitado abandonadas se borran solas a los 90 días sin abrirse
+(`LimpiezaInvitadosScheduler`, con este mismo `eliminarCuenta`).
+
 ## Exportación de datos: el mismo patrón
 
 `ExportacionDatosService.exportar(id)` tampoco conoce las tablas de cada
