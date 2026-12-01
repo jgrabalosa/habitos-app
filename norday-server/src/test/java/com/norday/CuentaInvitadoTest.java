@@ -192,8 +192,8 @@ class CuentaInvitadoTest {
     }
 
     @Test
-    void laV43_ejecutadaTalCual_noFallaAunqueLaColumnaYaExista() throws Exception {
-        String sql = new ClassPathResource("db/migration/V43__secreto_invitado.sql")
+    void laV44_ejecutadaTalCual_noFallaAunqueLaColumnaYaExista() throws Exception {
+        String sql = new ClassPathResource("db/migration/V44__secreto_invitado.sql")
                 .getContentAsString(StandardCharsets.UTF_8);
         List<String> sentencias = Arrays.stream(sql.replaceAll("(?m)^--.*$", "").split(";"))
                 .map(String::trim)

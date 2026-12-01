@@ -41,7 +41,7 @@ Los dos están en `permitAll` (son de API, no de la web estática) y en el
 - Entre **40 y 72 caracteres** de `[A-Za-z0-9_-]`. BCrypt solo usa 72 bytes. La
   app manda 32 bytes aleatorios en base64url (43 caracteres).
 - Se guarda con hash BCrypt (el mismo `PasswordEncoder`) en
-  `usuario.secreto_invitado` (V43, `VARCHAR(100)`, nullable). `@JsonIgnore`:
+  `usuario.secreto_invitado` (V44, `VARCHAR(100)`, nullable). `@JsonIgnore`:
   nunca sale en una respuesta ni en la exportación.
 
 ## Lo que un invitado no puede hacer
