@@ -2,6 +2,7 @@ package com.norday.core.controller;
 
 import com.norday.core.model.AppNorday;
 import com.norday.core.model.Usuario;
+import com.norday.core.model.dto.ConvertirInvitadoRequest;
 import com.norday.core.model.dto.ResultadoLoginGoogle;
 import com.norday.core.security.ControladorAutorizado;
 import com.norday.core.security.JwtUtil;
@@ -89,13 +90,7 @@ public class UsuarioController extends ControladorAutorizado {
         try {
             String idTokenString = body.get("idToken");
 
-            GoogleIdTokenVerifier verifier = new GoogleIdTokenVerifier.Builder(
-                    new NetHttpTransport(), GsonFactory.getDefaultInstance())
-                    .setAudience(Collections.singletonList(
-                            "1086143132391-vprrrjr7s3u12q544flm2tclllj61ami.apps.googleusercontent.com"))
-                    .build();
-
-            GoogleIdToken idToken = verifier.verify(idTokenString);
+            GoogleIdToken idToken = verificarTokenGoogle(idTokenString);
             if (idToken == null) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Token de Google inválido");
             }
@@ -116,6 +111,75 @@ public class UsuarioController extends ControladorAutorizado {
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Error al verificar token de Google");
         }
+    }
+
+    /** Verifica un idToken de Google (audiencia de la app). null si no es válido; puede lanzar. */
+    private GoogleIdToken verificarTokenGoogle(String idTokenString) throws Exception {
+        GoogleIdTokenVerifier verifier = new GoogleIdTokenVerifier.Builder(
+                new NetHttpTransport(), GsonFactory.getDefaultInstance())
+                .setAudience(Collections.singletonList(
+                        "1086143132391-vprrrjr7s3u12q544flm2tclllj61ami.apps.googleusercontent.com"))
+                .build();
+        return verifier.verify(idTokenString);
+    }
+
+    @Autowired
+    private jakarta.validation.Validator validador;
+
+    @PostMapping("/{id}/convertir")
+    public ResponseEntity<?> convertir(@PathVariable int id,
+                                       @RequestBody ConvertirInvitadoRequest body,
+                                       Authentication authentication) {
+        if (!esElUsuarioAutenticado(id, authentication)) {
+            return prohibido();
+        }
+        ConvertirInvitadoRequest limpio = new ConvertirInvitadoRequest(
+                body.nombre() == null || body.nombre().isBlank() ? null : body.nombre().trim(),
+                body.email() == null ? null : body.email().trim(),
+                body.contrasena());
+        var errores = validador.validate(limpio);
+        if (!errores.isEmpty()) {
+            String texto = errores.stream()
+                    .map(e -> e.getPropertyPath() + ": " + e.getMessage())
+                    .sorted()
+                    .collect(java.util.stream.Collectors.joining(", "));
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(texto);
+        }
+        Usuario usuario = usuarioService.convertirInvitado(
+                id, limpio.nombre(), limpio.email(), limpio.contrasena());
+        return respuestaConversion(usuario);
+    }
+
+    @PostMapping("/{id}/convertir-google")
+    public ResponseEntity<?> convertirGoogle(@PathVariable int id,
+                                             @RequestBody Map<String, String> body,
+                                             Authentication authentication) {
+        if (!esElUsuarioAutenticado(id, authentication)) {
+            return prohibido();
+        }
+        GoogleIdToken idToken = null;
+        try {
+            String texto = body == null ? null : body.get("idToken");
+            if (texto != null) {
+                idToken = verificarTokenGoogle(texto);
+            }
+        } catch (Exception e) {
+            idToken = null;
+        }
+        // 400 y no 401: la petición lleva la sesión del invitado y la app
+        // trata cualquier 401 con sesión como «sesión caducada».
+        if (idToken == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Token de Google inválido");
+        }
+        GoogleIdToken.Payload payload = idToken.getPayload();
+        Usuario usuario = usuarioService.convertirInvitadoConGoogle(
+                id, payload.getEmail(), (String) payload.get("name"));
+        return respuestaConversion(usuario);
+    }
+
+    private ResponseEntity<?> respuestaConversion(Usuario usuario) {
+        String token = jwtUtil.generateToken(usuario.getUsuarioId(), usuario.getEmail());
+        return ResponseEntity.ok(payloadSesion(usuario, token, null));
     }
 
     // 40-72 caracteres: BCrypt solo lee 72 bytes. La app manda 43 (32 bytes en base64url).

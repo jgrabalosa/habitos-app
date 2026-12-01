@@ -49,8 +49,37 @@ Los dos están en `permitAll` (son de API, no de la web estática) y en el
 - `login` con su correo de relleno: «Email no encontrado».
 - `RecuperacionService.solicitarCodigo` lo trata como si no existiera.
 
+## Convertir
+
+Cuando el invitado decide «guardar» su progreso, **su misma fila** de `usuario`
+pasa a ser una cuenta normal. No se mueve ningún dato: hábitos, monedas, Nori y
+lo demás siguen colgando del mismo `usuario_id`. Ambos endpoints piden la sesión
+del propio usuario (otro id: 403).
+
+- `POST /api/usuarios/{id}/convertir`, cuerpo `{"nombre"?, "email", "contrasena"}`.
+  Se valida como el registro (correo válido de hasta 150 caracteres, contraseña
+  de 6 o más, nombre de 2 a 100 si viene): si no, **400**. Pone el correo,
+  la contraseña con hash, `proveedor_auth = 'LOCAL'` y `secreto_invitado = null`.
+- `POST /api/usuarios/{id}/convertir-google`, cuerpo `{"idToken": "..."}`. Mismo
+  resultado con el correo y el nombre de Google, `proveedor_auth = 'GOOGLE'` y
+  una contraseña aleatoria; concede `LOGIN_GOOGLE` en la misma transacción. Token
+  no válido: **400** (no 401: la app trata un 401 con sesión como «sesión
+  caducada»).
+
+En los dos, con el usuario bloqueado y releído primero (`bloquearYReleer`):
+
+- No es `INVITADO`: **409**, «Esta cuenta ya está registrada».
+- El correo ya es de otro usuario: **409**, «Ya existe un usuario con ese email».
+  **No se juntan las dos cuentas**; la app avisa de que entrar en la otra pierde
+  lo del invitado y decide qué hacer.
+- El nombre, si no llega, es la parte del correo anterior a la arroba (máx. 100,
+  mínimo 2; si no da, «Norday»). El `username` nuevo es la parte local + `_` + 4
+  cifras (hasta 5 intentos).
+- **`fecha_registro` no cambia.**
+- Sale el correo de bienvenida (sin tumbar nunca la conversión).
+- Responde **200** con la sesión y un **JWT nuevo** (el anterior llevaba el
+  correo de relleno). `invitado/entrar` con el secreto de antes da 401.
+
 ## Lo que falta
 
-- Convertir la cuenta en una de verdad al registrarse (cambiar correo,
-  contraseña, proveedor y borrar `secreto_invitado`): **T-107b**.
 - Borrar las cuentas de invitado abandonadas: **T-107c**.
