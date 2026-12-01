@@ -17,7 +17,8 @@ Implementaciones actuales, seis:
   objetivos (`habito_objetivo`); luego los hábitos; luego las categorías
   propias. El libro de hitos va antes que los registros porque también
   apunta a ellos.
-- `LimpiadorGamificacion` — logros, monedas, lo puesto (`usuario_equipado`)
+- `LimpiadorGamificacion` — el recetario (`comida_probada`, apunta a usuario y
+  producto), logros, monedas, lo puesto (`usuario_equipado`)
   antes que los productos (apunta a ellos), productos, mascota.
 - `LimpiadorRecuperacion` — códigos de recuperación de contraseña, que
   cuelgan del email y no del id.
