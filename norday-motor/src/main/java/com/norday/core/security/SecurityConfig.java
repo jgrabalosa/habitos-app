@@ -44,6 +44,9 @@ public class SecurityConfig {
                                 "/api/usuarios/registro",
                                 "/api/usuarios/login",
                                 "/api/usuarios/login-google",
+                                // Cuenta de invitado: rutas de API, no de la web estática.
+                                "/api/usuarios/invitado",
+                                "/api/usuarios/invitado/entrar",
                                 "/",
                                 // Estáticos: sólo la landing y las dos páginas
                                 // legales que exige Google Play. El dashboard

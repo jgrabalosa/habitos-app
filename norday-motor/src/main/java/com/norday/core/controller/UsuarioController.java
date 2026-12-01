@@ -118,6 +118,41 @@ public class UsuarioController extends ControladorAutorizado {
         }
     }
 
+    // 40-72 caracteres: BCrypt solo lee 72 bytes. La app manda 43 (32 bytes en base64url).
+    private static final java.util.regex.Pattern SECRETO_INVITADO =
+            java.util.regex.Pattern.compile("[A-Za-z0-9_-]{40,72}");
+
+    @PostMapping("/invitado")
+    public ResponseEntity<?> crearInvitado(@RequestBody Map<String, Object> body) {
+        Object secreto = body == null ? null : body.get("secreto");
+        if (!(secreto instanceof String s) || !SECRETO_INVITADO.matcher(s).matches()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body("El secreto debe tener entre 40 y 72 caracteres de A-Z, a-z, 0-9, _ y -");
+        }
+        Usuario invitado = usuarioService.crearInvitado(s);
+        usuarioService.asegurarIdentidadSiProcede(invitado);
+        String token = jwtUtil.generateToken(invitado.getUsuarioId(), invitado.getEmail());
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(payloadSesion(invitado, token, true));
+    }
+
+    @PostMapping("/invitado/entrar")
+    public ResponseEntity<?> entrarInvitado(@RequestBody Map<String, Object> body) {
+        // Mismo 401 y mismo cuerpo en cualquier fallo, para no dar pistas.
+        Object id = body == null ? null : body.get("usuarioId");
+        Object secreto = body == null ? null : body.get("secreto");
+        Usuario invitado = null;
+        if (id instanceof Number n && secreto instanceof String s) {
+            invitado = usuarioService.entrarInvitado(n.intValue(), s);
+        }
+        if (invitado == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Credenciales no válidas");
+        }
+        usuarioService.asegurarIdentidadSiProcede(invitado);
+        String token = jwtUtil.generateToken(invitado.getUsuarioId(), invitado.getEmail());
+        return ResponseEntity.ok(payloadSesion(invitado, token, null));
+    }
+
     @PostMapping("/recuperar")
     public ResponseEntity<?> recuperarContrasena(@RequestBody Map<String, String> body) {
         try {
