@@ -32,7 +32,7 @@ Entre sus datos y relaciones se encuentran:
 
 - identidad de usuario y credenciales;
 - `proveedor_auth`: `LOCAL`, `GOOGLE` o `INVITADO` (cuenta de invitado, ver `docs/funcionamiento/cuenta-invitado.md`);
-- `secreto_invitado` (V43): `VARCHAR(100)`, nullable. El hash BCrypt del secreto con el que una cuenta `INVITADO` vuelve a entrar; solo lo tienen esas cuentas y se borra al registrarse (T-107b). Nunca sale en una respuesta ni en la exportación;
+- `secreto_invitado` (V44): `VARCHAR(100)`, nullable. El hash BCrypt del secreto con el que una cuenta `INVITADO` vuelve a entrar; solo lo tienen esas cuentas y se borra al registrarse (T-107b). Nunca sale en una respuesta ni en la exportación;
 - preferencias;
 - idioma y zona horaria;
 - `avisos_app` (V32): la preferencia «avisos de la app», `BOOLEAN NOT NULL DEFAULT TRUE`. Encendida para todos, incluidos los usuarios que ya existían. Es genérica (los avisos que manda la propia app, aparte de los recordatorios que el usuario pone a algo suyo) y solo cambia por `PUT /api/usuarios/{id}/preferencias` (ver «Preferencias de cuenta» en la sección 6);
