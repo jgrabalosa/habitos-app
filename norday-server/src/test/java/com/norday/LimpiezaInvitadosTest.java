@@ -86,7 +86,7 @@ class LimpiezaInvitadosTest {
 
     private int habitosDe(int usuarioId) {
         return enTransaccion(() -> ((Number) em.createNativeQuery(
-                "SELECT count(*) FROM habito WHERE usuario_id = :id")
+                "SELECT count(*) FROM habito WHERE propietario_id = :id")
                 .setParameter("id", usuarioId).getSingleResult()).intValue());
     }
 
