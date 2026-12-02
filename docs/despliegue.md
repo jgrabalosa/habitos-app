@@ -638,17 +638,30 @@ verdad el 14-sep. Lección: una cabecera se verifica con `curl` contra el
 servidor, nunca leyendo el fichero de configuración ni dando por hecho
 que un cambio descrito se aplicó.
 
-El valor exacto que se sirve hoy (desde el 3-nov-2026):
+El valor exacto que se sirve hoy (desde el 2-dic-2026):
 
-    default-src 'none'; script-src 'self'; style-src 'self'
-    'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none';
-    form-action 'none'
+    default-src 'none'; script-src 'self'
+    https://static.cloudflareinsights.com; style-src 'self'
+    'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src
+    https://cloudflareinsights.com; base-uri 'none'; form-action 'none'
 
 (en el Caddyfile va todo en una sola línea).
 
 `script-src 'self'` va limpio y sin hashes: no queda JavaScript en línea
 en ningún estático ni ningún atributo `onclick`. El de la landing vive en
 `js/landing.js` y el de las páginas legales en `js/legal.js`.
+
+**Cloudflare Web Analytics (T-110, 2-dic-2026).** Las tres páginas
+llevan, justo antes de `</body>`, el fragmento de Cloudflare que cuenta
+las visitas sin cookies: un `<script type='module'>` que carga
+`https://static.cloudflareinsights.com/beacon.min.js` y manda cada visita
+a `https://cloudflareinsights.com/cdn-cgi/rum` (responde 204). Por eso
+`script-src` incluye `https://static.cloudflareinsights.com` y hay un
+`connect-src https://cloudflareinsights.com`. El token del atributo
+`data-cf-beacon` no es secreto. `norday.app` no pasa por el proxy de
+Cloudflare (solo DNS): no tocar ni el DNS ni el proxy. Si se quita el
+fragmento, se pueden quitar las dos fuentes de la CSP. Antes del cambio,
+copia en `/etc/caddy/Caddyfile.antes-t110`.
 
 `'unsafe-inline'` sobrevive sólo en `style-src`, por el bloque `<style>`
 de cada una de las tres páginas. Ya no queda ningún atributo `style=`; el
@@ -663,9 +676,9 @@ derivan de lo que las páginas cargan de verdad, mirando los `src=`,
 `href=` y `url(` de cada fichero.
 
 `img-src 'self'` cubre el favicon, los iconos de `/img/`, Nori
-(`img/nori/*.webp`), la insignia de Google Play y el QR. No hace falta
-`connect-src`: ni `js/landing.js` ni `js/legal.js` hacen `fetch` ni
-`XMLHttpRequest`.
+(`img/nori/*.webp`), la insignia de Google Play y el QR. `connect-src`
+solo hace falta para Cloudflare: ni `js/landing.js` ni `js/legal.js`
+hacen `fetch` ni `XMLHttpRequest`.
 
 Comprobación después de cualquier cambio:
 
@@ -674,7 +687,9 @@ Comprobación después de cualquier cambio:
 
 La primera debe devolver la cabecera; la segunda, nada. Y abrir las
 páginas en el navegador con la consola abierta: una directiva que falte
-se ve ahí y en ningún otro sitio.
+se ve ahí y en ningún otro sitio. En la pestaña Red, `beacon.min.js`
+con 200 y `cdn-cgi/rum` con 204 (si hay un bloqueador de anuncios, no
+salen: desactivarlo en esa página).
 
 `default-src 'none'` implica que **cualquier cosa nueva que se añada a la
 landing —un iframe, un vídeo, una fuente de otro origen— se bloqueará en
