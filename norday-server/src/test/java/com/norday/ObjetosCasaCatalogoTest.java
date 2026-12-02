@@ -39,11 +39,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Los seis objetos del cuarto de Nori (T-068a, casillas de T-111d) y la
- * alfombra de regalo. Los siembra el initializer: cada uno es un equipable de
- * su casilla (alfombra, planta, lampara_leer), con su colección, su precio y la
- * versión 0.65.0. Se venden siempre. Los siete retirados no se venden. La
- * alfombra se regala al elegir identidad, pero solo a un core 0.65.0 o más.
+ * Los 22 objetos del cuarto de Nori (T-068a, casillas de T-111d, arte de
+ * T-112a: 9 básicos a 0 en CASA y 13 de Brote) y la alfombra de regalo. Los
+ * siembra el initializer: cada uno es un equipable de su casilla, con su
+ * colección, su precio y la versión 0.65.0. Se venden siempre. Los doce
+ * retirados no se venden. La alfombra se regala al elegir identidad, pero solo
+ * a un core 0.65.0 o más.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -181,13 +182,13 @@ class ObjetosCasaCatalogoTest {
         String token = "Bearer " + jwtUtil.generateToken(usuario.getUsuarioId(), usuario.getEmail());
         darPuntos(usuario, 3000);
         int redonda = comprar(usuario, token, ALFOMBRA);
-        int estera = comprar(usuario, token, "OBJETO_ALFOMBRA_BROTE");
+        int deHojas = comprar(usuario, token, "OBJETO_ALFOMBRA_BROTE");
         int cama = comprar(usuario, token, "OBJETO_CAMA_BROTE");
         assertNull(puestoEn(usuario, "alfombra"), "comprar no pone");
 
         accion("equipar", usuario, token, redonda);
         assertEquals(ALFOMBRA, puestoEn(usuario, "alfombra"));
-        accion("equipar", usuario, token, estera);
+        accion("equipar", usuario, token, deHojas);
         assertEquals("OBJETO_ALFOMBRA_BROTE", puestoEn(usuario, "alfombra"));
         assertEquals(1L, filasEn(usuario, "alfombra"), "uno solo en la casilla alfombra");
 

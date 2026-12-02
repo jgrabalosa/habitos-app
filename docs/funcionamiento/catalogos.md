@@ -34,31 +34,61 @@ hay ninguno** (T-111d, 2-dic-2026): el cielo lo pone la hora del día, y
 conserva en el inventario, sin ponerlos (la V46 les quitó lo puesto).
 
 Se conservan el record `Fondo`, `inicializarFondos` y su sitio en
-`codigosVigentes`, para cuando haya fondos nuevos del cuarto (casillas `pared`,
-`suelo` y `techo`). Al añadir el primero, `inicializarFondos` tendrá que usar su
-casilla como categoría en lugar de `Fondo`.
+`codigosVigentes`. **Techo, pared y suelo no son fondos** (T-112a): son objetos
+de `OBJETOS`, cada uno con su casilla (`techo`, `pared`, `suelo`), como la cama.
+`FONDOS` sigue vacía.
 
 ## Los objetos del cuarto de Nori
 
-T-068a, casillas de T-111d (V46). La casa de Nori es un cuarto con casillas
-(decidido por Quim el 2-dic-2026). Un objeto se coloca en una casilla, que es su
-`producto.categoria`, escrita en minúscula exactamente como en
-`assets/cuarto/casillas_nori_v1.json` del core: `alfombra`, `planta` y
-`lampara_leer`. En el futuro habrá `cama`, `mesilla`, `despertador`, `libreria`,
-`sillon`, `lampara_techo`, `cortina`, `pared`, `suelo` y `techo`; hoy no tienen
-productos. Los sitios viejos (`Suelo`, `Izquierda`, `Rincon`, `Arriba`) y los
+T-068a, casillas de T-111d (V46), arte de T-112a. La casa de Nori es un cuarto
+con casillas (decidido por Quim el 2-dic-2026). Un objeto se coloca en una
+casilla, que es su `producto.categoria`, escrita en minúscula exactamente como
+en `assets/cuarto/casillas_nori_v1.json` del core. Tienen productos `techo`,
+`pared`, `suelo`, `ventana`, `cortina`, `cama`, `libreria`, `lampara_techo`,
+`alfombra`, `mesilla`, `despertador`, `sillon` y `lampara_leer`; `planta`, de
+momento, no. Los sitios viejos (`Suelo`, `Izquierda`, `Rincon`, `Arriba`) y los
 fondos (`Fondo`) ya no existen. Los objetos están en la lista `OBJETOS` de
-`CatalogoGamificacionInitializer` (método `inicializarObjetos`). Son seis,
-provisionales hasta tener el arte:
+`CatalogoGamificacionInitializer` (método `inicializarObjetos`). Son 22, con
+precios provisionales hasta la revisión final de la economía:
 
-| Código | Nombre | Casilla | Colección | Puntos | Oferta |
-|---|---|---|---|---|---|
-| `OBJETO_ALFOMBRA_REDONDA` | Alfombra redonda | alfombra | CASA | 0 | sin oferta |
-| `OBJETO_ESTERA_HOJAS` | Estera de hojas | alfombra | CASA | 300 | sin oferta |
-| `OBJETO_MONSTERA` | Monstera en maceta | planta | CASA | 500 | sin oferta |
-| `OBJETO_GIRASOL` | Girasol en maceta | planta | CASA | 300 | sin oferta |
-| `OBJETO_BONSAI` | Bonsái | planta | CASA | 750 | sin oferta |
-| `OBJETO_LAMPARA_PIE` | Lámpara de pie | lampara_leer | CASA | 750 | sin oferta |
+- **La básica** (colección `CASA`, 0 puntos): es **de serie**. El core consigue
+  sola cada pieza que le falte al abrir el cuarto y la pone si la casilla está
+  vacía, como la alfombra de regalo. La alfombra básica es la de siempre,
+  `OBJETO_ALFOMBRA_REDONDA`.
+- **Brote** (colección `BROTE`): se compra.
+
+| Código | Nombre | Casilla | Colección | Puntos |
+|---|---|---|---|---|
+| `OBJETO_ALFOMBRA_REDONDA` | Alfombra redonda | alfombra | CASA | 0 |
+| `OBJETO_TECHO_BASICA` | Techo sencillo | techo | CASA | 0 |
+| `OBJETO_PARED_BASICA` | Pared sencilla | pared | CASA | 0 |
+| `OBJETO_SUELO_BASICA` | Suelo sencillo | suelo | CASA | 0 |
+| `OBJETO_VENTANA_BASICA` | Ventana sencilla | ventana | CASA | 0 |
+| `OBJETO_CORTINA_BASICA` | Cortinas de lino | cortina | CASA | 0 |
+| `OBJETO_CAMA_BASICA` | Cama sencilla | cama | CASA | 0 |
+| `OBJETO_LIBRERIA_BASICA` | Librería sencilla | libreria | CASA | 0 |
+| `OBJETO_LAMPARA_TECHO_BASICA` | Lámpara de techo sencilla | lampara_techo | CASA | 0 |
+| `OBJETO_DESPERTADOR_BROTE` | Despertador Brote | despertador | BROTE | 250 |
+| `OBJETO_TECHO_BROTE` | Techo Brote | techo | BROTE | 300 |
+| `OBJETO_LAMPARA_TECHO_BROTE` | Lámpara de techo Brote | lampara_techo | BROTE | 300 |
+| `OBJETO_ALFOMBRA_BROTE` | Alfombra de hojas | alfombra | BROTE | 300 |
+| `OBJETO_MESILLA_BROTE` | Mesilla Brote | mesilla | BROTE | 350 |
+| `OBJETO_CORTINA_BROTE` | Cortinas Brote | cortina | BROTE | 350 |
+| `OBJETO_PARED_BROTE` | Pared Brote | pared | BROTE | 400 |
+| `OBJETO_SUELO_BROTE` | Suelo Brote | suelo | BROTE | 400 |
+| `OBJETO_VENTANA_BROTE` | Ventana Brote | ventana | BROTE | 400 |
+| `OBJETO_LAMPARA_LEER_BROTE` | Lámpara de leer Brote | lampara_leer | BROTE | 400 |
+| `OBJETO_CAMA_BROTE` | Cama Brote | cama | BROTE | 600 |
+| `OBJETO_LIBRERIA_BROTE` | Librería Brote | libreria | BROTE | 700 |
+| `OBJETO_SILLON_BROTE` | Sillón Brote | sillon | BROTE | 700 |
+
+Ninguno lleva oferta: se venden siempre.
+
+**Retirados el 2-dic-2026 (T-112a):** `OBJETO_ESTERA_HOJAS`, `OBJETO_MONSTERA`,
+`OBJETO_GIRASOL`, `OBJETO_BONSAI` y `OBJETO_LAMPARA_PIE`, sustituidos por la
+primera tanda de arte. Igual que los de T-111d: `activo=false` al arrancar y
+quien los tiene los conserva. El tope de seguridad no salta: 5 candidatos,
+muy por debajo de los códigos vigentes.
 
 **Retirados el 2-dic-2026 (T-111d):** `OBJETO_COJIN_GRANDE`,
 `OBJETO_PILA_LIBROS`, `OBJETO_FAROLILLO`, `OBJETO_BANDERINES` y
