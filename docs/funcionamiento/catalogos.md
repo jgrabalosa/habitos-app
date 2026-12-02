@@ -27,57 +27,67 @@ sembrara nada.
 
 ## Los fondos de la casa de Nori
 
-T-067a. Un fondo es el momento del cielo que se pinta detrás de la casa de
-Nori. Hoy hay dos, en la lista `FONDOS` de `CatalogoGamificacionInitializer`
-(método `inicializarFondos`, junto a las comidas):
+T-067a. Un fondo es una pieza del cuarto que se pinta detrás de Nori. **Hoy no
+hay ninguno** (T-111d, 2-dic-2026): el cielo lo pone la hora del día, y
+`FONDO_ATARDECER` y `FONDO_LLUVIA` salieron de `FONDOS`, que ahora es
+`List.of()`. El arranque los puso `activo=false`; quien los compró los
+conserva en el inventario, sin ponerlos (la V46 les quitó lo puesto).
 
-- `FONDO_ATARDECER` («Atardecer») y `FONDO_LLUVIA` («Lluvia»). Los códigos
-  tienen que coincidir con los del core (`lib/theme/casa_nori.dart`).
-- Son `EQUIPABLE`, categoría `Fondo` (un sitio más, como `Cabeza` o `Cuerpo`:
-  una sola cosa puesta por sitio, `usuario_equipado`), colección `CASA`,
-  genéricos (`origenApp = null`) y están en la lista de vigentes, así que el
-  arranque no los retira.
-- **Sin oferta**: se venden siempre, a 1000 puntos, como los temas.
-- Solo los ve y los compra un core `0.65.0` o más (`VERSION_CORE_CASA`, el
-  mismo que las comidas): uno anterior no los trae en el catálogo.
-- **Noche es lo de serie y no es un producto**: sin fondo puesto, la casa
-  está de noche. Desequipar el fondo vuelve a ella.
-- Equipar y desequipar usan los endpoints de siempre; poner un fondo no toca
-  las prendas puestas.
+Se conservan el record `Fondo`, `inicializarFondos` y su sitio en
+`codigosVigentes`, para cuando haya fondos nuevos del cuarto (casillas `pared`,
+`suelo` y `techo`). Al añadir el primero, `inicializarFondos` tendrá que usar su
+casilla como categoría en lugar de `Fondo`.
 
-## Los objetos de la casa de Nori
+## Los objetos del cuarto de Nori
 
-T-068a. Un objeto es algo que se coloca en uno de los cuatro sitios de la casa
-(Suelo, Izquierda, Rincon, Arriba; el hueco de la derecha queda para una
-estantería que llegará más adelante). En la lista `OBJETOS` de
-`CatalogoGamificacionInitializer` (método `inicializarObjetos`, después de
-los fondos). Son once, provisionales hasta tener el arte:
+T-068a, casillas de T-111d (V46). La casa de Nori es un cuarto con casillas
+(decidido por Quim el 2-dic-2026). Un objeto se coloca en una casilla, que es su
+`producto.categoria`, escrita en minúscula exactamente como en
+`assets/cuarto/casillas_nori_v1.json` del core: `alfombra`, `planta` y
+`lampara_leer`. En el futuro habrá `cama`, `mesilla`, `despertador`, `libreria`,
+`sillon`, `lampara_techo`, `cortina`, `pared`, `suelo` y `techo`; hoy no tienen
+productos. Los sitios viejos (`Suelo`, `Izquierda`, `Rincon`, `Arriba`) y los
+fondos (`Fondo`) ya no existen. Los objetos están en la lista `OBJETOS` de
+`CatalogoGamificacionInitializer` (método `inicializarObjetos`). Son seis,
+provisionales hasta tener el arte:
 
-| Código | Nombre | Sitio | Colección | Puntos | Oferta |
+| Código | Nombre | Casilla | Colección | Puntos | Oferta |
 |---|---|---|---|---|---|
-| `OBJETO_ALFOMBRA_REDONDA` | Alfombra redonda | Suelo | CASA | 0 | sin oferta |
-| `OBJETO_COJIN_GRANDE` | Cojín grande | Suelo | CASA | 300 | sin oferta |
-| `OBJETO_ESTERA_HOJAS` | Estera de hojas | Suelo | CASA | 300 | sin oferta |
-| `OBJETO_MONSTERA` | Monstera en maceta | Izquierda | CASA | 500 | sin oferta |
-| `OBJETO_BONSAI` | Bonsái | Rincon | CASA | 750 | sin oferta |
-| `OBJETO_GIRASOL` | Girasol en maceta | Izquierda | CASA | 300 | sin oferta |
-| `OBJETO_LAMPARA_PIE` | Lámpara de pie | Izquierda | CASA | 750 | sin oferta |
-| `OBJETO_PILA_LIBROS` | Pila de libros | Rincon | CASA | 300 | sin oferta |
-| `OBJETO_FAROLILLO` | Farolillo | Rincon | CASA | 500 | sin oferta |
-| `OBJETO_BANDERINES` | Banderines | Arriba | CASA | 500 | sin oferta |
-| `OBJETO_LUCES_INVIERNO` | Luces de invierno | Arriba | INVIERNO_2026 | 400 | hasta el 2027-02-28 |
+| `OBJETO_ALFOMBRA_REDONDA` | Alfombra redonda | alfombra | CASA | 0 | sin oferta |
+| `OBJETO_ESTERA_HOJAS` | Estera de hojas | alfombra | CASA | 300 | sin oferta |
+| `OBJETO_MONSTERA` | Monstera en maceta | planta | CASA | 500 | sin oferta |
+| `OBJETO_GIRASOL` | Girasol en maceta | planta | CASA | 300 | sin oferta |
+| `OBJETO_BONSAI` | Bonsái | planta | CASA | 750 | sin oferta |
+| `OBJETO_LAMPARA_PIE` | Lámpara de pie | lampara_leer | CASA | 750 | sin oferta |
 
-- Son `EQUIPABLE`, con la categoría de su sitio, genéricos (`origenApp = null`)
-  y en la lista de vigentes (`codigosVigentes`), así que el arranque no los
-  retira. Los códigos y los sitios tienen que coincidir con el core
-  (`lib/theme/casa_nori.dart`).
-- Se crean una vez, por código. Lo que ya existe no se toca, salvo la oferta de
-  las luces si no tiene ninguna: recibe la de las prendas (inicio el día
-  anterior en UTC, o el propio `hasta` si ya ha pasado).
+**Retirados el 2-dic-2026 (T-111d):** `OBJETO_COJIN_GRANDE`,
+`OBJETO_PILA_LIBROS`, `OBJETO_FAROLILLO`, `OBJETO_BANDERINES` y
+`OBJETO_LUCES_INVIERNO` (más los dos fondos: siete en total). Se quedaron sin
+casilla en el cuarto. Al salir de las listas, el arranque los pone
+`activo=false`; quien los tiene los conserva en el inventario, no puestos. El
+tope de seguridad de la retirada no salta: 7 candidatos frente a 19 códigos
+vigentes. Para reactivarlos, ver «Reactivar algo retirado» en la cabecera de la
+clase.
+
+**La V46** (`V46__casillas_cuarto.sql`) lleva el catálogo y lo puesto a las
+casillas nuevas, sin borrar nada de `usuario_producto` (solo cambia `equipado`)
+y se puede ejecutar dos veces. Por orden: (1-2) quien tiene una planta en
+`Izquierda` y el bonsái en `Rincon` se queda con la de `Izquierda`, el bonsái
+pasa a no puesto; (3-4) lo puesto en `Arriba` y `Fondo`, el cojín en `Suelo` y
+los libros y el farolillo en `Rincon` deja de estar puesto; (5) las filas de
+`usuario_equipado` pasan a su casilla (`Suelo`→`alfombra`,
+`Izquierda`→`planta` o `lampara_leer`, `Rincon`→`planta`); (6) `producto.categoria`
+de los seis. Los retirados conservan su categoría vieja. Al terminar no queda
+ninguna fila de `usuario_equipado` en un sitio viejo.
+
+- Son `EQUIPABLE`, genéricos (`origenApp = null`) y en la lista de vigentes
+  (`codigosVigentes`), así que el arranque no los retira. Los códigos y las
+  casillas tienen que coincidir con el core.
+- Se crean una vez, por código. Lo que ya existe no se toca.
 - Solo los ve y los compra un core `0.65.0` o más (`VERSION_CORE_CASA`).
 
 **La alfombra de regalo.** Al elegir identidad en el onboarding, un core
-`0.65.0` o más recibe `OBJETO_ALFOMBRA_REDONDA` ya puesta en `Suelo`, con su
+`0.65.0` o más recibe `OBJETO_ALFOMBRA_REDONDA` ya puesta en la casilla `alfombra`, con su
 movimiento `REGALO` («Alfombra de bienvenida»). Va en
 `ProductoService.otorgarIdentidadElegida(usuario, productoId, versionCore)`,
 después de la comida, con las mismas reglas: nunca tumba la elección, no usa

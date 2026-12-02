@@ -508,7 +508,8 @@ public class ProductoService {
     }
 
     /**
-     * La alfombra de la casa de Nori, puesta en el sitio Suelo, con la
+     * La alfombra de la casa de Nori, puesta en su casilla (alfombra, la
+     * categoría del producto), con la
      * elección de identidad (T-068a). Solo la regala un core que sabe pintarla
      * (la versión 0.65.0 o más): una APK más vieja no la ve ni la pinta, y el
      * inventario no se filtra por core, así que sin esta comprobación recibiría

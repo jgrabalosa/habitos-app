@@ -39,11 +39,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Los once objetos de la casa de Nori (T-068a) y la alfombra de regalo. Los
- * siembra el initializer: cada uno es un equipable de su sitio (Suelo,
- * Izquierda, Rincon, Arriba), con su colección, su precio y la versión 0.65.0.
- * Las luces de invierno llevan oferta; el resto se vende siempre. La alfombra
- * se regala al elegir identidad, pero solo a un core 0.65.0 o más.
+ * Los seis objetos del cuarto de Nori (T-068a, casillas de T-111d) y la
+ * alfombra de regalo. Los siembra el initializer: cada uno es un equipable de
+ * su casilla (alfombra, planta, lampara_leer), con su colección, su precio y la
+ * versión 0.65.0. Se venden siempre. Los siete retirados no se venden. La
+ * alfombra se regala al elegir identidad, pero solo a un core 0.65.0 o más.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -53,18 +53,18 @@ class ObjetosCasaCatalogoTest {
     /** codigo → {sitio, coleccion, precio, hasta o null}. */
     private static final Map<String, Object[]> OBJETOS = new LinkedHashMap<>();
     static {
-        OBJETOS.put("OBJETO_ALFOMBRA_REDONDA", new Object[]{"Suelo", "CASA", 0, null});
-        OBJETOS.put("OBJETO_COJIN_GRANDE", new Object[]{"Suelo", "CASA", 300, null});
-        OBJETOS.put("OBJETO_ESTERA_HOJAS", new Object[]{"Suelo", "CASA", 300, null});
-        OBJETOS.put("OBJETO_MONSTERA", new Object[]{"Izquierda", "CASA", 500, null});
-        OBJETOS.put("OBJETO_BONSAI", new Object[]{"Rincon", "CASA", 750, null});
-        OBJETOS.put("OBJETO_GIRASOL", new Object[]{"Izquierda", "CASA", 300, null});
-        OBJETOS.put("OBJETO_LAMPARA_PIE", new Object[]{"Izquierda", "CASA", 750, null});
-        OBJETOS.put("OBJETO_PILA_LIBROS", new Object[]{"Rincon", "CASA", 300, null});
-        OBJETOS.put("OBJETO_FAROLILLO", new Object[]{"Rincon", "CASA", 500, null});
-        OBJETOS.put("OBJETO_BANDERINES", new Object[]{"Arriba", "CASA", 500, null});
-        OBJETOS.put("OBJETO_LUCES_INVIERNO", new Object[]{"Arriba", "INVIERNO_2026", 400, LocalDate.of(2027, 2, 28)});
+        OBJETOS.put("OBJETO_ALFOMBRA_REDONDA", new Object[]{"alfombra", "CASA", 0, null});
+        OBJETOS.put("OBJETO_ESTERA_HOJAS", new Object[]{"alfombra", "CASA", 300, null});
+        OBJETOS.put("OBJETO_MONSTERA", new Object[]{"planta", "CASA", 500, null});
+        OBJETOS.put("OBJETO_GIRASOL", new Object[]{"planta", "CASA", 300, null});
+        OBJETOS.put("OBJETO_BONSAI", new Object[]{"planta", "CASA", 750, null});
+        OBJETOS.put("OBJETO_LAMPARA_PIE", new Object[]{"lampara_leer", "CASA", 750, null});
     }
+
+    /** Los siete que se retiraron en T-111d: cinco objetos y los dos fondos. */
+    private static final List<String> RETIRADOS = List.of(
+            "OBJETO_COJIN_GRANDE", "OBJETO_PILA_LIBROS", "OBJETO_FAROLILLO",
+            "OBJETO_BANDERINES", "OBJETO_LUCES_INVIERNO", "FONDO_ATARDECER", "FONDO_LLUVIA");
 
     private static final String ALFOMBRA = "OBJETO_ALFOMBRA_REDONDA";
 
@@ -92,7 +92,7 @@ class ObjetosCasaCatalogoTest {
     }
 
     @Test
-    void losOnce_seCreanUnaVez_conSuSitioColeccionPrecioYOferta() {
+    void losSeis_seCreanUnaVez_conSuSitioColeccionPrecioYOferta() {
         inicializador.run();
         inicializador.run();
         em.flush();
@@ -142,45 +142,44 @@ class ObjetosCasaCatalogoTest {
     }
 
     @Test
-    void comprarYEquipar_enSuelo_sustituye_yUnFondoNoLoMueve() throws Exception {
+    void losSieteRetirados_noSeVenden() throws Exception {
+        inicializador.run();
+        em.flush();
+        for (String codigo : RETIRADOS) {
+            Producto p = productoDAO.findByCodigo(codigo);
+            assertTrue(p == null || !p.isActivo(), codigo + " está retirado");
+        }
+        Usuario usuario = usuario();
+        String token = "Bearer " + jwtUtil.generateToken(usuario.getUsuarioId(), usuario.getEmail());
+        String cuerpo = catalogo(token, "0.65.0");
+        for (String codigo : RETIRADOS) {
+            assertFalse(cuerpo.contains(codigo), codigo + " no sale en el catálogo");
+        }
+    }
+
+    @Test
+    void comprarYEquipar_enAlfombra_sustituye_yUnaPlantaNoLaMueve() throws Exception {
         Usuario usuario = usuario();
         String token = "Bearer " + jwtUtil.generateToken(usuario.getUsuarioId(), usuario.getEmail());
         darPuntos(usuario, 3000);
-        int cojin = comprar(usuario, token, "OBJETO_COJIN_GRANDE");
+        int redonda = comprar(usuario, token, ALFOMBRA);
         int estera = comprar(usuario, token, "OBJETO_ESTERA_HOJAS");
-        int atardecer = comprar(usuario, token, "FONDO_ATARDECER");
-        assertNull(puestoEn(usuario, "Suelo"), "comprar no pone");
+        int monstera = comprar(usuario, token, "OBJETO_MONSTERA");
+        assertNull(puestoEn(usuario, "alfombra"), "comprar no pone");
 
-        accion("equipar", usuario, token, cojin);
-        assertEquals("OBJETO_COJIN_GRANDE", puestoEn(usuario, "Suelo"));
+        accion("equipar", usuario, token, redonda);
+        assertEquals(ALFOMBRA, puestoEn(usuario, "alfombra"));
         accion("equipar", usuario, token, estera);
-        assertEquals("OBJETO_ESTERA_HOJAS", puestoEn(usuario, "Suelo"));
-        assertEquals(1L, filasEn(usuario, "Suelo"), "uno solo en el sitio Suelo");
+        assertEquals("OBJETO_ESTERA_HOJAS", puestoEn(usuario, "alfombra"));
+        assertEquals(1L, filasEn(usuario, "alfombra"), "uno solo en la casilla alfombra");
 
-        accion("equipar", usuario, token, atardecer);
-        assertEquals("FONDO_ATARDECER", puestoEn(usuario, "Fondo"));
-        assertEquals("OBJETO_ESTERA_HOJAS", puestoEn(usuario, "Suelo"), "el fondo no toca el suelo");
+        accion("equipar", usuario, token, monstera);
+        assertEquals("OBJETO_MONSTERA", puestoEn(usuario, "planta"));
+        assertEquals("OBJETO_ESTERA_HOJAS", puestoEn(usuario, "alfombra"), "la planta no toca la alfombra");
     }
 
     @Test
-    void lasLucesDeInvierno_noSeCompranDespuesDelVeintiochoDeFebrero_ySiDentro() throws Exception {
-        Usuario usuario = usuario();
-        darPuntos(usuario, 1000);
-        String token = "Bearer " + jwtUtil.generateToken(usuario.getUsuarioId(), usuario.getEmail());
-        int luces = productoDAO.findByCodigo("OBJETO_LUCES_INVIERNO").getProductoId();
-        String base = "/api/gamificacion/productos/comprar/" + usuario.getUsuarioId() + "/";
-
-        hoyUtc("2027-03-01T12:00:00Z");
-        mockMvc.perform(post(base + luces).header("Authorization", token).header("X-Norday-Core", "0.65.0"))
-                .andExpect(status().isConflict());
-
-        hoyUtc("2027-02-28T12:00:00Z");
-        mockMvc.perform(post(base + luces).header("Authorization", token).header("X-Norday-Core", "0.65.0"))
-                .andExpect(status().isOk());
-    }
-
-    @Test
-    void elegirIdentidadConElCore065_dejaLaAlfombraPuestaEnSuelo() throws Exception {
+    void elegirIdentidadConElCore065_dejaLaAlfombraPuestaEnAlfombra() throws Exception {
         Usuario usuario = usuario();
         String token = "Bearer " + jwtUtil.generateToken(usuario.getUsuarioId(), usuario.getEmail());
         int profundidad = productoDAO.findByCodigo("TEMA_PROFUNDIDAD").getProductoId();
@@ -189,7 +188,7 @@ class ObjetosCasaCatalogoTest {
         em.flush();
         em.clear();
 
-        assertEquals(ALFOMBRA, puestoEn(usuario, "Suelo"));
+        assertEquals(ALFOMBRA, puestoEn(usuario, "alfombra"));
         assertEquals(1L, cuantasDe(usuario, ALFOMBRA));
     }
 
@@ -204,7 +203,7 @@ class ObjetosCasaCatalogoTest {
             em.flush();
             em.clear();
 
-            assertNull(puestoEn(usuario, "Suelo"), "core " + core);
+            assertNull(puestoEn(usuario, "alfombra"), "core " + core);
             assertEquals(0L, cuantasDe(usuario, ALFOMBRA), "core " + core);
         }
     }
