@@ -54,17 +54,35 @@ class ObjetosCasaCatalogoTest {
     private static final Map<String, Object[]> OBJETOS = new LinkedHashMap<>();
     static {
         OBJETOS.put("OBJETO_ALFOMBRA_REDONDA", new Object[]{"alfombra", "CASA", 0, null});
-        OBJETOS.put("OBJETO_ESTERA_HOJAS", new Object[]{"alfombra", "CASA", 300, null});
-        OBJETOS.put("OBJETO_MONSTERA", new Object[]{"planta", "CASA", 500, null});
-        OBJETOS.put("OBJETO_GIRASOL", new Object[]{"planta", "CASA", 300, null});
-        OBJETOS.put("OBJETO_BONSAI", new Object[]{"planta", "CASA", 750, null});
-        OBJETOS.put("OBJETO_LAMPARA_PIE", new Object[]{"lampara_leer", "CASA", 750, null});
+        OBJETOS.put("OBJETO_TECHO_BASICA", new Object[]{"techo", "CASA", 0, null});
+        OBJETOS.put("OBJETO_PARED_BASICA", new Object[]{"pared", "CASA", 0, null});
+        OBJETOS.put("OBJETO_SUELO_BASICA", new Object[]{"suelo", "CASA", 0, null});
+        OBJETOS.put("OBJETO_VENTANA_BASICA", new Object[]{"ventana", "CASA", 0, null});
+        OBJETOS.put("OBJETO_CORTINA_BASICA", new Object[]{"cortina", "CASA", 0, null});
+        OBJETOS.put("OBJETO_CAMA_BASICA", new Object[]{"cama", "CASA", 0, null});
+        OBJETOS.put("OBJETO_LIBRERIA_BASICA", new Object[]{"libreria", "CASA", 0, null});
+        OBJETOS.put("OBJETO_LAMPARA_TECHO_BASICA", new Object[]{"lampara_techo", "CASA", 0, null});
+        OBJETOS.put("OBJETO_DESPERTADOR_BROTE", new Object[]{"despertador", "BROTE", 250, null});
+        OBJETOS.put("OBJETO_TECHO_BROTE", new Object[]{"techo", "BROTE", 300, null});
+        OBJETOS.put("OBJETO_LAMPARA_TECHO_BROTE", new Object[]{"lampara_techo", "BROTE", 300, null});
+        OBJETOS.put("OBJETO_ALFOMBRA_BROTE", new Object[]{"alfombra", "BROTE", 300, null});
+        OBJETOS.put("OBJETO_MESILLA_BROTE", new Object[]{"mesilla", "BROTE", 350, null});
+        OBJETOS.put("OBJETO_CORTINA_BROTE", new Object[]{"cortina", "BROTE", 350, null});
+        OBJETOS.put("OBJETO_PARED_BROTE", new Object[]{"pared", "BROTE", 400, null});
+        OBJETOS.put("OBJETO_SUELO_BROTE", new Object[]{"suelo", "BROTE", 400, null});
+        OBJETOS.put("OBJETO_VENTANA_BROTE", new Object[]{"ventana", "BROTE", 400, null});
+        OBJETOS.put("OBJETO_LAMPARA_LEER_BROTE", new Object[]{"lampara_leer", "BROTE", 400, null});
+        OBJETOS.put("OBJETO_CAMA_BROTE", new Object[]{"cama", "BROTE", 600, null});
+        OBJETOS.put("OBJETO_LIBRERIA_BROTE", new Object[]{"libreria", "BROTE", 700, null});
+        OBJETOS.put("OBJETO_SILLON_BROTE", new Object[]{"sillon", "BROTE", 700, null});
     }
 
-    /** Los siete que se retiraron en T-111d: cinco objetos y los dos fondos. */
+    /** Los doce retirados: los siete de T-111d y los cinco de T-112a. */
     private static final List<String> RETIRADOS = List.of(
             "OBJETO_COJIN_GRANDE", "OBJETO_PILA_LIBROS", "OBJETO_FAROLILLO",
-            "OBJETO_BANDERINES", "OBJETO_LUCES_INVIERNO", "FONDO_ATARDECER", "FONDO_LLUVIA");
+            "OBJETO_BANDERINES", "OBJETO_LUCES_INVIERNO", "FONDO_ATARDECER", "FONDO_LLUVIA",
+            "OBJETO_ESTERA_HOJAS", "OBJETO_MONSTERA", "OBJETO_GIRASOL", "OBJETO_BONSAI",
+            "OBJETO_LAMPARA_PIE");
 
     private static final String ALFOMBRA = "OBJETO_ALFOMBRA_REDONDA";
 
@@ -92,7 +110,7 @@ class ObjetosCasaCatalogoTest {
     }
 
     @Test
-    void losSeis_seCreanUnaVez_conSuSitioColeccionPrecioYOferta() {
+    void losVeintidos_seCreanUnaVez_conSuCasillaColeccionPrecioYOferta() {
         inicializador.run();
         inicializador.run();
         em.flush();
@@ -142,7 +160,7 @@ class ObjetosCasaCatalogoTest {
     }
 
     @Test
-    void losSieteRetirados_noSeVenden() throws Exception {
+    void losDoceRetirados_noSeVenden() throws Exception {
         inicializador.run();
         em.flush();
         for (String codigo : RETIRADOS) {
@@ -158,24 +176,24 @@ class ObjetosCasaCatalogoTest {
     }
 
     @Test
-    void comprarYEquipar_enAlfombra_sustituye_yUnaPlantaNoLaMueve() throws Exception {
+    void comprarYEquipar_enAlfombra_sustituye_yLaCamaNoLaMueve() throws Exception {
         Usuario usuario = usuario();
         String token = "Bearer " + jwtUtil.generateToken(usuario.getUsuarioId(), usuario.getEmail());
         darPuntos(usuario, 3000);
         int redonda = comprar(usuario, token, ALFOMBRA);
-        int estera = comprar(usuario, token, "OBJETO_ESTERA_HOJAS");
-        int monstera = comprar(usuario, token, "OBJETO_MONSTERA");
+        int estera = comprar(usuario, token, "OBJETO_ALFOMBRA_BROTE");
+        int cama = comprar(usuario, token, "OBJETO_CAMA_BROTE");
         assertNull(puestoEn(usuario, "alfombra"), "comprar no pone");
 
         accion("equipar", usuario, token, redonda);
         assertEquals(ALFOMBRA, puestoEn(usuario, "alfombra"));
         accion("equipar", usuario, token, estera);
-        assertEquals("OBJETO_ESTERA_HOJAS", puestoEn(usuario, "alfombra"));
+        assertEquals("OBJETO_ALFOMBRA_BROTE", puestoEn(usuario, "alfombra"));
         assertEquals(1L, filasEn(usuario, "alfombra"), "uno solo en la casilla alfombra");
 
-        accion("equipar", usuario, token, monstera);
-        assertEquals("OBJETO_MONSTERA", puestoEn(usuario, "planta"));
-        assertEquals("OBJETO_ESTERA_HOJAS", puestoEn(usuario, "alfombra"), "la planta no toca la alfombra");
+        accion("equipar", usuario, token, cama);
+        assertEquals("OBJETO_CAMA_BROTE", puestoEn(usuario, "cama"));
+        assertEquals("OBJETO_ALFOMBRA_BROTE", puestoEn(usuario, "alfombra"), "la cama no toca la alfombra");
     }
 
     @Test

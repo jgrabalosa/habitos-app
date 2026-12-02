@@ -44,18 +44,19 @@ class CasillasCuartoMigracionTest {
     private EntityManager em;
 
     /**
-     * Los productos como estaban tras la V43. Los cinco retirados no se
-     * siembran en una BD limpia (el initializer ya no los crea): se crean aquí
-     * si faltan.
+     * Los productos como estaban tras la V43. Los cinco retirados en T-111d y
+     * los cinco de T-112a (estera, monstera, girasol, lámpara de pie y bonsái)
+     * ya no se siembran en una BD limpia (el initializer no los crea): se crean
+     * aquí si faltan.
      */
     @BeforeEach
     void productosComoTrasLaV43() {
         categoria(REDONDA, "Suelo");
-        categoria(ESTERA, "Suelo");
-        categoria(MONSTERA, "Izquierda");
-        categoria(GIRASOL, "Izquierda");
-        categoria(LAMPARA, "Izquierda");
-        categoria(BONSAI, "Rincon");
+        asegurar(ESTERA, "Suelo");
+        asegurar(MONSTERA, "Izquierda");
+        asegurar(GIRASOL, "Izquierda");
+        asegurar(LAMPARA, "Izquierda");
+        asegurar(BONSAI, "Rincon");
         asegurar(COJIN, "Suelo");
         asegurar(LIBROS, "Rincon");
         asegurar(FAROLILLO, "Rincon");
