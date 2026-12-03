@@ -371,7 +371,7 @@ Los productos pueden estar relacionados con:
 
 `fecha_alta` (`date`, nula, V36): día (UTC) en que se dio de alta el producto; la pone sola el `@PrePersist` de `Producto`. Nula = de antes de que existiera el campo (no se rellenó) y nunca cuenta como novedad. Viaja al catálogo como `fechaAlta`. Ver `docs/funcionamiento/catalogos.md`.
 
-`categoria` de los objetos de la casa (V43): el sitio donde se coloca (`Suelo`, `Izquierda`, `Rincon`, `Arriba`; ya no hay `Derecha`). La V43 movió la lámpara de pie a `Izquierda` y el bonsái, la pila de libros y el farolillo a `Rincon`, y pasó a la categoría nueva las filas de `usuario_equipado`; donde dos objetos caían en el mismo sitio, se quitó el que no estaba ya en él (en `Rincon`, el que venía de `Derecha`) sin quitárselo al usuario. Ver `docs/funcionamiento/categorias.md`.
+`categoria` de los objetos del cuarto (V46, T-111d): la casilla donde se coloca, en minúscula (`alfombra`, `planta`, `lampara_leer`; las de antes — `Suelo`, `Izquierda`, `Rincon`, `Arriba` — y los fondos `Fondo` ya no existen). La V46 pasó los seis objetos vigentes a su casilla y las filas de `usuario_equipado` a la casilla nueva; lo puesto en un sitio que desaparece (y el bonsái cuando choca con otra planta) deja de estar puesto sin quitárselo al usuario. Ver `docs/funcionamiento/categorias.md` y `docs/funcionamiento/catalogos.md`.
 
 ### Oferta
 

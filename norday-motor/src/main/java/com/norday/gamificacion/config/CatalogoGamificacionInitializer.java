@@ -173,22 +173,23 @@ public class CatalogoGamificacionInitializer implements CommandLineRunner {
     );
 
     /**
-     * Un fondo de la casa de Nori (T-067a): un momento del cielo que se
-     * pinta detrás de la casa. Es un equipable de la categoría "Fondo" (un
-     * sitio más, como "Cabeza" o "Cuerpo") y se vende siempre a [precio], sin
-     * oferta. La noche es lo de serie y no es un producto.
+     * Un fondo de la casa de Nori (T-067a): una pieza del cuarto que se pinta
+     * detrás de Nori. Es un equipable cuya categoría es su casilla (como
+     * "Cabeza" o "Cuerpo") y se vende siempre a [precio], sin oferta.
+     *
+     * Hoy no hay ninguno (T-111d, 2-dic-2026): el cielo lo pone la hora del
+     * día, y FONDO_ATARDECER y FONDO_LLUVIA se retiraron. Techo, pared y suelo
+     * NO van como fondos sino como objetos de OBJETOS, cada uno con su casilla.
+     * FONDOS sigue vacía. El esqueleto se conserva; hoy inicializarFondos
+     * siempre pone "Fondo".
      */
     private record Fondo(String codigo, String nombre, String descripcion, int precio) {}
 
     /** El core que sabe pintar los fondos: el mismo que las comidas, la versión grande. */
     static final String VERSION_CORE_CASA = "0.65.0";
 
-    // Los códigos tienen que coincidir con los del core (lib/theme/casa_nori.dart).
-    static final List<Fondo> FONDOS = List.of(
-            new Fondo("FONDO_ATARDECER", "Atardecer",
-                    "El cielo se tiñe de naranja detrás de la casa.", 1000),
-            new Fondo("FONDO_LLUVIA", "Lluvia",
-                    "Llueve fuera; dentro, Nori está a gusto.", 1000));
+    // Vacía a propósito (T-111d). Los códigos tienen que coincidir con los del core.
+    static final List<Fondo> FONDOS = List.of();
 
     /**
      * Una prenda de Nori (Nori vestida, N-13): genérica, para todas las apps.
@@ -227,43 +228,82 @@ public class CatalogoGamificacionInitializer implements CommandLineRunner {
     );
 
     /**
-     * Un objeto de la casa de Nori (T-068a): algo que se coloca en uno de los
-     * cuatro sitios de la casa (Suelo, Izquierda, Rincon, Arriba). El hueco de
-     * la derecha queda para la estantería. El sitio es la categoría (un objeto
-     * puesto por sitio). Se vende a [precio]; con [hasta]
-     * lleva una oferta de temporada, con el mismo criterio que las prendas.
+     * Un objeto de la casa de Nori (T-068a): algo que se coloca en una casilla
+     * del cuarto (T-112a: casillas con productos: techo, pared, suelo, ventana,
+     * cortina, cama, libreria, lampara_techo, alfombra, mesilla, despertador,
+     * sillon, lampara_leer; planta, sin productos). La casilla es la categoría,
+     * en minúscula como en casillas_nori_v1.json del core (un objeto puesto por
+     * casilla). Básica en la colección CASA a 0 puntos (de serie); Brote en
+     * BROTE. Precios provisionales hasta la revisión final de la economía. Se
+     * vende a [precio]; con [hasta] lleva una oferta de temporada, con el mismo
+     * criterio que las prendas.
      */
     private record Objeto(String codigo, String nombre, String descripcion, String sitio,
                           String coleccion, int precio, LocalDate hasta) {}
 
-    // Los códigos y los sitios tienen que coincidir con los del core
-    // (lib/theme/casa_nori.dart). Los precios y los textos son provisionales
-    // hasta tener el arte. Las luces de invierno son la única oferta de temporada.
-    // Se usa VERSION_CORE_CASA: el mismo core 0.65.0 que los fondos.
+    // Los códigos y las casillas tienen que coincidir con los del core
+    // (assets/cuarto/casillas_nori_v1.json). Los precios y los textos son
+    // provisionales hasta tener el arte. Se usa VERSION_CORE_CASA: el mismo
+    // core 0.65.0 que los fondos.
+    // Retirados el 2-dic-2026 (T-111d, V46): OBJETO_COJIN_GRANDE,
+    // OBJETO_PILA_LIBROS, OBJETO_FAROLILLO, OBJETO_BANDERINES y
+    // OBJETO_LUCES_INVIERNO se quedaron sin casilla en el cuarto. Al salir de
+    // esta lista el arranque los pone activo=false; quien los tiene los
+    // conserva (en el inventario, no puestos). Para reactivarlos, ver
+    // «Reactivar algo retirado» en la cabecera de la clase.
+    // El 2-dic-2026 (T-112a) se retiraron también OBJETO_ESTERA_HOJAS,
+    // OBJETO_MONSTERA, OBJETO_GIRASOL, OBJETO_BONSAI y OBJETO_LAMPARA_PIE: la
+    // primera tanda de arte los sustituye; la planta se queda sin productos.
+    // Al salir de la lista el arranque los pone activo=false y quien los tiene
+    // los conserva.
     static final List<Objeto> OBJETOS = List.of(
+            // La básica: de serie, a 0. El core las consigue solas al abrir el cuarto.
+            // OBJETO_ALFOMBRA_REDONDA es la alfombra básica y el regalo de bienvenida.
             new Objeto("OBJETO_ALFOMBRA_REDONDA", "Alfombra redonda",
-                    "Redonda y mullida: el primer regalo de la casa.", "Suelo", "CASA", 0, null),
-            new Objeto("OBJETO_COJIN_GRANDE", "Cojín grande",
-                    "Para hundirse en él toda la tarde.", "Suelo", "CASA", 300, null),
-            new Objeto("OBJETO_ESTERA_HOJAS", "Estera de hojas",
-                    "Tejida con hojas; huele a campo.", "Suelo", "CASA", 300, null),
-            new Objeto("OBJETO_MONSTERA", "Monstera en maceta",
-                    "Hojas grandes con agujeros. Nori la riega.", "Izquierda", "CASA", 500, null),
-            new Objeto("OBJETO_BONSAI", "Bonsái",
-                    "Un árbol pequeño que pide paciencia.", "Rincon", "CASA", 750, null),
-            new Objeto("OBJETO_GIRASOL", "Girasol en maceta",
-                    "Siempre mira hacia la luz, como Nori.", "Izquierda", "CASA", 300, null),
-            new Objeto("OBJETO_LAMPARA_PIE", "Lámpara de pie",
-                    "Luz cálida para leer junto a Nori.", "Izquierda", "CASA", 750, null),
-            new Objeto("OBJETO_PILA_LIBROS", "Pila de libros",
-                    "Los que Nori ha leído y los que leerá.", "Rincon", "CASA", 300, null),
-            new Objeto("OBJETO_FAROLILLO", "Farolillo",
-                    "Una lucecita de papel para las noches.", "Rincon", "CASA", 500, null),
-            new Objeto("OBJETO_BANDERINES", "Banderines",
-                    "De colores, para que cada día parezca fiesta.", "Arriba", "CASA", 500, null),
-            new Objeto("OBJETO_LUCES_INVIERNO", "Luces de invierno",
-                    "Una guirnalda de luces para los días cortos.", "Arriba", "INVIERNO_2026", 400,
-                    LocalDate.of(2027, 2, 28))
+                    "Redonda y mullida: el primer regalo de la casa.", "alfombra", "CASA", 0, null),
+            new Objeto("OBJETO_TECHO_BASICA", "Techo sencillo",
+                    "Vigas claras de madera, de lado a lado.", "techo", "CASA", 0, null),
+            new Objeto("OBJETO_PARED_BASICA", "Pared sencilla",
+                    "Crema y tranquila, para empezar.", "pared", "CASA", 0, null),
+            new Objeto("OBJETO_SUELO_BASICA", "Suelo sencillo",
+                    "Tablas de madera cálida.", "suelo", "CASA", 0, null),
+            new Objeto("OBJETO_VENTANA_BASICA", "Ventana sencilla",
+                    "Para ver el cielo cambiar con el día.", "ventana", "CASA", 0, null),
+            new Objeto("OBJETO_CORTINA_BASICA", "Cortinas de lino",
+                    "Ligeras, recogidas a los lados.", "cortina", "CASA", 0, null),
+            new Objeto("OBJETO_CAMA_BASICA", "Cama sencilla",
+                    "Para que Nori descanse.", "cama", "CASA", 0, null),
+            new Objeto("OBJETO_LIBRERIA_BASICA", "Librería sencilla",
+                    "Estantes vacíos, esperando a llenarse.", "libreria", "CASA", 0, null),
+            new Objeto("OBJETO_LAMPARA_TECHO_BASICA", "Lámpara de techo sencilla",
+                    "Una luz suave sobre el cuarto.", "lampara_techo", "CASA", 0, null),
+            // La colección Brote.
+            new Objeto("OBJETO_DESPERTADOR_BROTE", "Despertador Brote",
+                    "Con hojitas por campanas.", "despertador", "BROTE", 250, null),
+            new Objeto("OBJETO_TECHO_BROTE", "Techo Brote",
+                    "Vigas con hojas trepadoras.", "techo", "BROTE", 300, null),
+            new Objeto("OBJETO_LAMPARA_TECHO_BROTE", "Lámpara de techo Brote",
+                    "Luz cálida para todo el cuarto.", "lampara_techo", "BROTE", 300, null),
+            new Objeto("OBJETO_ALFOMBRA_BROTE", "Alfombra de hojas",
+                    "Hojas suaves para que Nori pise blandito.", "alfombra", "BROTE", 300, null),
+            new Objeto("OBJETO_MESILLA_BROTE", "Mesilla Brote",
+                    "Dos cajones y un brote en el tirador.", "mesilla", "BROTE", 350, null),
+            new Objeto("OBJETO_CORTINA_BROTE", "Cortinas Brote",
+                    "Con lazos verdes como hojas.", "cortina", "BROTE", 350, null),
+            new Objeto("OBJETO_PARED_BROTE", "Pared Brote",
+                    "Papel pintado con brotes, como Nori.", "pared", "BROTE", 400, null),
+            new Objeto("OBJETO_SUELO_BROTE", "Suelo Brote",
+                    "Madera en espiga, cálida al pisar.", "suelo", "BROTE", 400, null),
+            new Objeto("OBJETO_VENTANA_BROTE", "Ventana Brote",
+                    "Con arco y un brote encima.", "ventana", "BROTE", 400, null),
+            new Objeto("OBJETO_LAMPARA_LEER_BROTE", "Lámpara de leer Brote",
+                    "Para leer junto a Nori.", "lampara_leer", "BROTE", 400, null),
+            new Objeto("OBJETO_CAMA_BROTE", "Cama Brote",
+                    "Manta verde y un brote en el cabecero.", "cama", "BROTE", 600, null),
+            new Objeto("OBJETO_LIBRERIA_BROTE", "Librería Brote",
+                    "Con un brote tallado arriba.", "libreria", "BROTE", 700, null),
+            new Objeto("OBJETO_SILLON_BROTE", "Sillón Brote",
+                    "Mullido, con un cojín de hoja.", "sillon", "BROTE", 700, null)
     );
 
     @Override
@@ -382,7 +422,7 @@ public class CatalogoGamificacionInitializer implements CommandLineRunner {
         // el catálogo de la otra app.
         // Las prendas también son genéricas (origenApp null): si no estuvieran
         // aquí, el siguiente arranque las retiraría.
-        // Y las comidas nuevas, los fondos y los objetos de la casa, por lo mismo.
+        // Y las comidas nuevas, los fondos (hoy ninguno) y los objetos del cuarto, por lo mismo.
         Set<String> codigosVigentes = Stream.of(
                         Arrays.stream(PRODUCTOS).map(datos -> datos[0]),
                         PRENDAS.stream().map(Prenda::codigo),
@@ -498,7 +538,7 @@ public class CatalogoGamificacionInitializer implements CommandLineRunner {
     /**
      * Da de alta los fondos de la casa de Nori (T-067a). Se crean una vez,
      * por código, y lo que ya existe no se toca. Sin oferta: se venden siempre
-     * a su precio, como los temas.
+     * a su precio, como los temas. Hoy FONDOS está vacía (T-111d) y no crea nada.
      *
      * @return cuántos fondos se han creado.
      */
