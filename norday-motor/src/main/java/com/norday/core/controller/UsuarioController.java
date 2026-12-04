@@ -10,12 +10,14 @@ import com.norday.core.service.ExportacionDatosService;
 import com.norday.core.service.OrigenInstalacionService;
 import com.norday.core.service.PreferenciasService;
 import com.norday.core.service.RecuperacionService;
+import com.norday.core.service.UsoAppService;
 import com.norday.core.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import java.util.List;
 import java.util.Map;
 import jakarta.validation.Valid;
 import org.springframework.validation.BindingResult;
@@ -51,6 +53,9 @@ public class UsuarioController extends ControladorAutorizado {
 
     @Autowired
     private DispositivoService dispositivoService;
+
+    @Autowired
+    private UsoAppService usoAppService;
 
     @PostMapping("/registro")
     public ResponseEntity<?> registrar(@Valid @RequestBody Usuario usuario,
@@ -179,6 +184,21 @@ public class UsuarioController extends ControladorAutorizado {
                         "attachment; filename=\"" + nombreArchivo + "\"")
                 .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                 .body(datos);
+    }
+
+    /** Las apps del ecosistema que usa el usuario, de la más antigua a la más reciente. */
+    @GetMapping("/{id}/apps")
+    public ResponseEntity<?> apps(@PathVariable int id, Authentication authentication) {
+        if (!esElUsuarioAutenticado(id, authentication)) {
+            return prohibido();
+        }
+        List<Map<String, Object>> apps = usoAppService.appsDe(id).stream()
+                .map(uso -> Map.<String, Object>of(
+                        "app", uso.getApp(),
+                        "primerUso", uso.getPrimerUso().toString(),
+                        "ultimoUso", uso.getUltimoUso().toString()))
+                .toList();
+        return ResponseEntity.ok(apps);
     }
 
     // ── Preferencias: idioma y zona horaria ────────────────
