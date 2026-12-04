@@ -210,6 +210,16 @@ Tabla `usuario_dispositivo`, del módulo `norday-motor` (paquete `core`, migraci
 
 La columna `usuario.fcm_token` sigue existiendo como columna de transición: el backend la escribe con el token de `habitos` para poder volver al jar anterior, y la usa como reserva para `habitos` cuando el usuario no tiene fila (quien registró su token mientras corría el jar anterior). Los envíos salen de `DispositivoService`, con el token de la app a la que va el aviso.
 
+### UsoApp
+
+Tabla `usuario_app`, del módulo `norday-motor` (paquete `core`, migración V47). Las apps del ecosistema que usa cada usuario.
+
+- `usuario_id`: clave ajena a `usuario` (`FK_usuario_app_usuario`, sin `ON DELETE CASCADE`: la borra `LimpiadorUsoApp`).
+- `app`: hasta 30 caracteres; `habitos`, `conocimiento` o `enfoque` (`AppNorday`).
+- `primer_uso` y `ultimo_uso`: obligatorias, días en UTC.
+
+La clave primaria es (`usuario_id`, `app`). La anota `UsoAppService` desde `JwtFilter`, una vez al día por usuario y app. La V47 la rellena con `habitos` para todos, `enfoque` para quien tiene sesiones y `conocimiento` para quien tiene lecturas. Ver `docs/funcionamiento/datos-de-usuario.md`.
+
 ### AvisoApp
 
 Tabla `aviso_app`, del módulo `habitos` (migración V32). El registro de los avisos que la app ha mandado a un usuario: una fila por aviso enviado. Servirá al barrido de avisos para respetar el tope semanal y no repetir texto; esta tabla todavía no la escribe nadie en producción.
@@ -320,6 +330,8 @@ Se cambian a mano con un `UPDATE`, sin compilar ni reiniciar. El orden es siempr
 ### Logro
 
 Es el catálogo de logros: código, nombre, descripción, categoría, nivel, puntos, icono y `origenApp`. Un logro del catálogo no pertenece a ningún usuario.
+
+`serie` (`varchar(30)`), `escalon` (`int`) y `medalla` (`varchar(10)`), todas nulas (V47): de las series de medallas (bronce, plata, oro, diamante). Nada las llena todavía.
 
 Existen dos grandes grupos:
 
