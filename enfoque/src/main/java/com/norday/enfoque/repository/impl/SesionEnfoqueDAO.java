@@ -187,6 +187,15 @@ public class SesionEnfoqueDAO implements ISesionEnfoqueDAO {
     }
 
     @Override
+    public int duracionObjetivoMaxCompletada(int usuarioId) {
+        return ((Number) em.createNativeQuery(
+                        "SELECT COALESCE(MAX(duracion_objetivo_min), 0) FROM sesion_enfoque"
+                                + " WHERE usuario_ref = :usuario AND estado = 'COMPLETADA'")
+                .setParameter("usuario", usuarioId)
+                .getSingleResult()).intValue();
+    }
+
+    @Override
     public long minutosTotales(int usuarioId) {
         return ((Number) em.createNativeQuery(
                         "SELECT COALESCE(SUM(duracion_seg / 60), 0) FROM sesion_enfoque"

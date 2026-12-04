@@ -20,6 +20,9 @@ public final class AppNorday {
 
     public static final Set<String> CONOCIDAS = Set.of(HABITOS, CONOCIMIENTO, ENFOQUE);
 
+    /** Las mismas, en el orden en que se presentan cuando hay que enseñar varias a la vez. */
+    public static final java.util.List<String> ORDEN = java.util.List.of(HABITOS, CONOCIMIENTO, ENFOQUE);
+
     /**
      * La app que se supone cuando falta la cabecera. La APK de Norday Habits
      * ya instalada registra su token sin cabecera, y no puede quedarse sin

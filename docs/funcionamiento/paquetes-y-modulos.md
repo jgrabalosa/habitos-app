@@ -43,6 +43,21 @@ tiene dentro su propia estructura por capas (`config`, `controller`,
   motor declara un puerto y el otro lo implementa (`DestinoMinutos`,
   `CumplimientoDiarioPort`).
 
+### Puertos del motor
+
+- `DestinoMinutos` — adónde lleva minutos una sesión de Focus (ver
+  `focus-destino-minutos.md`).
+- `CumplimientoDiarioPort` — si el usuario cumplió hoy lo suyo en cada app;
+  `CumplimientoCombinado` junta las respuestas de las apps en uso.
+- `ProgresoSeriesPort` (T-121c) — por dónde va el usuario en cada serie de
+  logros: `app()` (el appId de `AppNorday`) y `valores(usuarioId)` (serie →
+  valor, en el orden de presentación). Lo implementan `ProgresoSeriesHabitos`
+  (`habitos`) y `ProgresoSeriesEnfoque` (`enfoque`); `ProgresoLogrosService`
+  (motor) pide los valores a las apps de `usuario_app` del usuario y los
+  compara con los escalones de `logro`. El motor no sabe qué mide cada serie.
+  Cada app saca la cuenta a un método que usan por igual el otorgado y el
+  puerto. Detalle y JSON en `catalogos.md` («Progreso de las series»).
+
 Desde el Nivel 2 esta regla ya no depende solo de la disciplina: Maven la
 impone. `norday-motor` no declara ninguna dependencia hacia `habitos`, así
 que una importación prohibida ni siquiera compila.

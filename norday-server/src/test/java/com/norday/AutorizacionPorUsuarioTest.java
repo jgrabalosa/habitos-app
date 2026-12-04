@@ -81,6 +81,7 @@ class AutorizacionPorUsuarioTest {
 
                 Arguments.of("GET",    "/api/gamificacion/saldo/%d"),
                 Arguments.of("GET",    "/api/gamificacion/logros/usuario/%d"),
+                Arguments.of("GET",    "/api/gamificacion/logros/progreso/%d"),
                 Arguments.of("GET",    "/api/gamificacion/productos/usuario/%d"),
                 Arguments.of("POST",   "/api/gamificacion/productos/comprar/%d/1"),
                 Arguments.of("POST",   "/api/gamificacion/productos/otorgar/%d/1"),
