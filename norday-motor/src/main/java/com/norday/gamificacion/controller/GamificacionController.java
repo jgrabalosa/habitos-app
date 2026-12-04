@@ -60,6 +60,15 @@ public class GamificacionController extends ControladorAutorizado {
         return ResponseEntity.ok(logroService.catalogoActivo(appId, todos));
     }
 
+    /** Los logros compartidos y los de las apps que usa el usuario (usuario_app). */
+    @GetMapping("/logros/catalogo/usuario/{usuarioId}")
+    public ResponseEntity<?> catalogoLogrosDeUsuario(@PathVariable int usuarioId, Authentication authentication) {
+        if (!esElUsuarioAutenticado(usuarioId, authentication)) {
+            return prohibido();
+        }
+        return ResponseEntity.ok(logroService.catalogoActivoDeUsuario(usuarioId));
+    }
+
     @GetMapping("/logros/usuario/{usuarioId}")
     public ResponseEntity<?> logrosDeUsuario(@PathVariable int usuarioId, Authentication authentication) {
         if (!esElUsuarioAutenticado(usuarioId, authentication)) {

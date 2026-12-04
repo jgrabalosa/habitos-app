@@ -51,6 +51,19 @@ public class LogroDAO implements ILogroDAO {
     }
 
     @Override
+    public List<Logro> findActivosParaApps(java.util.Collection<String> apps) {
+        if (apps == null || apps.isEmpty()) {
+            return em.createQuery(
+                            "SELECT l FROM Logro l WHERE l.activo = true AND l.origenApp IS NULL ORDER BY l.categoria, l.nivel", Logro.class)
+                    .getResultList();
+        }
+        return em.createQuery(
+                        "SELECT l FROM Logro l WHERE l.activo = true AND (l.origenApp IS NULL OR l.origenApp IN :apps) ORDER BY l.categoria, l.nivel", Logro.class)
+                .setParameter("apps", apps)
+                .getResultList();
+    }
+
+    @Override
     public void update(Logro logro) {
         em.merge(logro);
     }

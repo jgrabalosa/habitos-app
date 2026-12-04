@@ -25,6 +25,39 @@ todo-o-nada sobre la tabla entera: el catálogo de logros lo siembran dos
 módulos distintos, y una guarda global haría que el segundo en arrancar no
 sembrara nada.
 
+## Series de logros (T-121b)
+
+`logro.serie`, `escalon` y `medalla` (V47) los llenan los initializers de cada
+app con un mapa `código → {serie, escalón, medalla}` (`SERIES`). **En cada
+arranque**, si un logro que ya existe no coincide, se corrigen esas tres
+columnas y **solo esas** (nombre, puntos, etc. no se tocan). Lo que no está en
+el mapa queda suelto, con las tres a `null`. Medallas: `BRONCE`, `PLATA`, `ORO`,
+`DIAMANTE`. El escalón es el número del código; en `RITMO`, 1, 2 y 3.
+
+| Serie | App | Logros | Medallas |
+|---|---|---|---|
+| `DIAS_HABITO` | habitos | `RACHA_3`, `_7` · `_10`…`_30` · `_35`…`_100` · `_150`…`_300`, `_365` | BRONCE · PLATA · ORO · DIAMANTE |
+| `REGISTROS` | habitos | `_100`, `_500`, `_1000` | BRONCE, PLATA, ORO |
+| `HABITOS_ACTIVOS`, `CATEGORIAS` | habitos | `_3`, `_5` | BRONCE, PLATA |
+| `RITMO` | habitos | `RITMO_BUENO`, `_FUERTE`, `_IMPARABLE` | BRONCE, PLATA, ORO |
+| `ENFOQUE_DIAS`, `ENFOQUE_HORAS` | enfoque | 4 escalones | BRONCE…DIAMANTE |
+| `ENFOQUE_SEGUIDOS` | enfoque | `ENFOQUE_RACHA_3`, `_7`, `_30` | BRONCE, PLATA, ORO |
+| `ENFOQUE_SESION` | enfoque | `_60`, `_120` | BRONCE, PLATA |
+
+`SeriesLogrosTest` cuenta los logros de cada serie: un escalón nuevo sin serie
+se nota ahí.
+
+**Cuatro logros nuevos** (`RACHA_150`, `_200`, `_250`, `_300`): categoría
+`Constancia`, nivel `Dificil`, 250 monedas (provisional hasta la auditoría).
+Los `RACHA_n` cuentan **días hechos de un mismo hábito**, no rachas; los
+escalones están en `DIAS_HECHOS_CON_LOGRO` de `LogrosHabitosService`. Quien ya
+pase de 150 días con un hábito los recibe la próxima vez que lo complete.
+
+**Catálogo por usuario:** `GET /api/gamificacion/logros/catalogo/usuario/{usuarioId}`
+(solo el propio usuario; otro, 403). Logros activos con `origenApp = null` o de
+alguna app de `usuario_app` del usuario, con todos sus campos. Sin filas en
+`usuario_app`, los compartidos y los de `habitos`. `/logros/catalogo` no cambia.
+
 ## Los fondos de la casa de Nori
 
 T-067a. Un fondo es el momento del cielo que se pinta detrás de la casa de
