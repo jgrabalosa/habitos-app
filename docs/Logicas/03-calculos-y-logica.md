@@ -473,6 +473,8 @@ Usa la misma regla que el ánimo de hoy, con las apps juntas: cada app contesta 
 
 Poner nombre a la mascota y elegir la fase que se ve escriben solo su columna (`IMascotaDAO.actualizarNombre`, `actualizarFaseElegida`): no bloquean al usuario, y guardar la mascota entera pisaba la XP que se sumaba a la vez.
 
+El nombre de la mascota: 12 caracteres como máximo (los que se ven, con `BreakIterator`); más largo, 400. Se guarda sin los espacios de los extremos.
+
 Estos logros son independientes de los logros específicos del dominio de hábitos.
 
 ---
