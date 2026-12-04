@@ -70,7 +70,7 @@ public class LogrosHabitosService {
      */
     private static final int[] DIAS_HECHOS_CON_LOGRO = {
             3, 7, 10, 15, 20, 25, 30, 35, 40, 45, 50,
-            55, 60, 65, 70, 75, 80, 85, 90, 100, 365
+            55, 60, 65, 70, 75, 80, 85, 90, 100, 150, 200, 250, 300, 365
     };
 
     // ── Evento: completar un registro ───────────────────────
