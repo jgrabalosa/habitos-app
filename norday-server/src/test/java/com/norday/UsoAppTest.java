@@ -7,10 +7,12 @@ import com.norday.core.service.UsoAppService;
 import com.norday.core.service.UsuarioService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,6 +49,17 @@ class UsoAppTest {
 
     @PersistenceContext
     private EntityManager em;
+
+    /**
+     * El servicio recuerda en memoria el último día anotado por usuario y app.
+     * Otros tests del mismo contexto de Spring pueden haber anotado hoy un id
+     * que aquí se repite (cada contexto nuevo rehace el esquema y los ids
+     * vuelven a empezar): sin vaciarlo, este test depende del orden.
+     */
+    @BeforeEach
+    void olvidarLoAnotado() {
+        ((java.util.Map<?, ?>) ReflectionTestUtils.getField(usoAppService, "ultimoDiaAnotado")).clear();
+    }
 
     private Usuario nuevoUsuario() {
         Usuario u = new Usuario();
