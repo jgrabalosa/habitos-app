@@ -9,7 +9,7 @@ Declara la interfaz `LimpiadorDatosUsuario` (en `core.service`), Spring
 recolecta todas sus implementaciones en un `List<LimpiadorDatosUsuario>`,
 se recorren, y solo después se borra el `Usuario`.
 
-Implementaciones actuales, seis:
+Implementaciones actuales, siete:
 
 - `LimpiadorHabitos` — primero el registro de avisos de la app (`aviso_app`,
   que solo cuelga del usuario); luego, por cada hábito, el libro de hitos (`hito_pagado`),
@@ -29,6 +29,7 @@ Implementaciones actuales, seis:
 - `LimpiadorEnfoque` — las sesiones de Norday Focus (`sesion_enfoque`). Los
   minutos que llevaron a un hábito son registros del hábito y los borra
   `LimpiadorHabitos`.
+- `LimpiadorUsoApp` — las apps que usa el usuario (`usuario_app`, V47).
 
 **Cada módulo nuevo que guarde datos colgando de `Usuario` debe aportar su
 propio limpiador.** Esto sustituye a la regla frágil de "acordarse de
@@ -40,6 +41,35 @@ limpiador sí importa.
 Las cuentas de invitado abandonadas se borran solas a los 90 días sin abrirse
 (`LimpiezaInvitadosScheduler`, con este mismo `eliminarCuenta`).
 
+## Las apps que usa cada usuario (`usuario_app`, V47)
+
+Tabla del motor (`core`): una fila por usuario y app (`habitos`,
+`conocimiento`, `enfoque`, la lista cerrada de `AppNorday`). Guarda `app`,
+`primer_uso` y `ultimo_uso`, que son días (UTC), y nada más. La clave primaria
+es (`usuario_id`, `app`) y la clave ajena a `usuario` no lleva `ON DELETE
+CASCADE`: la cuenta se borra con `LimpiadorUsoApp`, como las demás tablas.
+
+**Cuándo se anota.** `JwtFilter`, justo después de anotar el último acceso,
+llama a `UsoAppService.anotar(usuarioId, AppNorday.deCabecera(X-Norday-App))`.
+Sin cabecera cuenta como `habitos` (la APK ya instalada); una cabecera
+desconocida da `null` y no anota nada. Se escribe como mucho una vez al día por
+usuario y app (mapa en memoria, como `UltimoAccesoService`; un reinicio cuesta
+a lo sumo una escritura más): `INSERT … ON CONFLICT (usuario_id, app) DO UPDATE`
+que sube `ultimo_uso` y nunca toca `primer_uso`. **Nunca rompe la petición**:
+si la base falla, deja un `warn` y la siguiente petición lo reintenta; sin
+esperas.
+
+**Relleno de la V47.** `habitos` para todos los usuarios (alta, y último acceso
+o alta); `enfoque` para quien tenga sesiones (`MIN`/`MAX` de `dia`) y
+`conocimiento` para quien tenga lecturas. Se puede ejecutar dos veces
+(`ON CONFLICT DO NOTHING`).
+
+**Lectura.** `GET /api/usuarios/{id}/apps` (solo el propio usuario, 403 si no)
+→ `[{"app", "primerUso", "ultimoUso"}]`, por `primer_uso`.
+
+La V47 añade además `logro.serie`, `escalon` y `medalla` (de las series de
+medallas), vacías hasta T-121b.
+
 ## Exportación de datos: el mismo patrón
 
 `ExportacionDatosService.exportar(id)` tampoco conoce las tablas de cada
@@ -50,6 +80,9 @@ Spring recolecta sus implementaciones igual que con los limpiadores:
 `ExportadorDispositivos` (en qué apps hay token y desde cuándo; nunca el
 token, como tampoco sale `usuario.fcm_token`) y `ExportadorEnfoque` (sección
 `enfoque`: las sesiones, sin la clave).
+
+`ExportadorUsoApp` (sección `usoApps`: de cada app, `app`, `primerUso` y
+`ultimoUso`).
 
 Lo consume `GET /api/usuarios/{id}/exportar`, que comprueba que el
 autenticado es el dueño y devuelve el JSON con `Content-Disposition`. Es la

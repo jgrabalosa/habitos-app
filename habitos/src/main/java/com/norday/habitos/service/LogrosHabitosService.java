@@ -70,7 +70,7 @@ public class LogrosHabitosService {
      */
     private static final int[] DIAS_HECHOS_CON_LOGRO = {
             3, 7, 10, 15, 20, 25, 30, 35, 40, 45, 50,
-            55, 60, 65, 70, 75, 80, 85, 90, 100, 365
+            55, 60, 65, 70, 75, 80, 85, 90, 100, 150, 200, 250, 300, 365
     };
 
     // ── Evento: completar un registro ───────────────────────
@@ -137,11 +137,7 @@ public class LogrosHabitosService {
      */
     private List<String> comprobarLogrosDeDiasHechos(Usuario usuario, Habito habito) {
         List<String> otorgados = new ArrayList<>();
-        HistorialObjetivos historial = HistorialObjetivos.de(
-                objetivoService.historiales(List.of(habito)), habito);
-        // En un hábito de minutos, un día cuenta cuando llega a sus minutos.
-        int diasHechos = CalculoPremio.diasHechos(
-                Hechos.de(registroDAO.findByHabito(habito), historial::objetivoEl));
+        int diasHechos = diasHechosDe(habito);
 
         for (int dias : DIAS_HECHOS_CON_LOGRO) {
             if (dias > diasHechos) break;
@@ -149,6 +145,35 @@ public class LogrosHabitosService {
             if (logroService.otorgarSiNoTiene(usuario, codigo)) otorgados.add(codigo);
         }
         return otorgados;
+    }
+
+    /**
+     * Los días hechos de un hábito, con el objetivo que tenía cada día. Es la
+     * cuenta de los logros de constancia y también la del progreso de su serie
+     * (ProgresoSeriesHabitos): una sola, para que no puedan contar distinto.
+     * En un hábito de minutos, un día cuenta cuando llega a sus minutos.
+     */
+    public int diasHechosDe(Habito habito) {
+        HistorialObjetivos historial = HistorialObjetivos.de(
+                objetivoService.historiales(List.of(habito)), habito);
+        return CalculoPremio.diasHechos(
+                Hechos.de(registroDAO.findByHabito(habito), historial::objetivoEl));
+    }
+
+    /** Los registros completados del usuario, tal como los cuentan los logros de volumen. */
+    public int totalRegistros(int usuarioId) {
+        return registroDAO.contarPorUsuario(usuarioId);
+    }
+
+    /** Las categorías distintas de unos hábitos; los que no tienen, no cuentan. */
+    public static int categoriasDistintas(List<Habito> habitos) {
+        Set<Integer> distintas = new HashSet<>();
+        for (Habito h : habitos) {
+            if (h.getTipo() != null) {
+                distintas.add(h.getTipo().getCategoriaId());
+            }
+        }
+        return distintas.size();
     }
 
     // El número de registros lo da RegistroDAO.contarPorUsuario: cada fila en
@@ -159,7 +184,7 @@ public class LogrosHabitosService {
     // se dé una sola vez ya lo garantiza otorgarSiNoTiene.
     private List<String> comprobarLogrosDeVolumen(Usuario usuario) {
         List<String> otorgados = new ArrayList<>();
-        int totalRegistros = registroDAO.contarPorUsuario(usuario.getUsuarioId());
+        int totalRegistros = totalRegistros(usuario.getUsuarioId());
 
         if (totalRegistros >= 1) {
             if (logroService.otorgarSiNoTiene(usuario, "PRIMEROS_PASOS")) otorgados.add("PRIMEROS_PASOS");
@@ -200,17 +225,12 @@ public class LogrosHabitosService {
 
     private List<String> comprobarCategoriasUsadas(Usuario usuario, List<Habito> activos) {
         List<String> otorgados = new ArrayList<>();
-        Set<Integer> categoriasDistintas = new HashSet<>();
-        for (Habito h : activos) {
-            if (h.getTipo() != null) {
-                categoriasDistintas.add(h.getTipo().getCategoriaId());
-            }
-        }
+        int categorias = categoriasDistintas(activos);
 
-        if (categoriasDistintas.size() >= 3) {
+        if (categorias >= 3) {
             if (logroService.otorgarSiNoTiene(usuario, "CATEGORIAS_3")) otorgados.add("CATEGORIAS_3");
         }
-        if (categoriasDistintas.size() >= 5) {
+        if (categorias >= 5) {
             if (logroService.otorgarSiNoTiene(usuario, "CATEGORIAS_5")) otorgados.add("CATEGORIAS_5");
         }
         return otorgados;

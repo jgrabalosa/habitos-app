@@ -10,6 +10,7 @@ import com.norday.gamificacion.model.UsuarioLogro;
 import com.norday.gamificacion.model.UsuarioProducto;
 import com.norday.gamificacion.service.LogroService;
 import com.norday.gamificacion.service.ProductoService;
+import com.norday.gamificacion.service.ProgresoLogrosService;
 import com.norday.gamificacion.service.UsuarioMonedaService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -31,6 +32,9 @@ public class GamificacionController extends ControladorAutorizado {
 
     @Autowired
     private LogroService logroService;
+
+    @Autowired
+    private ProgresoLogrosService progresoLogrosService;
 
     @Autowired
     private ProductoService productoService;
@@ -58,6 +62,24 @@ public class GamificacionController extends ControladorAutorizado {
             @RequestHeader(value = "X-Norday-App", required = false) String appId,
             @RequestParam(value = "todos", required = false, defaultValue = "false") boolean todos) {
         return ResponseEntity.ok(logroService.catalogoActivo(appId, todos));
+    }
+
+    /** Los logros compartidos y los de las apps que usa el usuario (usuario_app). */
+    @GetMapping("/logros/catalogo/usuario/{usuarioId}")
+    public ResponseEntity<?> catalogoLogrosDeUsuario(@PathVariable int usuarioId, Authentication authentication) {
+        if (!esElUsuarioAutenticado(usuarioId, authentication)) {
+            return prohibido();
+        }
+        return ResponseEntity.ok(logroService.catalogoActivoDeUsuario(usuarioId));
+    }
+
+    /** Por dónde va el usuario en cada serie de logros de las apps que usa (T-121c). */
+    @GetMapping("/logros/progreso/{usuarioId}")
+    public ResponseEntity<?> progresoDeLogros(@PathVariable int usuarioId, Authentication authentication) {
+        if (!esElUsuarioAutenticado(usuarioId, authentication)) {
+            return prohibido();
+        }
+        return ResponseEntity.ok(progresoLogrosService.progresoDe(usuarioId));
     }
 
     @GetMapping("/logros/usuario/{usuarioId}")

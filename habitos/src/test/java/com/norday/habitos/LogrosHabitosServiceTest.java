@@ -256,6 +256,20 @@ class LogrosHabitosServiceTest {
     }
 
     @Test
+    void conCientoCincuentaDiasHechos_seOtorgaRACHA_150_yNoRACHA_200() {
+        when(registroDAO.findByHabito(habito))
+                .thenReturn(hechosHace(java.util.stream.IntStream.range(0, 150).toArray()));
+        when(logroService.otorgarSiNoTiene(eq(usuario), anyString())).thenReturn(true);
+        when(registroDAO.contarPorUsuario(1)).thenReturn(150);
+
+        List<String> otorgados = logrosHabitosService.evaluarTrasCompletarRegistro(usuario, habito);
+
+        assertTrue(otorgados.contains("RACHA_150"), "otorgados: " + otorgados);
+        assertFalse(otorgados.contains("RACHA_200"));
+        verify(logroService, never()).otorgarSiNoTiene(usuario, "RACHA_200");
+    }
+
+    @Test
     void losLogrosQueYaTiene_noSeRepiten() {
         when(registroDAO.findByHabito(habito))
                 .thenReturn(hechosHace(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12));
