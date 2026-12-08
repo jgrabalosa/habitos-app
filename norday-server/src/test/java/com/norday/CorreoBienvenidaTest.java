@@ -198,7 +198,23 @@ class CorreoBienvenidaTest {
         assertEquals(3, cids.size());
         assertTrue(cids.containsAll(List.of("<nori>", "<instagram>", "<tiktok>")), cids.toString());
 
-        assertTrue(m.getContentType().toLowerCase().startsWith("multipart/related"), m.getContentType());
+        // Ninguna imagen con nombre de fichero: si lo llevan, Gmail las lista como adjuntos.
+        for (Part p : hojas) {
+            if (esTipo(p, "image/png")) {
+                assertEquals(Part.INLINE, p.getDisposition(), "disposición de " + p.getHeader("Content-ID")[0]);
+                assertNull(p.getFileName(), "nombre de fichero en " + p.getHeader("Content-ID")[0]);
+            }
+        }
+
+        // alternative { text/plain, related { text/html, imágenes } }
+        assertTrue(m.getContentType().toLowerCase().startsWith("multipart/alternative"), m.getContentType());
+        Multipart alternativa = (Multipart) m.getContent();
+        assertEquals(2, alternativa.getCount());
+        assertTrue(alternativa.getBodyPart(0).isMimeType("text/plain"));
+        assertTrue(alternativa.getBodyPart(1).isMimeType("multipart/related"));
+        Multipart relacionado = (Multipart) alternativa.getBodyPart(1).getContent();
+        assertTrue(relacionado.getBodyPart(0).isMimeType("text/html"));
+        assertEquals(4, relacionado.getCount());
     }
 
     /**

@@ -15,9 +15,10 @@ recibe claves, nunca frases.
 del bundle de `habitos` en el idioma del usuario y escapa todo valor que entra
 en el HTML (el nombre, el primero: lo escribe el usuario). Sin motor de
 plantillas ni dependencias nuevas. Lo manda `EmailService.enviarHtml`:
-`multipart/related` con las imágenes dentro del correo por `Content-ID`
-(`cid:nori`, `cid:instagram`, `cid:tiktok`), nunca en base64 ni por URL, y
-dentro una `multipart/alternative` con texto plano y HTML. Los enlaces (Play,
+`multipart/alternative` con el texto plano y, al lado, una `multipart/related`
+con el HTML y las imágenes dentro del correo por `Content-ID` (`cid:nori`,
+`cid:instagram`, `cid:tiktok`), sin nombre de fichero (si lo llevan, Gmail las
+lista además como adjuntos), nunca en base64 ni por URL. Los enlaces (Play,
 Instagram, TikTok) son claves del bundle, no constantes del motor. Un texto
 nuevo de la plantilla es un marcador nuevo y una clave en los tres idiomas.
 **Apóstrofos:** solo el titular lleva argumentos (`{0}`) y pasa por
