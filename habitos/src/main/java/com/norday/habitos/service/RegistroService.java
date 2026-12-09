@@ -210,8 +210,6 @@ public class RegistroService {
         // propósito: si guardásemos la entidad, Hibernate la modificaría más
         // abajo y aquí leeríamos ya los valores nuevos.
         int saldoAntes = usuarioMonedaService.consultarSaldo(usuario.getUsuarioId());
-        // Las cuatro columnas de la antigua racha de ReversionRegistro van a
-        // null: la racha se retiró (T-150) y deshacer no las lee.
         Mascota mascotaPrevia = mascotaService.obtenerOCrear(usuario.getUsuarioId());
         LocalDate mascotaDiaCompletoPrevio = mascotaPrevia.getFechaUltimoDiaCompleto();
         Set<Integer> logrosPrevios = idsLogros(usuario);
@@ -352,8 +350,7 @@ public class RegistroService {
         // lo bloquea también antes de escribir: nada se cuela en medio. La
         // lista está en docs/Logicas/03, «Bloqueos».
         int monedasOtorgadas = usuarioMonedaService.consultarSaldo(usuario.getUsuarioId()) - saldoAntes;
-        ReversionRegistro reversion = new ReversionRegistro(registro, null, null,
-                null, null, xpOtorgada,
+        ReversionRegistro reversion = new ReversionRegistro(registro, xpOtorgada,
                 mascotaDiaCompletoPrevio, monedasOtorgadas);
         for (String codigo : logros) {
             Logro logro = logroDAO.findByCodigo(codigo);

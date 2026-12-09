@@ -3,6 +3,7 @@ package com.norday;
 import com.norday.core.model.Usuario;
 import com.norday.habitos.model.Frecuencia;
 import com.norday.habitos.model.Habito;
+import com.norday.habitos.model.Registro;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.Test;
@@ -19,10 +20,11 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * V48: retirar la tabla racha (T-150). La migración se ejecuta tal cual está
- * en el fichero (menos los comentarios): sobre la tabla como está en
+ * V48: retirar la tabla racha y las cuatro columnas de la racha de
+ * reversion_registro (T-150). La migración se ejecuta tal cual está en el
+ * fichero (menos los comentarios): sobre la tabla y las columnas como están en
  * producción (db/esquema-produccion.sql), con una fila, y sobre una base que
- * ya no la tiene, dos veces. El @Transactional lo deshace todo, también el DDL.
+ * ya no las tiene, dos veces. El @Transactional lo deshace todo, también el DDL.
  */
 @SpringBootTest
 @Transactional
@@ -64,16 +66,66 @@ class RetirarRachaMigracionTest {
     }
 
     @Test
+    void conLasColumnasComoEnProduccion_lasBorraYConservaLaFila() throws Exception {
+        Registro registro = unRegistro(unHabitoPersistido());
+        // La entidad ya no las tiene, así que create-drop no las crea: se
+        // ponen como en producción y una fila antigua con valores.
+        em.createNativeQuery("""
+                ALTER TABLE reversion_registro
+                    ADD COLUMN racha_actual_previa integer,
+                    ADD COLUMN racha_maxima_previa integer,
+                    ADD COLUMN periodo_meta_alcanzada_previo date,
+                    ADD COLUMN ultima_fecha_previa date""").executeUpdate();
+        em.createNativeQuery("INSERT INTO reversion_registro (registro_ref, monedas_otorgadas, "
+                + "racha_actual_previa, racha_maxima_previa, periodo_meta_alcanzada_previo, "
+                + "ultima_fecha_previa) VALUES (?1, 10, 3, 7, DATE '2026-10-01', DATE '2026-10-20')")
+                .setParameter(1, registro.getRegistroId()).executeUpdate();
+        for (String columna : COLUMNAS_DE_LA_RACHA) {
+            assertTrue(existeColumna(columna), columna);
+        }
+
+        ejecutarMigracion();
+
+        for (String columna : COLUMNAS_DE_LA_RACHA) {
+            assertFalse(existeColumna(columna), columna);
+        }
+        // La fila sigue ahí, con lo que deshacer sí lee.
+        assertEquals(10, ((Number) em.createNativeQuery(
+                "SELECT monedas_otorgadas FROM reversion_registro WHERE registro_ref = ?1")
+                .setParameter(1, registro.getRegistroId()).getSingleResult()).intValue());
+    }
+
+    @Test
     void sinLaTabla_noFallaYSePuedeRepetir() throws Exception {
-        // La primera pasada la deja sin racha, la tuviera o no; la segunda
-        // corre ya sobre una base sin la tabla ni la secuencia.
+        // La primera pasada la deja sin racha ni columnas, las tuviera o no;
+        // la segunda corre ya sobre una base sin la tabla, la secuencia ni las
+        // cuatro columnas.
         ejecutarMigracion();
         assertFalse(existe("racha"));
+        for (String columna : COLUMNAS_DE_LA_RACHA) {
+            assertFalse(existeColumna(columna), columna);
+        }
 
         ejecutarMigracion();
 
         assertFalse(existe("racha"));
         assertFalse(existe("racha_racha_id_seq"));
+        for (String columna : COLUMNAS_DE_LA_RACHA) {
+            assertFalse(existeColumna(columna), columna);
+        }
+        assertTrue(existe("reversion_registro"));
+    }
+
+    private static final List<String> COLUMNAS_DE_LA_RACHA = List.of(
+            "racha_actual_previa", "racha_maxima_previa",
+            "periodo_meta_alcanzada_previo", "ultima_fecha_previa");
+
+    private boolean existeColumna(String columna) {
+        return ((Number) em.createNativeQuery("""
+                SELECT count(*) FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = 'reversion_registro'
+                  AND column_name = ?1""")
+                .setParameter(1, columna).getSingleResult()).intValue() == 1;
     }
 
     private boolean existe(String relacion) {
@@ -83,6 +135,17 @@ class RetirarRachaMigracionTest {
     }
 
     private int unHabito() {
+        return unHabitoPersistido().getHabitoId();
+    }
+
+    private Registro unRegistro(Habito habito) {
+        Registro registro = new Registro(habito, true, null, LocalDate.of(2026, 10, 20));
+        em.persist(registro);
+        em.flush();
+        return registro;
+    }
+
+    private Habito unHabitoPersistido() {
         Usuario usuario = new Usuario();
         usuario.setNombre("Test Racha");
         usuario.setUsername("test-racha-" + System.nanoTime());
@@ -97,7 +160,7 @@ class RetirarRachaMigracionTest {
                 usuario, null, LocalDate.of(2026, 9, 1));
         em.persist(habito);
         em.flush();
-        return habito.getHabitoId();
+        return habito;
     }
 
     private void ejecutarMigracion() throws Exception {
@@ -107,7 +170,7 @@ class RetirarRachaMigracionTest {
                 .map(String::trim)
                 .filter(s -> !s.isEmpty())
                 .toList();
-        assertEquals(2, sentencias.size(), "las dos sentencias de la V48");
+        assertEquals(3, sentencias.size(), "las tres sentencias de la V48");
         for (String sentencia : sentencias) {
             em.createNativeQuery(sentencia).executeUpdate();
         }

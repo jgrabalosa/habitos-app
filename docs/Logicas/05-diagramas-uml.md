@@ -99,10 +99,6 @@ classDiagram
     class ReversionRegistro {
         -int reversionId
         -Registro registro
-        -Integer rachaActualPrevia
-        -Integer rachaMaximaPrevia
-        -LocalDate periodoMetaAlcanzadaPrevio
-        -LocalDate ultimaFechaPrevia
         -Integer mascotaExperienciaOtorgada
         -LocalDate mascotaDiaCompletoPrevio
         -int monedasOtorgadas
@@ -166,9 +162,8 @@ classDiagram
   ancla anterior y la fecha del último cambio) que `RitmoService` pone al
   día repasando los registros al leer. Completar y deshacer no lo escriben;
   el ancla se mueve al cambiar el objetivo y con las pausas.
-- **La racha se retiró** (T-150, V48): no hay clase ni tabla. Los cuatro
-  campos `*Previa`/`*Previo` de `ReversionRegistro` que eran suyos van
-  siempre a `null`.
+- **La racha se retiró** (T-150, V48): no hay clase ni tabla, ni sus cuatro
+  campos en `ReversionRegistro`.
 
 ---
 

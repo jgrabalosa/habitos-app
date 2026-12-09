@@ -376,7 +376,7 @@ Pausar y reanudar bloquean al usuario y al hábito, como completar, y deciden co
 
 Cada completado guarda una `ReversionRegistro` con lo necesario para deshacerlo: las monedas que dio, la XP que dio a la mascota, el estado previo del día completo de la mascota, y cada logro que desbloqueó (`ReversionLogro`), incluidos los que dispara la mascota.
 
-La racha no se guarda ni se restaura (T-039, y retirada en T-150). Las cuatro columnas de la antigua racha en `reversion_registro` siguen existiendo, siempre a `null` (ver `docs/funcionamiento/deshacer-completado.md`).
+La racha no se guarda ni se restaura (T-039, y retirada en T-150). Las cuatro columnas de la antigua racha en `reversion_registro` se borraron en la V48 (ver `docs/funcionamiento/deshacer-completado.md`).
 
 Deshacer (`RegistroService.deshacerRegistro`):
 

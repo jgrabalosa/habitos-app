@@ -106,7 +106,7 @@ Permiten deshacer un completado con exactitud. Cada completado guarda una `Rever
 
 Las monedas y la experiencia se guardan como lo que dio el completado, no como una instantánea: al deshacer se restan, para no borrar lo ganado después. Los campos de estado previo admiten nulo cuando no hay nada que restaurar (un usuario sin mascota).
 
-Las cuatro columnas de la antigua racha (`racha_actual_previa`, `racha_maxima_previa`, `periodo_meta_alcanzada_previo`, `ultima_fecha_previa`) ya no se escriben: van a `null` y deshacer no las lee (T-039). La racha se retiró (T-150, V48) y estas columnas siguen ahí: borrarlas está por decidir.
+La racha no se guarda (T-039). Sus cuatro columnas (`racha_actual_previa`, `racha_maxima_previa`, `periodo_meta_alcanzada_previo`, `ultima_fecha_previa`) se borraron con la tabla `racha` en la V48 (T-150).
 
 Cada logro desbloqueado por ese completado, incluidos los que dispara indirectamente la mascota, queda en una `ReversionLogro` que cuelga de la reversión, para poder retirarlo si el completado se deshace.
 
