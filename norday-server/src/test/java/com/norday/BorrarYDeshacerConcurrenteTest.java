@@ -8,10 +8,9 @@ import com.norday.habitos.model.Habito;
 import com.norday.habitos.model.HabitoObjetivo;
 import com.norday.habitos.model.Objetivo;
 import com.norday.habitos.model.OrigenRegistro;
-import com.norday.habitos.model.Racha;
 import com.norday.habitos.model.Ritmo;
 import com.norday.habitos.service.HabitoService;
-import com.norday.habitos.service.RachaService;
+import com.norday.habitos.service.DiaUsuario;
 import com.norday.habitos.service.RegistroService;
 import com.norday.habitos.service.RegistroService.Solicitud;
 import jakarta.persistence.EntityManager;
@@ -66,7 +65,7 @@ class BorrarYDeshacerConcurrenteTest {
     @Autowired private DataSource dataSource;
 
     @MockitoSpyBean
-    private RachaService rachaService;
+    private DiaUsuario diaUsuario;
 
     @PersistenceContext
     private EntityManager em;
@@ -112,7 +111,6 @@ class BorrarYDeshacerConcurrenteTest {
             Habito habito = new Habito("Leer", null, Frecuencia.DIARIO, 1, usuario, null, inicio);
             em.persist(habito);
             em.persist(new HabitoObjetivo(habito, inicio, new Objetivo(Frecuencia.DIARIO, 1, null)));
-            em.persist(new Racha(habito, hoy));
             em.persist(new Ritmo(habito, hoy));
             usuarioId = usuario.getUsuarioId();
             return habito.getHabitoId();
@@ -133,7 +131,7 @@ class BorrarYDeshacerConcurrenteTest {
                 EsperaDeBloqueo.hastaQueTermineOEspere(borradoTerminado, dataSource);
             }
             return hoyDelHabito;
-        }).when(rachaService).hoyDe(any(Habito.class));
+        }).when(diaUsuario).hoyDe(any(Habito.class));
 
         hilos = Executors.newFixedThreadPool(2);
         Future<?> deshacer = hilos.submit(() -> {

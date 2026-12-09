@@ -8,8 +8,10 @@ import java.util.List;
 /**
  * Instantánea del estado previo a completar un hábito, para poder revertirlo
  * con exactitud. Los campos _previa/_previo son nullable a propósito: si el
- * hábito no tiene racha o el usuario no tiene mascota, no hay nada que
- * restaurar y null lo dice mejor que un cero.
+ * usuario no tiene mascota, no hay nada que restaurar y null lo dice mejor que
+ * un cero. Los cuatro de la antigua racha (racha_actual_previa,
+ * racha_maxima_previa, periodo_meta_alcanzada_previo, ultima_fecha_previa) van
+ * siempre a null: la racha se retiró (T-150) y deshacer no los lee.
  * La XP no es una instantánea sino lo que dio el completado, como las
  * monedas: al deshacer se resta, para no borrar la ganada después.
  */

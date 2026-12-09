@@ -9,9 +9,8 @@ import com.norday.habitos.model.Habito;
 import com.norday.habitos.model.HabitoObjetivo;
 import com.norday.habitos.model.Objetivo;
 import com.norday.habitos.model.OrigenRegistro;
-import com.norday.habitos.model.Racha;
 import com.norday.habitos.model.Ritmo;
-import com.norday.habitos.service.RachaService;
+import com.norday.habitos.service.DiaUsuario;
 import com.norday.habitos.service.RegistroService;
 import com.norday.habitos.service.RegistroService.Solicitud;
 import jakarta.persistence.EntityManager;
@@ -39,7 +38,7 @@ import static org.mockito.Mockito.doReturn;
  *   cambia, el logro no vuelve nunca;
  * - un salto de huevo a adulta de una vez no daba MASCOTA_CRIA.
  *
- * "Hoy" es el viernes 9-oct-2026, fijado en RachaService.hoyDe. La cría
+ * "Hoy" es el viernes 9-oct-2026, fijado en DiaUsuario.hoyDe. La cría
  * llega a los 70 XP (nivel 3) y la adulta a los 350 (nivel 11); un paso de
  * un diario de veces da 5.
  */
@@ -55,7 +54,7 @@ class LogrosDeMascotaTest {
     @Autowired private IUsuarioLogroDAO usuarioLogroDAO;
 
     @MockitoSpyBean
-    private RachaService rachaService;
+    private DiaUsuario diaUsuario;
 
     @PersistenceContext
     private EntityManager em;
@@ -76,14 +75,13 @@ class LogrosDeMascotaTest {
         Mascota mascota = mascotaService.obtenerOCrear(usuario.getUsuarioId());
         mascota.setExperiencia(xp);
         em.flush();
-        doReturn(VIERNES).when(rachaService).hoyDe(any(Habito.class));
+        doReturn(VIERNES).when(diaUsuario).hoyDe(any(Habito.class));
     }
 
     private Habito unDiario(String nombre) {
         Habito habito = new Habito(nombre, null, Frecuencia.DIARIO, 1, usuario, null, INICIO);
         em.persist(habito);
         em.persist(new HabitoObjetivo(habito, INICIO, new Objetivo(Frecuencia.DIARIO, 1, null)));
-        em.persist(new Racha(habito, VIERNES));
         em.persist(new Ritmo(habito, VIERNES));
         em.flush();
         return habito;
@@ -129,7 +127,6 @@ class LogrosDeMascotaTest {
         habito.setMinutosObjetivo(minutos);
         em.persist(habito);
         em.persist(new HabitoObjetivo(habito, INICIO, objetivo));
-        em.persist(new Racha(habito, VIERNES));
         em.persist(new Ritmo(habito, VIERNES));
         em.flush();
         return habito;

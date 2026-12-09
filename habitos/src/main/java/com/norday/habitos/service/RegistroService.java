@@ -55,7 +55,7 @@ public class RegistroService {
     private MascotaService mascotaService;
 
     @Autowired
-    private RachaService rachaService;
+    private DiaUsuario diaUsuario;
 
     @Autowired
     private HabitoService habitoService;
@@ -80,12 +80,6 @@ public class RegistroService {
 
     // Lo que vale cada paso ya no está aquí: la regla es CalculoPremio y los
     // números, ParametrosPremio.
-    // B2: los hitos ya no cuelgan de la racha; sus números están en
-    // ParametrosPremio. Se conserva comentado.
-    // /** Umbral de racha y puntos que paga. Ordenados de menor a mayor. */
-    // private static final int[][] HITOS_RACHA = {
-    //         {3, 50}, {7, 100}, {30, 300}, {100, 750}, {365, 2000}
-    // };
 
     /**
      * Lo que pide un completado: la nota, la fecha (null = hoy), los minutos
@@ -149,14 +143,14 @@ public class RegistroService {
         if (!habito.isActivo()) {
             throw new ConflictoException("El hábito está en pausa");
         }
-        LocalDate hoy = rachaService.hoyDe(habito);
+        LocalDate hoy = diaUsuario.hoyDe(habito);
         LocalDate fecha = solicitud.fecha() != null ? solicitud.fecha() : hoy;
         if (fecha.isAfter(hoy)) {
             throw new ConflictoException("No se puede completar un hábito en una fecha futura");
         }
         // Suelo del completado retroactivo: el lunes de la semana en curso.
         // Sin límite, rellenar meses enteros dispara puntos, XP y logros de
-        // racha a voluntad. El lunes se calcula explícito porque
+        // constancia a voluntad. El lunes se calcula explícito porque
         // rangoPeriodo(hoy) devuelve el propio día en DIARIO.
         LocalDate lunesDeEstaSemana = hoy.minusDays(hoy.getDayOfWeek().getValue() - 1L);
         if (fecha.isBefore(lunesDeEstaSemana)) {
@@ -216,8 +210,8 @@ public class RegistroService {
         // propósito: si guardásemos la entidad, Hibernate la modificaría más
         // abajo y aquí leeríamos ya los valores nuevos.
         int saldoAntes = usuarioMonedaService.consultarSaldo(usuario.getUsuarioId());
-        // La racha no se guarda: no se actualiza al completar (apagada el
-        // 21-oct-2026, C3), así que restaurarla al deshacer dejaría lo mismo.
+        // Las cuatro columnas de la antigua racha de ReversionRegistro van a
+        // null: la racha se retiró (T-150) y deshacer no las lee.
         Mascota mascotaPrevia = mascotaService.obtenerOCrear(usuario.getUsuarioId());
         LocalDate mascotaDiaCompletoPrevio = mascotaPrevia.getFechaUltimoDiaCompleto();
         Set<Integer> logrosPrevios = idsLogros(usuario);
@@ -351,7 +345,7 @@ public class RegistroService {
                         : frecuencia == Frecuencia.SEMANAL || (completadosAntes + 1) >= meta);
 
         // Cierra la instantánea con lo que efectivamente ocurrió: el delta de
-        // saldo recoge de una vez el completado, el hito de racha y los logros.
+        // saldo recoge de una vez el completado, los hitos y los logros.
         // El usuario está bloqueado desde antes de leer el saldo de antes, y
         // todo lo que escribe en su saldo o en sus logros (otro completado,
         // deshacer, la tienda, los logros al abrir Hoy, crear un hábito...)
@@ -496,7 +490,7 @@ public class RegistroService {
      */
     @Transactional
     public Map<String, Object> estadoDeHoy(Habito habito) {
-        LocalDate hoy = rachaService.hoyDe(habito);
+        LocalDate hoy = diaUsuario.hoyDe(habito);
         HistorialObjetivos historial = HistorialObjetivos.de(
                 objetivoService.ponerAlDia(List.of(habito), hoy), habito);
         LocalDate[] periodo = habito.getFrecuencia().rangoPeriodo(hoy);
@@ -511,46 +505,6 @@ public class RegistroService {
         estado.put("minutosObjetivo", enMinutos ? habito.getMinutosObjetivo() : null);
         return estado;
     }
-
-    // B2: los hitos ya no cuelgan de la racha (ver CalculoPremio.hitosAPagar).
-    // Se conserva comentado.
-    //    /**
-    //     * Paga todos los hitos que la racha ha cruzado en este completado, no solo
-    //     * el del valor exacto. Con el completado retroactivo la racha puede saltar
-    //     * —rellenar un hueco que une dos tramos lleva de 2 a 5— y con un switch
-    //     * sobre el valor exacto esos hitos intermedios no se cobraban nunca.
-    //     *
-    //     * En el camino normal la racha sube de uno en uno, así que el intervalo
-    //     * (previa, actual] contiene un único valor y el comportamiento es idéntico
-    //     * al de antes. El límite de la semana en curso acota el salto máximo.
-    //     *
-    //     * Los hitos siguen siendo recobrables: si la racha se rompe y se reconstruye,
-    //     * se vuelven a pagar. Eso ya era así y no se cambia aquí.
-    //     */
-    //    // Misma razón que en actualizarRacha: la instancia la da quien llama.
-    //    private int otorgarPuntosPorHitoRacha(Usuario usuario, Habito habito, Racha racha,
-    //                                          Integer rachaPrevia) {
-    //        if (racha == null) return 0;
-    //
-    //        int actual = racha.getRachaActual();
-    //        int desde = rachaPrevia != null ? rachaPrevia : 0;
-    //        if (actual <= desde) return 0;
-    //
-    //        int puntos = 0;
-    //        for (int[] hito : HITOS_RACHA) {
-    //            if (hito[0] > desde && hito[0] <= actual) {
-    //                puntos += hito[1];
-    //            }
-    //        }
-    //
-    //        if (puntos > 0) {
-    //            usuarioMonedaService.registrarMovimiento(
-    //                    usuario, puntos, "HITO_RACHA", habito.getHabitoId(),
-    //                    "Hito de racha (" + actual + ") en: " + habito.getNombre()
-    //            );
-    //        }
-    //        return puntos;
-    //    }
 
     public List<Registro> obtenerRegistros(Habito habito) {
         return registroDAO.findByHabito(habito);
@@ -636,11 +590,11 @@ public class RegistroService {
         }
 
         // Mismo suelo que el completado retroactivo: la semana en curso. Sin
-        // esto se puede deshacer un registro de hace meses y romper la racha
-        // hacia atrás, que es justo lo que el límite de completar protege. Las
+        // esto se puede deshacer un registro de hace meses y quitar hacia
+        // atrás días ya contados, que es justo lo que el límite de completar protege. Las
         // dos puertas al mismo sitio: lo que no se puede marcar, tampoco se
         // desmarca.
-        LocalDate hoy = rachaService.hoyDe(habito);
+        LocalDate hoy = diaUsuario.hoyDe(habito);
         LocalDate lunesDeEstaSemana = hoy.minusDays(hoy.getDayOfWeek().getValue() - 1L);
         if (registro.getFecha().isBefore(lunesDeEstaSemana)) {
             throw new ConflictoException("Solo se puede deshacer un completado de la semana en curso");

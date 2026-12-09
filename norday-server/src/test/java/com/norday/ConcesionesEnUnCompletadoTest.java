@@ -9,7 +9,6 @@ import com.norday.habitos.model.Habito;
 import com.norday.habitos.model.HabitoObjetivo;
 import com.norday.habitos.model.Objetivo;
 import com.norday.habitos.model.OrigenRegistro;
-import com.norday.habitos.model.Racha;
 import com.norday.habitos.model.Registro;
 import com.norday.habitos.model.Ritmo;
 import com.norday.habitos.model.Unidad;
@@ -122,13 +121,11 @@ class ConcesionesEnUnCompletadoTest {
             a.setMinutosObjetivo(30);
             em.persist(a);
             em.persist(new HabitoObjetivo(a, inicio, new Objetivo(Unidad.MINUTOS, Frecuencia.DIARIO, 1, 30, null)));
-            em.persist(new Racha(a, hoy));
             em.persist(new Ritmo(a, hoy));
 
             Habito r = new Habito("R", null, Frecuencia.DIARIO, 1, usuario, null, inicio);
             em.persist(r);
             em.persist(new HabitoObjetivo(r, inicio, new Objetivo(Frecuencia.DIARIO, 1, null)));
-            em.persist(new Racha(r, hoy));
             Ritmo ritmo = new Ritmo(r, hoy);
             ritmo.setValor(0.95);
             em.persist(ritmo);

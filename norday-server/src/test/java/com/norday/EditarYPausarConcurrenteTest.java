@@ -14,7 +14,6 @@ import com.norday.habitos.model.Habito;
 import com.norday.habitos.model.HabitoObjetivo;
 import com.norday.habitos.model.Objetivo;
 import com.norday.habitos.model.OrigenRegistro;
-import com.norday.habitos.model.Racha;
 import com.norday.habitos.model.Ritmo;
 import com.norday.habitos.model.Unidad;
 import com.norday.habitos.service.HabitoService;
@@ -122,7 +121,6 @@ class EditarYPausarConcurrenteTest {
             habito.setMinutosObjetivo(objetivo.minutosObjetivo());
             em.persist(habito);
             em.persist(new HabitoObjetivo(habito, inicio, objetivo));
-            em.persist(new Racha(habito, hoy));
             em.persist(new Ritmo(habito, hoy));
             Producto pausa = productoDAO.findByCodigo("PAUSA_HABITO");
             em.persist(new UsuarioProducto(usuario, pausa, 1));

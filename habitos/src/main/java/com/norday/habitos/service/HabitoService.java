@@ -15,7 +15,6 @@ import com.norday.habitos.model.LimitesMinutos;
 import com.norday.habitos.model.Objetivo;
 import com.norday.habitos.model.CalculoRitmo;
 import com.norday.habitos.model.CalculoRitmo.RitmoLeido;
-import com.norday.habitos.model.Racha;
 import com.norday.habitos.model.Registro;
 import com.norday.habitos.model.Ritmo;
 import com.norday.habitos.model.Unidad;
@@ -28,7 +27,6 @@ import com.norday.habitos.repository.ICategoriaDAO;
 import com.norday.habitos.repository.IHabitoDAO;
 import com.norday.habitos.repository.IHabitoObjetivoDAO;
 import com.norday.habitos.repository.IHitoPagadoDAO;
-import com.norday.habitos.repository.IRachaDAO;
 import com.norday.habitos.repository.IRegistroDAO;
 import com.norday.habitos.repository.IReversionRegistroDAO;
 import com.norday.habitos.repository.IRitmoDAO;
@@ -49,9 +47,6 @@ public class HabitoService {
 
     @Autowired
     private IHabitoDAO habitoDAO;
-
-    @Autowired
-    private IRachaDAO rachaDAO;
 
     @Autowired
     private IRitmoDAO ritmoDAO;
@@ -75,7 +70,7 @@ public class HabitoService {
     private LogrosHabitosService logrosHabitosService;
 
     @Autowired
-    private RachaService rachaService;
+    private DiaUsuario diaUsuario;
 
     @Autowired
     private RitmoService ritmoService;
@@ -172,13 +167,11 @@ public class HabitoService {
         aplicarUnidad(habito, unidad != null ? unidad : Unidad.VECES, minutosObjetivo);
         habito.setTipo(resolverCategoria(categoriaId, habito.getPropietario()));
         normalizarPlanificacion(habito);
-        LocalDate hoy = LocalDate.now(rachaService.zonaDe(habito));
+        LocalDate hoy = LocalDate.now(diaUsuario.zonaDe(habito));
         habito.setFechaInicio(hoy);
         habito.setActivo(true);
         habitoDAO.save(habito);
         objetivoService.crearInicial(habito);
-        Racha racha = new Racha(habito, hoy);
-        rachaDAO.save(racha);
         ritmoDAO.save(new Ritmo(habito, hoy));
 
         return logrosHabitosService.evaluarTrasCrearHabito(habito.getPropietario());
@@ -243,7 +236,7 @@ public class HabitoService {
      */
     @Transactional
     public void ponerObjetivoAlDia(Habito habito) {
-        objetivoService.ponerAlDia(List.of(habito), rachaService.hoyDe(habito));
+        objetivoService.ponerAlDia(List.of(habito), diaUsuario.hoyDe(habito));
     }
 
     @Transactional
@@ -319,7 +312,7 @@ public class HabitoService {
 
         // Primero, el objetivo de hoy: si ha llegado un cambio programado,
         // es contra ese contra el que se compara.
-        LocalDate hoy = rachaService.hoyDe(existente);
+        LocalDate hoy = diaUsuario.hoyDe(existente);
         HistorialObjetivos historial = HistorialObjetivos.de(
                 objetivoService.ponerAlDia(List.of(existente), hoy), existente);
 
@@ -401,7 +394,7 @@ public class HabitoService {
         // Cambia el historial del hábito: de uno en uno con lo demás que lo
         // cambia (un PUT que programa, un completado que lo lee).
         habito = bloquear(habito);
-        LocalDate hoy = rachaService.hoyDe(habito);
+        LocalDate hoy = diaUsuario.hoyDe(habito);
         // Antes, lo que ya haya llegado se aplica: solo se anula lo futuro.
         objetivoService.ponerAlDia(List.of(habito), hoy);
         objetivoService.anularProgramados(habito, hoy);
@@ -424,7 +417,6 @@ public class HabitoService {
         hitoPagadoDAO.deleteByHabito(id);
         reversionRegistroDAO.deleteByHabito(id);
         registroDAO.deleteByHabito(id);
-        rachaDAO.deleteByHabito(id);
         ritmoDAO.deleteByHabito(id);
         objetivoDAO.deleteByHabito(id);
         habitoDAO.delete(id);
@@ -437,16 +429,15 @@ public class HabitoService {
             throw new RecursoNoEncontradoException("Hábito no encontrado");
         }
         if (mes == null) {
-            mes = YearMonth.now(rachaService.zonaDe(habito));
+            mes = YearMonth.now(diaUsuario.zonaDe(habito));
         }
 
-        ZoneId zona = rachaService.zonaDe(habito);
+        ZoneId zona = diaUsuario.zonaDe(habito);
         // Antes de leer el ritmo y el objetivo: si ha llegado un cambio
         // programado, se aplica ahora.
         LocalDate hoy = LocalDate.now(zona);
         HistorialObjetivos historial = HistorialObjetivos.de(
                 objetivoService.ponerAlDia(List.of(habito), hoy), habito);
-        Racha racha = rachaDAO.findByHabito(habito);
         List<Registro> todosRegistros = registroDAO.findByHabito(habito);
 
         LocalDate desde = mes.atDay(1);
@@ -511,8 +502,10 @@ public class HabitoService {
         dto.setNombre(habito.getNombre());
         dto.setDescripcion(habito.getDescripcion());
         dto.setIcono(habito.getIcono());
-        dto.setRachaActual(rachaService.rachaActualVigente(racha));
-        dto.setRachaMaxima(racha != null ? racha.getRachaMaxima() : 0);
+        // La racha se retiró (T-150): rachaActual y rachaMaxima salen a 0
+        // para la APK 1.0.0, que aún las pinta (ver HabitoDetalleDTO).
+        dto.setRachaActual(0);
+        dto.setRachaMaxima(0);
         dto.setRitmoNivel(CalculoRitmo.nivel(ritmo.valor()));
         dto.setRitmoTendencia(ritmo.tendencia());
         // En la unidad de la meta: veces en un hábito de veces, días hechos en

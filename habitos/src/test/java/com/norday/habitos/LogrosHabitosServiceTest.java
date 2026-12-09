@@ -4,15 +4,12 @@ import com.norday.core.model.Usuario;
 import com.norday.gamificacion.service.LogroService;
 import com.norday.habitos.model.Frecuencia;
 import com.norday.habitos.model.Habito;
-import com.norday.habitos.model.Racha;
 import com.norday.habitos.model.Registro;
 import com.norday.habitos.repository.IHabitoDAO;
-import com.norday.habitos.repository.IRachaDAO;
 import com.norday.habitos.repository.IRegistroDAO;
 import com.norday.habitos.service.LogrosHabitosService;
 import com.norday.habitos.service.ObjetivoService;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -41,9 +38,6 @@ class LogrosHabitosServiceTest {
     private IRegistroDAO registroDAO;
 
     @Mock
-    private IRachaDAO rachaDAO;
-
-    @Mock
     private ObjetivoService objetivoService;
 
     @InjectMocks
@@ -63,103 +57,6 @@ class LogrosHabitosServiceTest {
         habito.setFrecuencia(Frecuencia.DIARIO);
         habito.setMeta(1);
         habito.setPropietario(usuario);
-    }
-
-    @Disabled("B3: los logros de constancia van por días hechos, no por racha. Los sustituyen los tests de días hechos de esta clase")
-    @Test
-    void alAlcanzarRacha3PorPrimeraVez_seOtorgaRACHA_3() {
-        Racha racha = new Racha(habito, HOY);
-        racha.setRachaActual(3);
-        racha.setRachaMaxima(3); // primera vez que llega, nunca bajó de ahí
-
-        when(rachaDAO.findByHabito(habito)).thenReturn(racha);
-        when(logroService.otorgarSiNoTiene(usuario, "RACHA_3")).thenReturn(true);
-        when(registroDAO.contarPorUsuario(1)).thenReturn(3);
-
-        List<String> otorgados = logrosHabitosService.evaluarTrasCompletarRegistro(usuario, habito);
-
-        assertTrue(otorgados.contains("RACHA_3"));
-    }
-
-    @Disabled("B3: la regla de Resiliencia por racha deja de aplicarse. Su regla nueva llega en su propio paso")
-    @Test
-    void alRomperYVolverAAlcanzarRacha3_seOtorgaRACHA_RECUPERADA() {
-        Racha racha = new Racha(habito, HOY);
-        racha.setRachaActual(3);
-        racha.setRachaMaxima(10); // ya tuvo una racha más alta antes, esta vez volvió a 3
-
-        when(rachaDAO.findByHabito(habito)).thenReturn(racha);
-        when(logroService.otorgarSiNoTiene(usuario, "RACHA_RECUPERADA")).thenReturn(true);
-        when(registroDAO.contarPorUsuario(1)).thenReturn(20);
-
-        List<String> otorgados = logrosHabitosService.evaluarTrasCompletarRegistro(usuario, habito);
-
-        assertTrue(otorgados.contains("RACHA_RECUPERADA"));
-        assertFalse(otorgados.contains("RACHA_3")); // no debe darse el de "primera vez"
-    }
-
-    @Disabled("B3: la regla de Resiliencia por racha deja de aplicarse. Su regla nueva llega en su propio paso")
-    @Test
-    void alAlcanzarRacha3SinHaberRotoAntes_noSeOtorgaRACHA_RECUPERADA() {
-        Racha racha = new Racha(habito, HOY);
-        racha.setRachaActual(3);
-        racha.setRachaMaxima(3); // nunca bajó, es su récord actual
-
-        when(rachaDAO.findByHabito(habito)).thenReturn(racha);
-        when(logroService.otorgarSiNoTiene(usuario, "RACHA_3")).thenReturn(true);
-        when(registroDAO.contarPorUsuario(1)).thenReturn(3);
-
-        List<String> otorgados = logrosHabitosService.evaluarTrasCompletarRegistro(usuario, habito);
-
-        assertFalse(otorgados.contains("RACHA_RECUPERADA"));
-    }
-
-    @Disabled("B3: los logros de constancia van por días hechos, no por racha. Los sustituyen los tests de días hechos de esta clase")
-    @Test
-    void alOtorgarUnLogroYaConseguido_noSeDuplica() {
-        Racha racha = new Racha(habito, HOY);
-        racha.setRachaActual(3);
-        racha.setRachaMaxima(3);
-
-        when(rachaDAO.findByHabito(habito)).thenReturn(racha);
-        // ya lo tenía: LogroService lo rechaza y no se añade a la lista devuelta
-        when(logroService.otorgarSiNoTiene(usuario, "RACHA_3")).thenReturn(false);
-        when(registroDAO.contarPorUsuario(1)).thenReturn(3);
-
-        List<String> otorgados = logrosHabitosService.evaluarTrasCompletarRegistro(usuario, habito);
-
-        assertFalse(otorgados.contains("RACHA_3")); // no se añade a la lista si ya lo tenía
-    }
-
-    @Disabled("B3: los logros de constancia van por días hechos, no por racha. Los sustituyen los tests de días hechos de esta clase")
-    @Test
-    void alAlcanzarUnUmbralIntermedio_seOtorgaElLogroCorrespondiente() {
-        Racha racha = new Racha(habito, HOY);
-        racha.setRachaActual(45);
-        racha.setRachaMaxima(45);
-
-        when(rachaDAO.findByHabito(habito)).thenReturn(racha);
-        when(logroService.otorgarSiNoTiene(usuario, "RACHA_45")).thenReturn(true);
-        when(registroDAO.contarPorUsuario(1)).thenReturn(45);
-
-        List<String> otorgados = logrosHabitosService.evaluarTrasCompletarRegistro(usuario, habito);
-
-        assertTrue(otorgados.contains("RACHA_45"));
-    }
-
-    @Disabled("B3: los logros de constancia van por días hechos, no por racha. Los sustituyen los tests de días hechos de esta clase")
-    @Test
-    void alQuedarEntreDosUmbrales_noSeOtorgaNingunLogroDeRacha() {
-        Racha racha = new Racha(habito, HOY);
-        racha.setRachaActual(46);
-        racha.setRachaMaxima(46);
-
-        when(rachaDAO.findByHabito(habito)).thenReturn(racha);
-        when(registroDAO.contarPorUsuario(1)).thenReturn(46);
-
-        List<String> otorgados = logrosHabitosService.evaluarTrasCompletarRegistro(usuario, habito);
-
-        assertFalse(otorgados.stream().anyMatch(c -> c.startsWith("RACHA_")));
     }
 
     @Test

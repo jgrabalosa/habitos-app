@@ -4,10 +4,9 @@ import com.norday.core.model.Usuario;
 import com.norday.core.security.JwtUtil;
 import com.norday.habitos.model.Frecuencia;
 import com.norday.habitos.model.Habito;
-import com.norday.habitos.model.Racha;
 import com.norday.habitos.model.Registro;
 import com.norday.habitos.model.Ritmo;
-import com.norday.habitos.service.RachaService;
+import com.norday.habitos.service.DiaUsuario;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,7 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * app ya instalada solo mira el código— y dice desde cuándo se aplica el
  * cambio en {@code aplicaDesde}.
  *
- * "Hoy" es el viernes 9-oct-2026, fijado en RachaService.hoyDe.
+ * "Hoy" es el viernes 9-oct-2026, fijado en DiaUsuario.hoyDe.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -50,7 +49,7 @@ class ActualizarHabitoEndpointTest {
     private JwtUtil jwtUtil;
 
     @MockitoSpyBean
-    private RachaService rachaService;
+    private DiaUsuario diaUsuario;
 
     @PersistenceContext
     private EntityManager em;
@@ -76,7 +75,6 @@ class ActualizarHabitoEndpointTest {
         Habito leer = new Habito("Leer", "Descripción", Frecuencia.DIARIO, 1,
                 usuario, null, LocalDate.of(2026, 1, 1));
         em.persist(leer);
-        em.persist(new Racha(leer, VIERNES));
         em.persist(new Ritmo(leer, VIERNES));
         em.persist(new Registro(leer, true, "", VIERNES));
         em.flush();
@@ -84,7 +82,7 @@ class ActualizarHabitoEndpointTest {
 
         habitoId = leer.getHabitoId();
         token = jwtUtil.generateToken(usuario.getUsuarioId(), email);
-        doReturn(VIERNES).when(rachaService).hoyDe(any(Habito.class));
+        doReturn(VIERNES).when(diaUsuario).hoyDe(any(Habito.class));
     }
 
     private String cuerpo(int meta) {

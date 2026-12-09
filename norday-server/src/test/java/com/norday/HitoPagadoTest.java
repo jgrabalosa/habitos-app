@@ -5,11 +5,10 @@ import com.norday.gamificacion.service.UsuarioMonedaService;
 import com.norday.habitos.model.Frecuencia;
 import com.norday.habitos.model.Habito;
 import com.norday.habitos.model.HitoPagado;
-import com.norday.habitos.model.Racha;
 import com.norday.habitos.model.Registro;
 import com.norday.habitos.model.Ritmo;
 import com.norday.habitos.repository.IHitoPagadoDAO;
-import com.norday.habitos.service.RachaService;
+import com.norday.habitos.service.DiaUsuario;
 import com.norday.habitos.service.RegistroService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -33,7 +32,7 @@ import static org.mockito.Mockito.doReturn;
  * mismo completado, deshacerlo la borra (con la FK de verdad) y un hito ya
  * cobrado no se vuelve a pagar aunque el contador baje al subir la meta.
  *
- * "Hoy" es el viernes 9-oct-2026, fijado en RachaService.hoyDe como en
+ * "Hoy" es el viernes 9-oct-2026, fijado en DiaUsuario.hoyDe como en
  * PremioPorPasoTest. La semana en curso empieza el lunes 5.
  */
 @SpringBootTest
@@ -53,7 +52,7 @@ class HitoPagadoTest {
     private IHitoPagadoDAO hitoPagadoDAO;
 
     @MockitoSpyBean
-    private RachaService rachaService;
+    private DiaUsuario diaUsuario;
 
     @PersistenceContext
     private EntityManager em;
@@ -76,13 +75,12 @@ class HitoPagadoTest {
         Habito habito = new Habito("Hábito de hitos", "Descripción", Frecuencia.DIARIO, meta,
                 usuario, null, LocalDate.of(2026, 1, 1));
         em.persist(habito);
-        em.persist(new Racha(habito, LUNES));
         em.persist(new Ritmo(habito, LUNES));
         em.flush();
         usuarioId = usuario.getUsuarioId();
         habitoId = habito.getHabitoId();
 
-        doReturn(VIERNES).when(rachaService).hoyDe(any(Habito.class));
+        doReturn(VIERNES).when(diaUsuario).hoyDe(any(Habito.class));
     }
 
     private Habito habito() {

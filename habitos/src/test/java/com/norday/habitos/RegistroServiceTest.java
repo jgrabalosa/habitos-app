@@ -19,7 +19,7 @@ import com.norday.habitos.repository.IReversionRegistroDAO;
 import com.norday.habitos.service.HabitoService;
 import com.norday.habitos.service.LogrosHabitosService;
 import com.norday.habitos.service.ObjetivoService;
-import com.norday.habitos.service.RachaService;
+import com.norday.habitos.service.DiaUsuario;
 import com.norday.habitos.service.RegistroService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
@@ -59,7 +59,7 @@ class RegistroServiceTest {
     private MascotaService mascotaService;
 
     @Mock
-    private RachaService rachaService;
+    private DiaUsuario diaUsuario;
 
     @Mock
     private HabitoService habitoService;
@@ -98,8 +98,8 @@ class RegistroServiceTest {
         habito.setMeta(1);
         habito.setPropietario(usuario);
 
-        lenient().when(rachaService.zonaDe(any(Habito.class))).thenReturn(ZONA);
-        lenient().when(rachaService.hoyDe(any(Habito.class))).thenReturn(HOY);
+        lenient().when(diaUsuario.zonaDe(any(Habito.class))).thenReturn(ZONA);
+        lenient().when(diaUsuario.hoyDe(any(Habito.class))).thenReturn(HOY);
         // Bloquear devuelve el hábito releído; aquí, el mismo.
         lenient().when(habitoService.bloquear(any(Habito.class))).thenAnswer(i -> i.getArgument(0));
         // La instantánea de deshacer lee el estado previo de la mascota antes
@@ -134,7 +134,7 @@ class RegistroServiceTest {
         // real este test sería imposible los lunes.
         LocalDate miercoles = LocalDate.of(2026, 9, 9);
         LocalDate martes = miercoles.minusDays(1);
-        when(rachaService.hoyDe(any(Habito.class))).thenReturn(miercoles);
+        when(diaUsuario.hoyDe(any(Habito.class))).thenReturn(miercoles);
 
         when(registroDAO.findByHabitoAndRango(eq(habito), any(), any()))
                 .thenReturn(new ArrayList<>());
@@ -382,7 +382,7 @@ class RegistroServiceTest {
         // un miércoles siempre tiene margen hacia atrás hasta el lunes de su semana.
         LocalDate miercoles = LocalDate.of(2026, 9, 9);
         LocalDate martes = miercoles.minusDays(1);
-        when(rachaService.hoyDe(any(Habito.class))).thenReturn(miercoles);
+        when(diaUsuario.hoyDe(any(Habito.class))).thenReturn(miercoles);
 
         Registro registro = new Registro(habito, true, "", martes);
         registro.setRegistroId(99);

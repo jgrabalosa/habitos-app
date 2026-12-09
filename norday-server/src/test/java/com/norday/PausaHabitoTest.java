@@ -8,7 +8,6 @@ import com.norday.gamificacion.model.UsuarioProducto;
 import com.norday.gamificacion.repository.IProductoDAO;
 import com.norday.habitos.model.Frecuencia;
 import com.norday.habitos.model.Habito;
-import com.norday.habitos.model.Racha;
 import com.norday.habitos.model.Ritmo;
 import com.norday.habitos.service.CumplimientoDiarioHabitos;
 import com.norday.habitos.service.HabitoService;
@@ -82,7 +81,6 @@ class PausaHabitoTest {
         Habito habito = new Habito("Leer", "Descripción", Frecuencia.DIARIO, 1,
                 usuario, null, hoy.minusDays(30));
         em.persist(habito);
-        em.persist(new Racha(habito, hoy));
         Ritmo ritmo = new Ritmo(habito, hoy);
         ritmo.setValor(0.8);
         em.persist(ritmo);

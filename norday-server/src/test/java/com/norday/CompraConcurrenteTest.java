@@ -14,7 +14,6 @@ import com.norday.habitos.model.Habito;
 import com.norday.habitos.model.HabitoObjetivo;
 import com.norday.habitos.model.Objetivo;
 import com.norday.habitos.model.OrigenRegistro;
-import com.norday.habitos.model.Racha;
 import com.norday.habitos.model.Ritmo;
 import com.norday.habitos.model.Unidad;
 import com.norday.habitos.service.HabitoService;
@@ -120,7 +119,6 @@ class CompraConcurrenteTest {
             habito.setMinutosObjetivo(30);
             em.persist(habito);
             em.persist(new HabitoObjetivo(habito, inicio, new Objetivo(Unidad.MINUTOS, Frecuencia.DIARIO, 1, 30, null)));
-            em.persist(new Racha(habito, hoy));
             em.persist(new Ritmo(habito, hoy));
             return habito.getHabitoId();
         });

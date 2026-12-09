@@ -22,7 +22,7 @@ import java.util.Map;
  *
  * {@link Habito} guarda una copia del objetivo vigente hoy, para las
  * lecturas rápidas y para la app ya instalada. Cuando llega la fecha de un
- * cambio programado, la copia se pone al día al leer, como la racha: no hay
+ * cambio programado, la copia se pone al día al leer: no hay
  * proceso nocturno. Por eso las lecturas de Hoy, del detalle y de las
  * listas, y el completado, llaman antes a {@link #ponerAlDia}.
  *

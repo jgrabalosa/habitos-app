@@ -13,7 +13,6 @@ import com.norday.habitos.model.Habito;
 import com.norday.habitos.model.HabitoObjetivo;
 import com.norday.habitos.model.Objetivo;
 import com.norday.habitos.model.OrigenRegistro;
-import com.norday.habitos.model.Racha;
 import com.norday.habitos.model.Ritmo;
 import com.norday.habitos.model.Unidad;
 import com.norday.habitos.service.CumplimientoDiarioHabitos;
@@ -120,7 +119,6 @@ class AnimoDeNoriTest {
             h.setUnidad(Unidad.VECES);
             em.persist(h);
             em.persist(new HabitoObjetivo(h, inicio, objetivo));
-            em.persist(new Racha(h, inicio));
             em.persist(new Ritmo(h, inicio));
             return h.getHabitoId();
         });
