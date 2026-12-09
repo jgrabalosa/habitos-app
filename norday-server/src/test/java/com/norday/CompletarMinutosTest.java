@@ -10,12 +10,11 @@ import com.norday.habitos.model.Habito;
 import com.norday.habitos.model.HabitoObjetivo;
 import com.norday.habitos.model.Objetivo;
 import com.norday.habitos.model.OrigenRegistro;
-import com.norday.habitos.model.Racha;
 import com.norday.habitos.model.Registro;
 import com.norday.habitos.model.Ritmo;
 import com.norday.habitos.model.Unidad;
 import com.norday.habitos.repository.IRegistroDAO;
-import com.norday.habitos.service.RachaService;
+import com.norday.habitos.service.DiaUsuario;
 import com.norday.habitos.service.RegistroService;
 import com.norday.habitos.service.RegistroService.Solicitud;
 import jakarta.persistence.EntityManager;
@@ -53,7 +52,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Postgres de verdad: los campos nuevos, los códigos de estado, la clave del
  * cliente, el premio, deshacer y las reglas que solo valen para VECES.
  *
- * "Hoy" es el viernes 9-oct-2026, fijado en RachaService.hoyDe. Las cifras
+ * "Hoy" es el viernes 9-oct-2026, fijado en DiaUsuario.hoyDe. Las cifras
  * del premio salen del diseño (sección 2), no de CalculoPremio.
  */
 @SpringBootTest
@@ -76,7 +75,7 @@ class CompletarMinutosTest {
     @Autowired private IRegistroDAO registroDAO;
 
     @MockitoSpyBean
-    private RachaService rachaService;
+    private DiaUsuario diaUsuario;
 
     @PersistenceContext
     private EntityManager em;
@@ -96,7 +95,7 @@ class CompletarMinutosTest {
         u.setIdioma("es");
         u.setZonaHoraria("Europe/Madrid");
         em.persist(u);
-        doReturn(VIERNES).when(rachaService).hoyDe(any(Habito.class));
+        doReturn(VIERNES).when(diaUsuario).hoyDe(any(Habito.class));
         return u;
     }
 
@@ -110,7 +109,6 @@ class CompletarMinutosTest {
         habito.setMinutosObjetivo(objetivo.minutosObjetivo());
         em.persist(habito);
         em.persist(new HabitoObjetivo(habito, INICIO, objetivo));
-        em.persist(new Racha(habito, LUNES));
         em.persist(new Ritmo(habito, LUNES));
         em.flush();
         return habito;

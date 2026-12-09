@@ -11,7 +11,6 @@ import com.norday.habitos.model.Frecuencia;
 import com.norday.habitos.model.Habito;
 import com.norday.habitos.model.HabitoObjetivo;
 import com.norday.habitos.model.Objetivo;
-import com.norday.habitos.model.Racha;
 import com.norday.habitos.model.Ritmo;
 import com.norday.habitos.service.PausaService;
 import jakarta.persistence.EntityManager;
@@ -100,7 +99,6 @@ class DosPausasConcurrenteTest {
                 Habito habito = new Habito("Hábito " + i, null, Frecuencia.DIARIO, 1, usuario, null, inicio);
                 em.persist(habito);
                 em.persist(new HabitoObjetivo(habito, inicio, new Objetivo(Frecuencia.DIARIO, 1, null)));
-                em.persist(new Racha(habito, hoy));
                 em.persist(new Ritmo(habito, hoy));
                 habitos[i] = habito.getHabitoId();
             }

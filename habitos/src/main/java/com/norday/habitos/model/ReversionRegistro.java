@@ -7,10 +7,10 @@ import java.util.List;
 
 /**
  * Instantánea del estado previo a completar un hábito, para poder revertirlo
- * con exactitud. Los campos _previa/_previo son nullable a propósito: si el
- * hábito no tiene racha o el usuario no tiene mascota, no hay nada que
- * restaurar y null lo dice mejor que un cero.
- * La XP no es una instantánea sino lo que dio el completado, como las
+ * con exactitud. Los campos de la mascota son nullable a propósito: si el
+ * usuario no tiene mascota, no hay nada que restaurar y null lo dice mejor que
+ * un cero. La racha ya no se guarda: se retiró con sus cuatro columnas (T-150,
+ * V48). La XP no es una instantánea sino lo que dio el completado, como las
  * monedas: al deshacer se resta, para no borrar la ganada después.
  */
 @Entity
@@ -25,18 +25,6 @@ public class ReversionRegistro {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "registro_ref", nullable = false, foreignKey = @ForeignKey(name = "FK_reversion_registro"))
     private Registro registro;
-
-    @Column(name = "racha_actual_previa")
-    private Integer rachaActualPrevia;
-
-    @Column(name = "racha_maxima_previa")
-    private Integer rachaMaximaPrevia;
-
-    @Column(name = "periodo_meta_alcanzada_previo")
-    private LocalDate periodoMetaAlcanzadaPrevio;
-
-    @Column(name = "ultima_fecha_previa")
-    private LocalDate ultimaFechaPrevia;
 
     @Column(name = "mascota_experiencia_otorgada")
     private Integer mascotaExperienciaOtorgada;
@@ -54,15 +42,9 @@ public class ReversionRegistro {
     public ReversionRegistro() {}
 
     // Constructor con parámetros
-    public ReversionRegistro(Registro registro, Integer rachaActualPrevia, Integer rachaMaximaPrevia,
-                              LocalDate periodoMetaAlcanzadaPrevio, LocalDate ultimaFechaPrevia,
-                              Integer mascotaExperienciaOtorgada, LocalDate mascotaDiaCompletoPrevio,
-                              int monedasOtorgadas) {
+    public ReversionRegistro(Registro registro, Integer mascotaExperienciaOtorgada,
+                              LocalDate mascotaDiaCompletoPrevio, int monedasOtorgadas) {
         this.registro = registro;
-        this.rachaActualPrevia = rachaActualPrevia;
-        this.rachaMaximaPrevia = rachaMaximaPrevia;
-        this.periodoMetaAlcanzadaPrevio = periodoMetaAlcanzadaPrevio;
-        this.ultimaFechaPrevia = ultimaFechaPrevia;
         this.mascotaExperienciaOtorgada = mascotaExperienciaOtorgada;
         this.mascotaDiaCompletoPrevio = mascotaDiaCompletoPrevio;
         this.monedasOtorgadas = monedasOtorgadas;
@@ -73,18 +55,6 @@ public class ReversionRegistro {
 
     public Registro getRegistro() { return registro; }
     public void setRegistro(Registro registro) { this.registro = registro; }
-
-    public Integer getRachaActualPrevia() { return rachaActualPrevia; }
-    public void setRachaActualPrevia(Integer rachaActualPrevia) { this.rachaActualPrevia = rachaActualPrevia; }
-
-    public Integer getRachaMaximaPrevia() { return rachaMaximaPrevia; }
-    public void setRachaMaximaPrevia(Integer rachaMaximaPrevia) { this.rachaMaximaPrevia = rachaMaximaPrevia; }
-
-    public LocalDate getPeriodoMetaAlcanzadaPrevio() { return periodoMetaAlcanzadaPrevio; }
-    public void setPeriodoMetaAlcanzadaPrevio(LocalDate periodoMetaAlcanzadaPrevio) { this.periodoMetaAlcanzadaPrevio = periodoMetaAlcanzadaPrevio; }
-
-    public LocalDate getUltimaFechaPrevia() { return ultimaFechaPrevia; }
-    public void setUltimaFechaPrevia(LocalDate ultimaFechaPrevia) { this.ultimaFechaPrevia = ultimaFechaPrevia; }
 
     public Integer getMascotaExperienciaOtorgada() { return mascotaExperienciaOtorgada; }
     public void setMascotaExperienciaOtorgada(Integer mascotaExperienciaOtorgada) { this.mascotaExperienciaOtorgada = mascotaExperienciaOtorgada; }

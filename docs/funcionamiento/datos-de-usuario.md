@@ -13,7 +13,7 @@ Implementaciones actuales, siete:
 
 - `LimpiadorHabitos` — primero el registro de avisos de la app (`aviso_app`,
   que solo cuelga del usuario); luego, por cada hábito, el libro de hitos (`hito_pagado`),
-  las reversiones, los registros, las rachas, los ritmos y el historial de
+  las reversiones, los registros, los ritmos y el historial de
   objetivos (`habito_objetivo`); luego los hábitos; luego las categorías
   propias. El libro de hitos va antes que los registros porque también
   apunta a ellos.

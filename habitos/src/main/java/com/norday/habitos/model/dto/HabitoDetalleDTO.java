@@ -12,6 +12,9 @@ public class HabitoDetalleDTO {
     private String nombre;
     private String descripcion;
     private String icono; // null si el hábito no tiene
+    // Siempre 0: la racha se retiró (T-150). Siguen saliendo porque la APK
+    // 1.0.0 las pinta en el detalle (habito_detalle_screen.dart, sin ellas
+    // pondría «null»); desde la 1.1.0 ninguna app las lee.
     private int rachaActual;
     private int rachaMaxima;
     private int totalCompletados;
@@ -24,8 +27,7 @@ public class HabitoDetalleDTO {
     private List<RegistroResumenDTO> ultimosRegistros;
     private Double valoracionMedia; // media de valoraciones 1-5, null si no hay ninguna
     private String diasSemana;
-    // Rediseño de rachas. rachaActual y rachaMaxima siguen saliendo porque
-    // los lee la app ya instalada; la app nueva lee estos dos.
+    // El ritmo, que sustituye a la racha en la app.
     private int ritmoNivel;           // de 1 a 5
     private Tendencia ritmoTendencia; // respecto a hace siete días
     // El cambio de objetivo programado, si lo hay; null si no.

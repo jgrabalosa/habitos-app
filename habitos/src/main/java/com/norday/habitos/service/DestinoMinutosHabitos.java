@@ -114,7 +114,7 @@ public class DestinoMinutosHabitos implements DestinoMinutos {
     private ObjetivoService objetivoService;
 
     @Autowired
-    private RachaService rachaService;
+    private DiaUsuario diaUsuario;
 
     @Autowired
     private PlatformTransactionManager transactionManager;
@@ -142,7 +142,7 @@ public class DestinoMinutosHabitos implements DestinoMinutos {
             Map<Integer, HistorialObjetivos> historiales = objetivoService.historiales(activos);
             List<DestinoDisponible> disponibles = new ArrayList<>();
             for (Habito habito : activos) {
-                LocalDate hoy = rachaService.hoyDe(habito);
+                LocalDate hoy = diaUsuario.hoyDe(habito);
                 HistorialObjetivos historial = HistorialObjetivos.de(historiales, habito);
                 Objetivo objetivo = historial.objetivoEl(hoy);
                 if (!objetivo.enMinutos()) continue;
@@ -254,7 +254,7 @@ public class DestinoMinutosHabitos implements DestinoMinutos {
         if (!habito.isActivo()) {
             return MOTIVO_PAUSADO;
         }
-        LocalDate hoy = rachaService.hoyDe(habito);
+        LocalDate hoy = diaUsuario.hoyDe(habito);
         if (dia == null || dia.isAfter(hoy)) {
             return MOTIVO_DIA_FUTURO;
         }

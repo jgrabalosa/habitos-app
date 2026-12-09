@@ -15,7 +15,7 @@ tiene dentro su propia estructura por capas (`config`, `controller`,
   recuperación de contraseña, email, FCM, Firebase.
 - **`com.norday.gamificacion`** — motor de juego: puntos (UsuarioMoneda),
   logros, tienda (Producto/UsuarioProducto), mascota.
-- **`com.norday.habitos`** — dominio: Habito, Registro, Racha, Categoria,
+- **`com.norday.habitos`** — dominio: Habito, Registro, Ritmo, Categoria,
   Frecuencia, sus schedulers, controllers y logros de dominio.
 - **`com.norday.conocimiento`** — dominio de la segunda app: píldoras de
   microaprendizaje, preferencias de categoría y valoraciones. Hermano de

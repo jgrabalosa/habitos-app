@@ -19,14 +19,15 @@ Al deshacer:
 
 **La racha ya no se guarda ni se restaura (T-039).** Desde el 21-oct-2026
 (C3) completar no actualiza la `Racha`, así que restaurarla al deshacer
-dejaba lo mismo que había. `RegistroService` crea la `ReversionRegistro` con
-`racha_actual_previa`, `racha_maxima_previa`, `periodo_meta_alcanzada_previo`
-y `ultima_fecha_previa` a `null`, y deshacer no lee esas columnas.
+dejaba lo mismo que había. Desde entonces la `ReversionRegistro` se creaba
+con las cuatro columnas de la racha a `null` y deshacer no las leía.
 
-Las cuatro columnas **se quedan** en `reversion_registro` (ya son nullables),
-sin migración: quitarlas impediría volver a un jar anterior (`docs/despliegue.md`,
-«Vuelta atrás»). Las filas antiguas conservan sus valores sin uso. Se borrarán
-con la retirada entera de `Racha`, que es otra tarea.
+La racha se retiró entera en T-150, y con ella esas cuatro columnas:
+la V48 borra la tabla `racha` y, de `reversion_registro`,
+`racha_actual_previa`, `racha_maxima_previa`, `periodo_meta_alcanzada_previo`
+y `ultima_fecha_previa`. La entidad ya no tiene esos campos: con
+`ddl-auto=validate`, un campo cuya columna no existe impide arrancar. Los
+valores que conservaban las filas antiguas no los usaba nadie.
 
 **Todo efecto nuevo que se añada a un completado tiene que quedar en la
 reversión.** Si no, deshacer lo deja puesto y el usuario se queda con

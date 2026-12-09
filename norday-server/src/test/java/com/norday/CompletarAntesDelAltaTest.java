@@ -8,10 +8,9 @@ import com.norday.habitos.model.Habito;
 import com.norday.habitos.model.HabitoObjetivo;
 import com.norday.habitos.model.Objetivo;
 import com.norday.habitos.model.OrigenRegistro;
-import com.norday.habitos.model.Racha;
 import com.norday.habitos.model.Ritmo;
 import com.norday.habitos.repository.IRegistroDAO;
-import com.norday.habitos.service.RachaService;
+import com.norday.habitos.service.DiaUsuario;
 import com.norday.habitos.service.RegistroService;
 import com.norday.habitos.service.RegistroService.Solicitud;
 import jakarta.persistence.EntityManager;
@@ -44,7 +43,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * creado el viernes no existía de lunes a jueves: marcar esos días el mismo
  * viernes cobraba los pasos, el hito de 3 días y RACHA_3 el día del alta.
  *
- * "Hoy" es el viernes 9-oct-2026, fijado en RachaService.hoyDe.
+ * "Hoy" es el viernes 9-oct-2026, fijado en DiaUsuario.hoyDe.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -60,7 +59,7 @@ class CompletarAntesDelAltaTest {
     @Autowired private IRegistroDAO registroDAO;
 
     @MockitoSpyBean
-    private RachaService rachaService;
+    private DiaUsuario diaUsuario;
 
     @PersistenceContext
     private EntityManager em;
@@ -78,11 +77,10 @@ class CompletarAntesDelAltaTest {
         usuario.setIdioma(idioma);
         usuario.setZonaHoraria("Europe/Madrid");
         em.persist(usuario);
-        doReturn(VIERNES).when(rachaService).hoyDe(any(Habito.class));
+        doReturn(VIERNES).when(diaUsuario).hoyDe(any(Habito.class));
         Habito habito = new Habito("Leer", null, Frecuencia.DIARIO, 1, usuario, null, alta);
         em.persist(habito);
         em.persist(new HabitoObjetivo(habito, alta, new Objetivo(Frecuencia.DIARIO, 1, null)));
-        em.persist(new Racha(habito, alta));
         em.persist(new Ritmo(habito, alta));
         em.flush();
         return habito;

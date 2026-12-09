@@ -8,7 +8,6 @@ import com.norday.habitos.model.Frecuencia;
 import com.norday.habitos.model.Habito;
 import com.norday.habitos.model.HabitoObjetivo;
 import com.norday.habitos.model.Objetivo;
-import com.norday.habitos.model.Racha;
 import com.norday.habitos.model.Ritmo;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -92,7 +91,6 @@ class BloqueoConTopeTest {
             Habito habito = new Habito("Leer", null, Frecuencia.DIARIO, 1, usuario, null, inicio);
             em.persist(habito);
             em.persist(new HabitoObjetivo(habito, inicio, new Objetivo(Frecuencia.DIARIO, 1, null)));
-            em.persist(new Racha(habito, hoy));
             em.persist(new Ritmo(habito, hoy));
             usuarioId = usuario.getUsuarioId();
             email[0] = usuario.getEmail();

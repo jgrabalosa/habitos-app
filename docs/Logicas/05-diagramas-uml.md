@@ -78,15 +78,6 @@ classDiagram
         -Habito habito
     }
 
-    class Racha {
-        -int rachaId
-        -int rachaActual
-        -int rachaMaxima
-        -LocalDate ultimaFecha
-        -LocalDate periodoMetaAlcanzada
-        -Habito habito
-    }
-
     class Ritmo {
         -int ritmoId
         -double valor
@@ -108,10 +99,6 @@ classDiagram
     class ReversionRegistro {
         -int reversionId
         -Registro registro
-        -Integer rachaActualPrevia
-        -Integer rachaMaximaPrevia
-        -LocalDate periodoMetaAlcanzadaPrevio
-        -LocalDate ultimaFechaPrevia
         -Integer mascotaExperienciaOtorgada
         -LocalDate mascotaDiaCompletoPrevio
         -int monedasOtorgadas
@@ -146,7 +133,6 @@ classDiagram
     Categoria "0..1" --> "0..*" Habito : tipo
     Habito "1" --> "0..*" HabitoObjetivo : historial
     Habito "1" --> "0..*" Registro
-    Habito "1" --> "0..1" Racha
     Habito "1" --> "0..1" Ritmo
     Habito "1" --> "0..*" HitoPagado
     Registro "0..1" <-- "0..*" HitoPagado : lo pagó
@@ -176,9 +162,8 @@ classDiagram
   ancla anterior y la fecha del último cambio) que `RitmoService` pone al
   día repasando los registros al leer. Completar y deshacer no lo escriben;
   el ancla se mueve al cambiar el objetivo y con las pausas.
-- **`Racha`** sigue en el modelo, pero el completado ya no la actualiza
-  (apagada el 21-oct-2026): solo se guarda su estado en la reversión para
-  que deshacer lo restaure.
+- **La racha se retiró** (T-150, V48): no hay clase ni tabla, ni sus cuatro
+  campos en `ReversionRegistro`.
 
 ---
 
@@ -509,7 +494,7 @@ flowchart TD
     Unidad -- no --> Veces[veces: no pasar de la meta del día]
     Minutos --> Foto
     Veces --> Foto
-    Foto[Instantánea: saldo, racha previa sin actualizarla, mascota, logros] --> Guardar[Guardar Registro: cantidad, origen, claveCliente]
+    Foto[Instantánea: saldo, mascota, logros] --> Guardar[Guardar Registro: cantidad, origen, claveCliente]
     Guardar --> Premio[CalculoPremio: monedas del paso y extra de semana en UsuarioMoneda]
     Premio --> XP[XP a la mascota, o revisar logros de fase]
     XP --> Hitos[Hitos cruzados que no estén en hito_pagado: se apuntan y se pagan]
@@ -519,8 +504,8 @@ flowchart TD
     Reversion --> Respuesta[201 con puntos, xp, logros, minutosDia, minutosObjetivo, diaHecho]
 ```
 
-- **La racha no se toca ni se guarda**: la reversión lleva sus cuatro campos
-  a `null`.
+- **No hay racha** (retirada en T-150): la reversión lleva sus cuatro campos
+  antiguos a `null`.
 - **El ritmo no se escribe**: `RitmoService` lo calcula al leer (Hoy,
   detalle) desde los registros.
 - **El libro de hitos** decide qué hitos se pagan: los umbrales cruzados en
@@ -594,11 +579,9 @@ un registro que vino de una sesión de Focus no toca la sesión: sus
 
 ## Notas
 
-- `RachaService` aplica una estrategia de **rotura perezosa**: la racha se
-  normaliza al leerla, no con un proceso que resetee rachas a una hora fija.
-  Y desde el 21-oct-2026 el completado ya no la actualiza.
-- **`NotificadorRachaEnPeligro` está desactivado**: su `@Scheduled` está
-  comentado desde el rediseño de rachas (B5) y el barrido no corre. El único
+- **La racha se retiró** (T-150, V48), con `RachaService` y el aviso de racha
+  en peligro (`NotificadorRachaEnPeligro`), que ya no corría. El «hoy» de un
+  hábito lo da `DiaUsuario.hoyDe`, en la zona de su dueño. El único
   barrido programado de `habitos` es `NotificacionScheduler` (recordatorios,
   cada 5 minutos).
 - El modelo de gamificación es compartido por el ecosistema; los eventos que

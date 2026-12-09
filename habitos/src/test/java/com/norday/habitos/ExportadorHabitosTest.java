@@ -15,7 +15,6 @@ import com.norday.habitos.repository.ICategoriaDAO;
 import com.norday.habitos.repository.IHabitoDAO;
 import com.norday.habitos.repository.IHabitoObjetivoDAO;
 import com.norday.habitos.repository.IHitoPagadoDAO;
-import com.norday.habitos.repository.IRachaDAO;
 import com.norday.habitos.repository.IRegistroDAO;
 import com.norday.habitos.repository.IRitmoDAO;
 import com.norday.habitos.service.ExportadorHabitos;
@@ -41,9 +40,6 @@ class ExportadorHabitosTest {
 
     @Mock
     private IRegistroDAO registroDAO;
-
-    @Mock
-    private IRachaDAO rachaDAO;
 
     @Mock
     private IRitmoDAO ritmoDAO;
@@ -136,7 +132,6 @@ class ExportadorHabitosTest {
                 LocalDateTime.of(2026, 9, 2, 21, 5, 0));
 
         when(habitoDAO.findByPropietario(usuario)).thenReturn(List.of(habito));
-        when(rachaDAO.findByHabito(habito)).thenReturn(null);
         when(registroDAO.findByHabito(habito)).thenReturn(List.of(registro));
         when(categoriaDAO.findByCreador(usuario)).thenReturn(List.of());
 
@@ -145,6 +140,8 @@ class ExportadorHabitosTest {
         List<Map<String, Object>> habitos = (List<Map<String, Object>>) datos.get("habitos");
         assertEquals(1, habitos.size());
         assertEquals("2026-09-01T07:45", habitos.get(0).get("fechaCreacion"));
+        // La racha se retiró (T-150): la exportación ya no lleva su sección.
+        assertFalse(habitos.get(0).containsKey("racha"));
 
         List<Map<String, Object>> registros =
                 (List<Map<String, Object>>) habitos.get(0).get("registros");

@@ -10,7 +10,6 @@ import com.norday.habitos.model.Habito;
 import com.norday.habitos.model.HabitoObjetivo;
 import com.norday.habitos.model.HistorialObjetivos;
 import com.norday.habitos.model.HitoPagado;
-import com.norday.habitos.model.Racha;
 import com.norday.habitos.model.Registro;
 import com.norday.habitos.model.Ritmo;
 import com.norday.habitos.repository.IAvisoAppDAO;
@@ -18,7 +17,6 @@ import com.norday.habitos.repository.ICategoriaDAO;
 import com.norday.habitos.repository.IHabitoDAO;
 import com.norday.habitos.repository.IHabitoObjetivoDAO;
 import com.norday.habitos.repository.IHitoPagadoDAO;
-import com.norday.habitos.repository.IRachaDAO;
 import com.norday.habitos.repository.IRegistroDAO;
 import com.norday.habitos.repository.IRitmoDAO;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,7 +29,7 @@ import java.util.stream.Collectors;
 
 /**
  * Aporta los datos del dominio "hábitos" a la exportación RGPD: hábitos,
- * rachas, ritmos, historial de objetivos, hitos cobrados, registros y
+ * ritmos, historial de objetivos, hitos cobrados, registros y
  * categorías personalizadas del usuario, y el registro de avisos de la app que
  * se le han enviado (sección {@code avisosApp}).
  */
@@ -43,9 +41,6 @@ public class ExportadorHabitos implements ExportadorDatosUsuario {
 
     @Autowired
     private IRegistroDAO registroDAO;
-
-    @Autowired
-    private IRachaDAO rachaDAO;
 
     @Autowired
     private IRitmoDAO ritmoDAO;
@@ -121,7 +116,6 @@ public class ExportadorHabitos implements ExportadorDatosUsuario {
         mapa.put("recordatorioHora", ExportacionDatosService.texto(habito.getRecordatorioHora()));
         mapa.put("activo", habito.isActivo());
         mapa.put("categoria", habito.getTipo() == null ? null : habito.getTipo().getNombre());
-        mapa.put("racha", datosRacha(rachaDAO.findByHabito(habito)));
         mapa.put("ritmo", datosRitmo(ritmoDAO.findByHabito(habito)));
         mapa.put("objetivos", objetivoDAO.findByHabito(habito).stream()
                 .map(this::datosObjetivo)
@@ -132,18 +126,6 @@ public class ExportadorHabitos implements ExportadorDatosUsuario {
         mapa.put("registros", registroDAO.findByHabito(habito).stream()
                 .map(this::datosRegistro)
                 .collect(Collectors.toList()));
-        return mapa;
-    }
-
-    private Map<String, Object> datosRacha(Racha racha) {
-        if (racha == null) {
-            return null;
-        }
-        Map<String, Object> mapa = new LinkedHashMap<>();
-        mapa.put("rachaActual", racha.getRachaActual());
-        mapa.put("rachaMaxima", racha.getRachaMaxima());
-        mapa.put("ultimaFecha", ExportacionDatosService.texto(racha.getUltimaFecha()));
-        mapa.put("periodoMetaAlcanzada", ExportacionDatosService.texto(racha.getPeriodoMetaAlcanzada()));
         return mapa;
     }
 
