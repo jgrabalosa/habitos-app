@@ -78,23 +78,15 @@ El ritmo se ancla el día en que el cambio entra en vigor (ver «Historial de ob
 - **Cambio programado** (mañana o el lunes siguiente): se ancla al aplicarlo, en su fecha de efecto aunque se lea días después. Se aplica antes de cualquier lectura del ritmo, así que el ancla nunca ha pasado de esa fecha; si la hubiera pasado, no se toca.
 - Cuentan la frecuencia, la meta, la unidad y los minutos por día (`Objetivo.cambiaElCreditoRespectoA`): cambiar los días fijos sin cambiar cuántos son no ancla el ritmo.
 
-La racha no se toca en ninguno de los dos cambios.
-
 ### Pausa
 
 Un hábito en pausa no se pone al día: su ritmo se queda donde se pausó. Al reanudarlo, el ancla pasa al día de la vuelta con el mismo valor, y los días de pausa no se juzgan. Ver la sección «Pausa».
 
 ---
 
-## Racha heredada
+## Racha (retirada)
 
-La racha ya no es la medida que se muestra al usuario: la sustituye el ritmo. Lo que sigue pasando con la racha es esto, y nada más.
-
-- **Qué se escribe**: nada. Desde el 21-oct-2026 ni completar un hábito (tampoco una fecha pasada) ni cambiar su frecuencia tocan la racha: los valores guardados quedan congelados.
-- **Rotura perezosa**: no hay ningún proceso que ponga rachas a cero. Una racha está viva si la meta se alcanzó en el periodo actual o en el anterior. Cuando se lee una racha muerta, `RachaService.rachaActualVigente` pone `rachaActual` a cero, lo guarda y devuelve cero. `rachaMaxima` no cambia al romperse. Con la racha congelada, es lo único que ya la modifica.
-- **Qué no hace**: no da puntos, no cuenta para ningún logro y no genera ningún hito. Los logros de constancia van por días hechos (ver «Catálogo de logros»).
-- **Qué sigue enviando el backend**: `rachaActual` y `rachaMaxima` en el detalle del hábito, porque la aplicación ya instalada las lee. Como ya no se actualiza, `rachaActual` acaba en cero y `rachaMaxima` no cambia.
-- **Reversión**: deshacer un completado no toca la racha: ya no se guarda su estado previo (ver «Reversión de un completado»).
+La racha de los hábitos se retiró el 9-dic-2026 (T-150, migración V48): no queda tabla `racha` ni código que la lea o la escriba; la medida es el ritmo. El detalle del hábito sigue enviando `rachaActual` y `rachaMaxima`, siempre a 0, porque la APK 1.0.0 las pinta. Los logros `RACHA_*` siguen: cuentan días hechos (ver «Catálogo de logros»). La racha de Norday Focus es otra cosa y sigue viva (ver «Racha y resumen»).
 
 ---
 
@@ -140,7 +132,7 @@ Cada hábito guarda las versiones de su objetivo en la tabla `habito_objetivo`: 
 
 - **Versión vigente** en una fecha: la de mayor `desde` que no la pasa. Una fecha anterior a la primera versión se juzga con la primera; un hábito sin versiones, con el objetivo que guarda `habito`.
 - **Qué se juzga con ella**: los días hechos (hitos y logros de constancia), el completado (la meta del periodo, el límite de un registro por día del semanal, el tope del diario, los puntos del paso, si es una vuelta y cuándo sale la valoración), Hoy (cada fila en la fecha que se mira y cada día de la tira), el día completo, el ánimo de la mascota, y los recordatorios. En un completado retroactivo de esta semana, la meta es la de su fecha.
-- **La copia en `habito`**: `unidad`, `frecuencia`, `meta`, `minutos_objetivo` y `dias_semana` son el objetivo vigente hoy, para las lecturas rápidas y para la app ya instalada. Cuando llega la fecha de un cambio programado, la copia se pone al día al leer (Hoy, el detalle, las listas, el hábito suelto, el completado, pausar y reanudar), igual que la racha: no hay proceso nocturno. Ponerla al día escribe solo esas cinco columnas (un `UPDATE` de ellas, `IHabitoDAO.actualizarObjetivo`), y solo si en la base de datos siguen siendo las que se leyeron; después relee el hábito. Las lecturas no bloquean y pueden traer una copia vieja del hábito: guardarlo entero devolvía activo un hábito pausado entretanto y le ponía el nombre de antes, y escribir sin condición deshacía un cambio de objetivo que un `PUT` había confirmado entretanto. Si no escribe, tampoco ancla el ritmo. El ritmo sigue leyendo la copia (ver «Cambio de frecuencia u objetivo»).
+- **La copia en `habito`**: `unidad`, `frecuencia`, `meta`, `minutos_objetivo` y `dias_semana` son el objetivo vigente hoy, para las lecturas rápidas y para la app ya instalada. Cuando llega la fecha de un cambio programado, la copia se pone al día al leer (Hoy, el detalle, las listas, el hábito suelto, el completado, pausar y reanudar), no hay proceso nocturno. Ponerla al día escribe solo esas cinco columnas (un `UPDATE` de ellas, `IHabitoDAO.actualizarObjetivo`), y solo si en la base de datos siguen siendo las que se leyeron; después relee el hábito. Las lecturas no bloquean y pueden traer una copia vieja del hábito: guardarlo entero devolvía activo un hábito pausado entretanto y le ponía el nombre de antes, y escribir sin condición deshacía un cambio de objetivo que un `PUT` había confirmado entretanto. Si no escribe, tampoco ancla el ritmo. El ritmo sigue leyendo la copia (ver «Cambio de frecuencia u objetivo»).
 - **Al crear** un hábito se guarda su primera versión, desde la fecha de inicio. V22 dio una a cada hábito existente, con su objetivo de entonces.
 
 ### Regla de cambios
@@ -350,9 +342,7 @@ Los puntos se pagan con el movimiento `HITO_DIAS_HECHOS` en el completado que ha
 - **Deshacer** el completado que pagó un hito borra su fila del libro, y los puntos vuelven con el resto de las monedas de la reversión. Si después se vuelve a cruzar, el hito se paga de nuevo.
 - **Varios hitos a la vez**: se pagan todos los umbrales cruzados que falten en el libro, comparando intervalos y no valores exactos. En la práctica nunca salta más de uno: cada completado añade como mucho un día hecho.
 - **Relleno inicial (V21)**: los umbrales que cada hábito ya había cruzado según sus días hechos con la meta de entonces se dieron por pagados, cada uno ligado al registro que lo cruzó (el que cerró ese día hecho, en el orden en que se marcaron), así que deshacerlo también borra su fila.
-- **Romper una racha** no quita ni repite ningún hito, porque los hitos no dependen de la racha.
-
-`HITO_RACHA` ya no se genera: el bloque que lo creaba está comentado en `RegistroService`.
+`HITO_RACHA` ya no se genera: el bloque comentado que lo creaba se borró con la racha (T-150).
 
 ---
 
@@ -386,7 +376,7 @@ Pausar y reanudar bloquean al usuario y al hábito, como completar, y deciden co
 
 Cada completado guarda una `ReversionRegistro` con lo necesario para deshacerlo: las monedas que dio, la XP que dio a la mascota, el estado previo del día completo de la mascota, y cada logro que desbloqueó (`ReversionLogro`), incluidos los que dispara la mascota.
 
-La racha no se guarda ni se restaura (T-039): no cambia al completar desde el 21-oct-2026, así que restaurarla dejaba lo mismo. Las cuatro columnas de la racha de `reversion_registro` siguen existiendo, a `null`, hasta la retirada de `Racha` (ver `docs/funcionamiento/deshacer-completado.md`).
+La racha no se guarda ni se restaura (T-039, y retirada en T-150). Las cuatro columnas de la antigua racha en `reversion_registro` siguen existiendo, siempre a `null` (ver `docs/funcionamiento/deshacer-completado.md`).
 
 Deshacer (`RegistroService.deshacerRegistro`):
 
@@ -690,7 +680,7 @@ Hay dos envíos programados: los **recordatorios** de cada hábito (los pone el 
 - **A qué token**: al de Norday Habits del usuario (`usuario_dispositivo` con `app_id = 'habitos'`), nunca al de otra app del ecosistema. Si no tiene, no se envía nada. Si FCM da el token por dado de baja (`UNREGISTERED`), se borra, solo si sigue siendo ese: si la app ya ha registrado otro, se queda el nuevo.
 - **Al cerrar sesión**: la app quita su token (`POST /api/usuarios/{id}/fcm-token/quitar`, con el token en el cuerpo y la cabecera `X-Norday-App`), **solo si sigue siendo el de ese móvil**, con la misma regla que el barrido (`DispositivoService.olvidarToken`): si la cuenta ya tiene el token de otro móvil, se queda. Solo el de esa app; en Habits, también la columna de transición. Responde 204 tanto si lo quita como si no. Sin red, el token se queda en el backend hasta que FCM lo dé por dado de baja.
 
-El aviso de racha en peligro (`NotificadorRachaEnPeligro`) existe, pero su programación está comentada: hoy no se envía. Su hora de referencia en el código es las 21:00 de la zona del usuario.
+El aviso de racha en peligro (`NotificadorRachaEnPeligro`), que estaba sin programar, se retiró con la racha (T-150).
 
 Ningún otro envío programado existe en el backend.
 
@@ -722,7 +712,7 @@ Dos avisos que la app manda por iniciativa propia, aparte de los recordatorios: 
 
 **Textos.** `push.aviso.*` en `mensajes/habitos*.properties` (es, en y pt): `vuelta1` (3 variantes), `vuelta2` (2) y `momentodebil.uno` / `momentodebil.varios` (2 cada una). Se guarda la `variante` en `aviso_app`. **Nunca la misma dos veces seguidas** al mismo usuario: la variante nueva es la siguiente de la última del mismo tipo, por turno; sin anterior, una según el id del usuario (`CalculoAvisos.variante`). Las claves del momento débil se leen siempre con argumentos (pasan por `MessageFormat`, el apóstrofo se dobla); las de vuelta, sin ellos. Redacción: lo hecho al principio y lo que falta al final, el fallo no se nombra, se dice la causa, se invita y no se ordena. Sin deep link: tocar el aviso abre la app.
 
-**Qué no hace.** `NotificadorRachaEnPeligro` sigue sin programarse. El reloj del barrido se inyecta (`setReloj`) y `enviarAvisos(Instant)` lo ejecuta para un instante dado.
+**Qué no hace.** No hay aviso de racha en peligro (retirado en T-150). El reloj del barrido se inyecta (`setReloj`) y `enviarAvisos(Instant)` lo ejecuta para un instante dado.
 
 ---
 

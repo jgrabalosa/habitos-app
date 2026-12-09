@@ -23,10 +23,10 @@ dejaba lo mismo que había. `RegistroService` crea la `ReversionRegistro` con
 `racha_actual_previa`, `racha_maxima_previa`, `periodo_meta_alcanzada_previo`
 y `ultima_fecha_previa` a `null`, y deshacer no lee esas columnas.
 
-Las cuatro columnas **se quedan** en `reversion_registro` (ya son nullables),
-sin migración: quitarlas impediría volver a un jar anterior (`docs/despliegue.md`,
-«Vuelta atrás»). Las filas antiguas conservan sus valores sin uso. Se borrarán
-con la retirada entera de `Racha`, que es otra tarea.
+Las cuatro columnas **se quedan** en `reversion_registro` (ya son nullables).
+La racha se retiró entera en T-150 (V48 borra la tabla `racha`), pero estas
+columnas no: borrarlas está por decidir. Las filas antiguas conservan sus
+valores sin uso.
 
 **Todo efecto nuevo que se añada a un completado tiene que quedar en la
 reversión.** Si no, deshacer lo deja puesto y el usuario se queda con

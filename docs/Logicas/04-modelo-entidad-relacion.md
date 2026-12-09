@@ -11,7 +11,7 @@
 El backend de Norday está organizado en módulos:
 
 - `norday-motor`: cuentas, autenticación, preferencias, gamificación, versión mínima por aplicación y funcionalidades compartidas del ecosistema.
-- `habitos`: hábitos, registros, ritmo, pausas, racha heredada, logros específicos de hábitos y notificaciones relacionadas.
+- `habitos`: hábitos, registros, ritmo, pausas, logros específicos de hábitos y notificaciones relacionadas.
 - `conocimiento`: ramas (categorías), temarios, píldoras con sus tarjetas y retos, fuentes, preferencias, valoraciones, lecturas, repaso espaciado y respuestas.
 - `enfoque`: sesiones de concentración de Norday Focus.
 - `norday-server`: aplicación Spring Boot que integra y expone los módulos.
@@ -58,7 +58,6 @@ Está relacionado con:
 - registros de cumplimiento;
 - historial de objetivos (ver HabitoObjetivo);
 - ritmo (una fila por hábito; ver Ritmo);
-- racha heredada;
 - logros relacionados con hábitos.
 
 El hábito contiene la `meta` que determina cuándo se considera cumplido el periodo correspondiente. `unidad`, `frecuencia`, `meta`, `minutos_objetivo` y `dias_semana` son una copia del objetivo vigente hoy; cada día se juzga con la versión de su fecha en `habito_objetivo`.
@@ -107,7 +106,7 @@ Permiten deshacer un completado con exactitud. Cada completado guarda una `Rever
 
 Las monedas y la experiencia se guardan como lo que dio el completado, no como una instantánea: al deshacer se restan, para no borrar lo ganado después. Los campos de estado previo admiten nulo cuando no hay nada que restaurar (un usuario sin mascota).
 
-Las cuatro columnas de la racha (`racha_actual_previa`, `racha_maxima_previa`, `periodo_meta_alcanzada_previo`, `ultima_fecha_previa`) ya no se escriben: van a `null` y deshacer no las lee (T-039). Se quedan hasta la retirada de `Racha` para poder volver a un jar anterior.
+Las cuatro columnas de la antigua racha (`racha_actual_previa`, `racha_maxima_previa`, `periodo_meta_alcanzada_previo`, `ultima_fecha_previa`) ya no se escriben: van a `null` y deshacer no las lee (T-039). La racha se retiró (T-150, V48) y estas columnas siguen ahí: borrarlas está por decidir.
 
 Cada logro desbloqueado por ese completado, incluidos los que dispara indirectamente la mascota, queda en una `ReversionLogro` que cuelga de la reversión, para poder retirarlo si el completado se deshace.
 
@@ -139,18 +138,9 @@ El historial de objetivos (tabla `habito_objetivo`): una fila por cada versión 
 
 Restricción única `UK_habito_objetivo_habito_desde` sobre (`habito_ref`, `desde`). El relleno de V22 dio a cada hábito existente una versión desde su `fecha_inicio`, con su objetivo de entonces.
 
-### Racha (heredada)
+### Racha (retirada)
 
-La tabla `racha` sigue existiendo, pero ya no se escribe: desde el 21-oct-2026 `RegistroService` no la actualiza al completar un hábito y `HabitoService.actualizar` no la reinicia al cambiar la frecuencia. Los valores guardados quedan congelados.
-
-Es una racha heredada:
-
-- ya no da puntos ni cuenta para los logros de constancia: el hito de racha ya no se genera (el bloque que lo creaba está comentado), y los hitos y logros van por días hechos del hábito;
-- el backend sigue enviándola en el detalle del hábito (`rachaActual` y `rachaMaxima` en `HabitoDetalleDTO`), porque la app ya instalada la lee; como ya no se actualiza, `rachaActual` acaba en cero por la rotura perezosa y `rachaMaxima` no cambia; la app nueva lee el ritmo;
-- su rotura sigue siendo perezosa: `Racha.sigueViva` y `RachaService.rachaActualVigente` ponen `rachaActual` a cero cuando se lee una racha rota;
-- el aviso de racha en peligro (`NotificadorRachaEnPeligro`) existe, pero su programación está comentada: hoy no se envía.
-
-Al deshacer un completado no se toca la racha: ya no se guarda su estado previo en la `ReversionRegistro`.
+La tabla `racha` se borró en la V48 (T-150, 9-dic-2026) con todo el código que la usaba. El detalle del hábito sigue enviando `rachaActual` y `rachaMaxima`, siempre a 0, porque la APK 1.0.0 las pinta.
 
 ### Ritmo
 
@@ -350,7 +340,7 @@ Los movimientos pueden corresponder, entre otros, a:
 - hitos de días hechos (`HITO_DIAS_HECHOS`): una vez por hábito, al llegar a 3, 7, 30, 100 y 365 días hechos en total, seguidos o no;
 - operaciones de gamificación.
 
-El movimiento `HITO_RACHA` ya no se genera: el código que lo creaba está comentado.
+El movimiento `HITO_RACHA` ya no se genera: el código comentado que lo creaba se borró con la racha (T-150).
 
 ### Producto
 
@@ -420,7 +410,6 @@ Usuario
  │           ├── 1:N ── Registro ── 1:N ── ReversionRegistro ── 1:N ── ReversionLogro
  │           ├── 1:N ── HitoPagado (N:1 opcional con el Registro que lo pagó)
  │           ├── 1:N ── HabitoObjetivo
- │           ├── ────── Racha (heredada)
  │           └── 1:1 ── Ritmo
  │
  ├── 1:N ── UsuarioDispositivo (una por app)
@@ -485,13 +474,13 @@ Los logros de hábitos se identifican mediante su origen de aplicación.
 
 La eliminación de una cuenta sigue el patrón de limpieza por responsabilidades utilizado en el backend. Cada módulo aporta su propio limpiador.
 
-El limpiador de hábitos (`LimpiadorHabitos`) recorre los hábitos del usuario y borra, en este orden, el libro de hitos, las reversiones, los registros, la racha, el ritmo y el historial de objetivos de cada uno. Después borra los hábitos y, por último, las categorías personalizadas del usuario. El ritmo y el historial se borran antes que su hábito porque sus claves ajenas (`FK_ritmo_habito`, `FK_habito_objetivo_habito`) no tienen borrado en cascada; el libro de hitos, antes que los registros, porque también apunta a ellos. Eliminar un hábito suelto (`HabitoService.eliminar`) sigue el mismo orden.
+El limpiador de hábitos (`LimpiadorHabitos`) recorre los hábitos del usuario y borra, en este orden, el libro de hitos, las reversiones, los registros, el ritmo y el historial de objetivos de cada uno. Después borra los hábitos y, por último, las categorías personalizadas del usuario. El ritmo y el historial se borran antes que su hábito porque sus claves ajenas (`FK_ritmo_habito`, `FK_habito_objetivo_habito`) no tienen borrado en cascada; el libro de hitos, antes que los registros, porque también apunta a ellos. Eliminar un hábito suelto (`HabitoService.eliminar`) sigue el mismo orden.
 
 `LimpiadorHabitos` borra también el registro de avisos de la app (`aviso_app`), que solo cuelga del usuario, antes que nada del resto.
 
 Los tokens de notificaciones los borra `LimpiadorDispositivos`, del motor. La tabla solo cuelga de `usuario`, así que su orden respecto a los demás limpiadores da igual.
 
-La exportación de datos se organiza mediante los exportadores correspondientes a los dominios del sistema, con el objetivo de mantener separadas las responsabilidades y facilitar la portabilidad de los datos. El exportador de hábitos (`ExportadorHabitos`) incluye, por cada hábito, su racha (si existe), su ritmo (`valor`, `desde`, `valorPrevio`, `desdePrevio` y `cambio`), su historial de objetivos (`objetivos`: `desde`, `unidad`, `frecuencia`, `meta`, `minutosObjetivo` y `diasSemana`), los hitos cobrados (`hitosPagados`: `umbral` y `pagadoEn`) y sus registros (con `cantidad` y `origen`; la clave del cliente no se exporta), además de las categorías personalizadas y los avisos de la app enviados al usuario (`avisosApp`: `tipo`, `variante` y `enviadoEn`, del más reciente al más antiguo). La preferencia `avisos_app` no se exporta aquí: es una columna de `usuario`. Cada hábito lleva su `unidad` y sus `minutosObjetivo`. El objetivo de cada hábito (`frecuencia`, `meta`, `unidad`, `minutosObjetivo`, `diasSemana`) es el vigente hoy según su historial, también si ha llegado un cambio programado que la copia todavía no tiene; se calcula sin escribir nada, porque la exportación corre en una transacción de solo lectura.
+La exportación de datos se organiza mediante los exportadores correspondientes a los dominios del sistema, con el objetivo de mantener separadas las responsabilidades y facilitar la portabilidad de los datos. El exportador de hábitos (`ExportadorHabitos`) incluye, por cada hábito, su ritmo (`valor`, `desde`, `valorPrevio`, `desdePrevio` y `cambio`), su historial de objetivos (`objetivos`: `desde`, `unidad`, `frecuencia`, `meta`, `minutosObjetivo` y `diasSemana`), los hitos cobrados (`hitosPagados`: `umbral` y `pagadoEn`) y sus registros (con `cantidad` y `origen`; la clave del cliente no se exporta), además de las categorías personalizadas y los avisos de la app enviados al usuario (`avisosApp`: `tipo`, `variante` y `enviadoEn`, del más reciente al más antiguo). La preferencia `avisos_app` no se exporta aquí: es una columna de `usuario`. Cada hábito lleva su `unidad` y sus `minutosObjetivo`. El objetivo de cada hábito (`frecuencia`, `meta`, `unidad`, `minutosObjetivo`, `diasSemana`) es el vigente hoy según su historial, también si ha llegado un cambio programado que la copia todavía no tiene; se calcula sin escribir nada, porque la exportación corre en una transacción de solo lectura.
 
 El exportador de notificaciones (`ExportadorDispositivos`, sección `notificaciones`) dice en qué apps tiene el usuario un token registrado y desde cuándo (`app`, `actualizadoEn`), sin el token, como tampoco sale `usuario.fcm_token`.
 
@@ -526,7 +515,7 @@ El idioma y otras preferencias se sincronizan con el backend.
 Esto es especialmente relevante para:
 
 - registros;
-- rachas y ritmo;
+- ritmo;
 - notificaciones;
 - fechas mostradas al usuario.
 
@@ -541,7 +530,6 @@ Esto es especialmente relevante para:
 - Una clave de sesión identifica como mucho una sesión de enfoque (`clave` es único en `sesion_enfoque`). Las sesiones de un usuario no se solapan (lo comprueba el servicio al guardarlas).
 - Una clave identifica como mucho una lectura (`clave` es único en `lectura_pildora`) y como mucho una respuesta (`clave` es único en `respuesta_reto`). Un usuario tiene como mucho un repaso por reto (`usuario_id`, `reto_id` es único en `usuario_reto`).
 - El contenido de Norday Conocimiento se identifica por su `codigo` (único en `temario`, `fuente`, `pildora` y `reto`) y no se borra: se retira con `activo`/`activa = false`.
-- La racha heredada ya no se escribe (apagada el 21-oct-2026); deshacer un completado tampoco la toca.
 - El ritmo de un hábito es una sola fila (`habito_ref` es único). Completar o deshacer no lo escribe: se calcula al leer desde su ancla.
 - Un hito se paga una sola vez por hábito: (`habito_ref`, `umbral`) es único en `hito_pagado`. Deshacer el completado que lo pagó borra la fila.
 - Un hábito tiene como mucho una versión de objetivo por día (`habito_ref`, `desde` es único en `habito_objetivo`) y como mucho una con `desde` futura.
