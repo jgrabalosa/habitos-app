@@ -1,0 +1,46 @@
+package com.norday.conocimiento.service;
+
+import com.norday.core.model.Usuario;
+import com.norday.core.service.FusionadorDatosUsuario;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import org.springframework.stereotype.Component;
+
+/**
+ * Juntar (T-213): lo de Conocimiento del invitado pasa a la cuenta. Las
+ * lecturas y las respuestas a los retos pasan todas; en lo que es uno por
+ * píldora, categoría o reto (el estado de cada píldora, las preferencias, las
+ * valoraciones y el repaso de cada reto), si los dos tienen, se queda el de la
+ * cuenta.
+ */
+@Component
+public class FusionadorConocimiento implements FusionadorDatosUsuario {
+
+    @PersistenceContext
+    private EntityManager em;
+
+    @Override
+    public void fusionar(Usuario invitado, Usuario destino) {
+        sql("UPDATE lectura_pildora SET usuario_id = :d WHERE usuario_id = :i", invitado, destino);
+        sql("UPDATE respuesta_reto SET usuario_id = :d WHERE usuario_id = :i", invitado, destino);
+        sinRepetir("usuario_pildora", "pildora_id", invitado, destino);
+        sinRepetir("usuario_categoria_preferencia", "categoria_id", invitado, destino);
+        sinRepetir("valoracion_pildora", "pildora_id", invitado, destino);
+        sinRepetir("usuario_reto", "reto_id", invitado, destino);
+    }
+
+    /** Pasa las filas de [tabla] cuya [clave] la cuenta aún no tiene. */
+    private void sinRepetir(String tabla, String clave, Usuario invitado, Usuario destino) {
+        sql("UPDATE " + tabla + " o SET usuario_id = :d WHERE o.usuario_id = :i "
+                + "AND NOT EXISTS (SELECT 1 FROM " + tabla + " c "
+                + "WHERE c.usuario_id = :d AND c." + clave + " = o." + clave + ")",
+                invitado, destino);
+    }
+
+    private void sql(String sql, Usuario invitado, Usuario destino) {
+        em.createNativeQuery(sql)
+                .setParameter("i", invitado.getUsuarioId())
+                .setParameter("d", destino.getUsuarioId())
+                .executeUpdate();
+    }
+}

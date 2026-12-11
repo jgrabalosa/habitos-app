@@ -68,6 +68,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 || uri.equals("/api/usuarios/registro")
                 || uri.equals("/api/usuarios/invitado")
                 || uri.equals("/api/usuarios/invitado/entrar")
+                // Juntar (T-213) comprueba una contraseña, como el login: con
+                // {id} en medio, por el final.
+                || (uri.startsWith("/api/usuarios/") && (uri.endsWith("/juntar")
+                        || uri.endsWith("/juntar-google")))
                 // La exportación lleva {id} en medio de la ruta, así que equals
                 // nunca casaría: endsWith es la única forma de reconocerla.
                 || uri.endsWith("/exportar")) {

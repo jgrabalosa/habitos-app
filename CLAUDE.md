@@ -67,8 +67,9 @@ grep -rnE "\b(Habito|Registro|Racha|Categoria)\w*" norday-motor/src/main/java
 ## Reglas cortas que valen siempre
 
 - **Datos del usuario:** `eliminarCuenta` y `exportar` no conocen tablas. Un
-  módulo que guarde datos colgando de `Usuario` aporta su `LimpiadorDatosUsuario`
-  **y** su `ExportadorDatosUsuario`.
+  módulo que guarde datos colgando de `Usuario` aporta su `LimpiadorDatosUsuario`,
+  su `ExportadorDatosUsuario` **y** su `FusionadorDatosUsuario` (juntar un
+  invitado con una cuenta, T-213).
 - **Push:** el token se pide con `DispositivoService.tokenDe(usuarioId, appId)`,
   nunca con `usuario.getFcmToken()`. Una app nueva se añade a `AppNorday` antes
   de publicarse.

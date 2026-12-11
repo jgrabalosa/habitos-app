@@ -41,6 +41,16 @@ limpiador sí importa.
 Las cuentas de invitado abandonadas se borran solas a los 90 días sin abrirse
 (`LimpiezaInvitadosScheduler`, con este mismo `eliminarCuenta`).
 
+## Juntar un invitado con una cuenta: FusionadorDatosUsuario (T-213)
+
+El tercer contrato del mismo patrón: `FusionadorDatosUsuario` (en
+`core.service`), uno por módulo (`FusionadorHabitos`, `FusionadorGamificacion`,
+`FusionadorConocimiento`, `FusionadorDispositivos`, `FusionadorEnfoque` y
+`FusionadorUsoApp`), que `UsuarioService.juntarInvitado` recorre antes de borrar
+al invitado. **Un módulo nuevo que guarde datos colgando de `Usuario` aporta
+su limpiador, su exportador y su fusionador** (`JuntarInvitadoTest` falla si
+falta el fusionador). Las reglas, en `cuenta-invitado.md`, «Juntar».
+
 ## Las apps que usa cada usuario (`usuario_app`, V47)
 
 Tabla del motor (`core`): una fila por usuario y app (`habitos`,

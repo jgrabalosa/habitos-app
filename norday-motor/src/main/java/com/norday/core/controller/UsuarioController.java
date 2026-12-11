@@ -182,6 +182,48 @@ public class UsuarioController extends ControladorAutorizado {
         return respuestaConversion(usuario);
     }
 
+    /**
+     * Juntar (T-213): el invitado {id} entra en la cuenta de ese correo y lo
+     * suyo pasa a ella. Ver docs/funcionamiento/cuenta-invitado.md, «Juntar».
+     */
+    @PostMapping("/{id}/juntar")
+    public ResponseEntity<?> juntar(@PathVariable int id,
+                                    @RequestBody Map<String, String> body,
+                                    Authentication authentication) {
+        if (!esElUsuarioAutenticado(id, authentication)) {
+            return prohibido();
+        }
+        String email = body == null ? null : body.get("email");
+        String contrasena = body == null ? null : body.get("contrasena");
+        Usuario usuario = usuarioService.juntarInvitado(id, email, contrasena);
+        return respuestaConversion(usuario);
+    }
+
+    /** Igual que {@link #juntar}, con el correo que verifica Google. */
+    @PostMapping("/{id}/juntar-google")
+    public ResponseEntity<?> juntarGoogle(@PathVariable int id,
+                                          @RequestBody Map<String, String> body,
+                                          Authentication authentication) {
+        if (!esElUsuarioAutenticado(id, authentication)) {
+            return prohibido();
+        }
+        GoogleIdToken idToken = null;
+        try {
+            String texto = body == null ? null : body.get("idToken");
+            if (texto != null) {
+                idToken = verificarTokenGoogle(texto);
+            }
+        } catch (Exception e) {
+            idToken = null;
+        }
+        // 400 y no 401, como en convertir-google.
+        if (idToken == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Token de Google inválido");
+        }
+        Usuario usuario = usuarioService.juntarInvitadoConGoogle(id, idToken.getPayload().getEmail());
+        return respuestaConversion(usuario);
+    }
+
     private ResponseEntity<?> respuestaConversion(Usuario usuario) {
         String token = jwtUtil.generateToken(usuario.getUsuarioId(), usuario.getEmail());
         return ResponseEntity.ok(payloadSesion(usuario, token, null));

@@ -70,8 +70,7 @@ En los dos, con el usuario bloqueado y releído primero (`bloquearYReleer`):
 
 - No es `INVITADO`: **409**, «Esta cuenta ya está registrada».
 - El correo ya es de otro usuario: **409**, «Ya existe un usuario con ese email».
-  **No se juntan las dos cuentas**; la app avisa de que entrar en la otra pierde
-  lo del invitado y decide qué hacer.
+  Convertir no junta las dos cuentas: para eso está **juntar** (abajo).
 - El nombre, si no llega, es la parte del correo anterior a la arroba (máx. 100,
   mínimo 2; si no da, «Norday»). El `username` nuevo es la parte local + `_` + 4
   cifras (hasta 5 intentos).
@@ -79,6 +78,49 @@ En los dos, con el usuario bloqueado y releído primero (`bloquearYReleer`):
 - Sale el correo de bienvenida (sin tumbar nunca la conversión).
 - Responde **200** con la sesión y un **JWT nuevo** (el anterior llevaba el
   correo de relleno). `invitado/entrar` con el secreto de antes da 401.
+
+## Juntar (T-213, 11-dic-2026)
+
+Cada app crea su propio invitado. Quien usa Habits y Focus sin cuenta y guarda
+las dos con el mismo correo recibe en la segunda el 409 de convertir. Con
+**juntar**, entra en la cuenta que ya existe y lo hecho como invitado pasa a
+ella (Quim, 11-dic: «juntar al guardar»).
+
+- `POST /api/usuarios/{id}/juntar`, cuerpo `{"email", "contrasena"}`, y
+  `POST /api/usuarios/{id}/juntar-google`, cuerpo `{"idToken"}`. Con la sesión
+  del invitado `{id}` (otro id: 403). Los dos, en el `RateLimitFilter`, como el
+  login.
+- `{id}` no es `INVITADO`: **409**. Correo o contraseña que no valen, una
+  cuenta de Google por la vía de la contraseña, otro invitado o él mismo:
+  **400** (no 401, como en convertir-google). Con Google, el correo lo verifica
+  Google y la cuenta puede ser de correo o de Google; sin cuenta con ese
+  correo, 400 (para eso está convertir-google).
+- Las dos filas, bloqueadas en orden de id (`bloquearYReleer`); cada módulo
+  pasa lo suyo con su `FusionadorDatosUsuario` (el mismo patrón que los
+  limpiadores: `datos-de-usuario.md`) y después el invitado se borra con
+  `eliminarCuenta`, que se lleva lo que no ha pasado. Todo en una transacción.
+- **Responde 200** con la sesión de la cuenta y un JWT nuevo; el secreto del
+  invitado ya no entra (el invitado no existe).
+
+**Qué pasa con cada cosa** (`encargos/juntar-invitado.md` del proyecto):
+
+| Del invitado | A la cuenta |
+|---|---|
+| Hábitos, con sus registros, ritmos, objetivos, hitos y reversiones; categorías propias; avisos de la app | Pasan tal cual |
+| Monedas | Se suman (los movimientos pasan a la cuenta) |
+| Logros | Los que la cuenta no tiene, con su fecha; en los de los dos, la fecha más antigua |
+| Lo comprado | Lo CONSUMIBLE suma cantidades; lo único que la cuenta no tiene pasa sin poner; lo que ya tiene no se duplica |
+| Comidas probadas | Las nuevas pasan; en las de los dos, las veces se suman y la primera vez es la más antigua |
+| Nori | Se queda el de la cuenta (nombre, fase, lo puesto, el cuarto) con la experiencia del invitado sumada; sin Nori en la cuenta, pasa el del invitado |
+| Sesiones de Focus | Pasan, salvo las que se solapan con una de la cuenta |
+| Conocimiento | Lecturas y respuestas pasan; en lo que es uno por píldora, categoría o reto, si los dos tienen, se queda el de la cuenta |
+| Tokens de avisos | Pasan en las apps en que la cuenta no tiene |
+| Apps usadas | Unión (primer uso más antiguo, último más reciente) |
+| Preferencias, identidad, zona | Se quedan las de la cuenta |
+
+`JuntarInvitadoTest` lo prueba de punta a punta y comprueba que cada
+`Limpiador*` tiene su `Fusionador*` (menos el de los códigos de recuperación,
+que cuelgan del correo de relleno).
 
 ## Limpieza
 
