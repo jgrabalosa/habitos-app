@@ -511,7 +511,7 @@ ve el arte de staging y la de Play, el de producción, sin configurar nada más
 |---|---|---|
 | URL | `https://staging-api.norday.app/arte/` | `https://api.norday.app/arte/` |
 | Carpeta | `/var/www/norday-arte-staging` | `/var/www/norday-arte` |
-| Montado | 19-nov-2026 | el día de la salida |
+| Montado | 19-nov-2026 | 21-nov-2026 (con la 1.3.0) |
 
 El bloque va dentro del de su dominio, **antes** del `handle @web` y del
 `handle` de la API (en producción, con su carpeta):
@@ -555,6 +555,33 @@ nieve. Se genera en el PC, se copia con `scp` a `/root/` y de ahí a la
 carpeta. **Sin `--manifiesto`, el que se genera sustituye al del servidor:
 tiene que llevar todas las prendas.** Primero staging, se mira en la app de
 prueba, y luego producción.
+
+### La música de Focus (T-137)
+
+Las tres instrumentales de Norday Focus van por el mismo `/arte/`, en
+`sonidos/` y con su propio manifiesto, `manifiesto-sonidos-v1.json` (el del
+arte, `manifiesto-v1.json`, no se toca). **El Caddyfile no cambia:** el
+manifiesto casa con `@manifiesto` (5 minutos) y los `.opus`, con la huella del
+fichero en el nombre, con `@fichero` (un año, inmutables).
+
+- **Salen de `tool/publicar_sonidos.py` de Focus** (`enfoque_app_mobile`): se
+  genera en el PC, fuera de los repos, se copia con `scp` a `/root/` y de ahí,
+  como `root`, a la carpeta: **primero los `.opus` y después el manifiesto**,
+  para que nunca apunte a un fichero que no está. Primero staging y, con el sí
+  de Quim, producción con la misma salida.
+- **No se enlazan desde ningún sitio** (ni la web ni nada público): la
+  licencia de Pixabay deja usarlas dentro de la app, no ofrecer los archivos
+  para descargar. La dirección solo la conoce la app, por el manifiesto. Sin
+  `browse`, `/arte/sonidos/` da 404. **Ningún `.opus` de música entra en un
+  repo.**
+- Comprobar desde fuera, tras subir:
+
+  ```bash
+  curl -sI https://staging-api.norday.app/arte/manifiesto-sonidos-v1.json | grep -i -E "^HTTP|cache-control|content-type"
+  curl -sI https://staging-api.norday.app/arte/sonidos/ | grep -i "^HTTP"
+  ```
+
+  Esperado: 200 con `max-age=300` y `application/json`; 404.
 
 ## Backups
 
