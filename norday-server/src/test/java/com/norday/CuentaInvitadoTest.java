@@ -162,6 +162,7 @@ class CuentaInvitadoTest {
     void crearInvitado_noManda_elCorreoDeBienvenida() throws Exception {
         assertEquals(201, crear("10.107.0.6", SECRETO).getResponse().getStatus());
         verify(correoBienvenida, never()).enviar(any());
+        verify(correoBienvenida, never()).enviar(any(), any());
     }
 
     @Test
