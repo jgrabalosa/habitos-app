@@ -2,6 +2,7 @@ package com.norday.core.service;
 
 import com.norday.core.exception.ConflictoException;
 import com.norday.core.exception.RecursoNoEncontradoException;
+import com.norday.core.model.AppNorday;
 import com.norday.core.model.Usuario;
 import com.norday.core.model.dto.ResultadoLoginGoogle;
 import com.norday.core.repository.IUsuarioDAO;
@@ -48,8 +49,15 @@ public class UsuarioService {
     @Autowired
     private List<LimpiadorDatosUsuario> limpiadores;
 
+    /** Desde Norday Habits (sin app): el correo de bienvenida de Habits. */
     @Transactional
     public void registrar(Usuario usuario) {
+        registrar(usuario, AppNorday.SIN_CABECERA);
+    }
+
+    /** {@code app}: desde qué app se crea la cuenta; decide el correo de bienvenida (T-230). */
+    @Transactional
+    public void registrar(Usuario usuario, String app) {
         if (usuarioDAO.findByEmail(usuario.getEmail()) != null) {
             throw new ConflictoException("Ya existe un usuario con ese email");
         }
@@ -60,17 +68,17 @@ public class UsuarioService {
         usuario.setContrasena(passwordEncoder.encode(usuario.getContrasena()));
         usuarioDAO.save(usuario);
 
-        enviarBienvenidaSilenciosa(usuario);
+        enviarBienvenidaSilenciosa(usuario, app);
     }
 
     // Envía el email de bienvenida sin bloquear el flujo si falla (SMTP caído,
     // credenciales mal configuradas, etc.). El fallo queda registrado como
     // advertencia para poder detectar problemas sistemáticos de envío.
-    private void enviarBienvenidaSilenciosa(Usuario usuario) {
+    private void enviarBienvenidaSilenciosa(Usuario usuario, String app) {
         try {
             // El motor dispara el envío; el texto lo pone el bundle de la app
-            // (mensajes/habitos), no esta clase.
-            correoBienvenidaService.enviar(usuario);
+            // desde la que se crea la cuenta, no esta clase.
+            correoBienvenidaService.enviar(usuario, app);
         } catch (Exception e) {
             log.warn("Error al enviar email de bienvenida a {}: {}", usuario.getEmail(), e.getMessage());
         }
@@ -154,18 +162,29 @@ public class UsuarioService {
     /** Convierte un invitado en cuenta con correo y contraseña. Misma fila, sin mover datos. */
     @Transactional
     public Usuario convertirInvitado(int usuarioId, String nombre, String email, String contrasena) {
+        return convertirInvitado(usuarioId, nombre, email, contrasena, AppNorday.SIN_CABECERA);
+    }
+
+    /** Igual, con la app desde la que se guarda la cuenta (el correo de bienvenida, T-230). */
+    @Transactional
+    public Usuario convertirInvitado(int usuarioId, String nombre, String email, String contrasena, String app) {
         Usuario usuario = convertirEnLaMismaFila(usuarioId, nombre, email, "LOCAL",
                 passwordEncoder.encode(contrasena), false);
-        enviarBienvenidaSilenciosa(usuario);
+        enviarBienvenidaSilenciosa(usuario, app);
         return usuario;
     }
 
     /** Igual, con los datos que da Google; concede el logro de alta con Google en la misma transacción. */
     @Transactional
     public Usuario convertirInvitadoConGoogle(int usuarioId, String email, String nombre) {
+        return convertirInvitadoConGoogle(usuarioId, email, nombre, AppNorday.SIN_CABECERA);
+    }
+
+    @Transactional
+    public Usuario convertirInvitadoConGoogle(int usuarioId, String email, String nombre, String app) {
         Usuario usuario = convertirEnLaMismaFila(usuarioId, nombre, email, "GOOGLE",
                 passwordEncoder.encode(java.util.UUID.randomUUID().toString()), true);
-        enviarBienvenidaSilenciosa(usuario);
+        enviarBienvenidaSilenciosa(usuario, app);
         return usuario;
     }
 
@@ -243,6 +262,12 @@ public class UsuarioService {
 
     @Transactional
     public ResultadoLoginGoogle loginConGoogle(String email, String nombre) {
+        return loginConGoogle(email, nombre, AppNorday.SIN_CABECERA);
+    }
+
+    /** {@code app}: desde qué app se entra; si la cuenta es nueva, decide el correo de bienvenida (T-230). */
+    @Transactional
+    public ResultadoLoginGoogle loginConGoogle(String email, String nombre, String app) {
         Usuario usuario = usuarioDAO.findByEmail(email);
         if (usuario != null) {
             // Entrar con Google concede LOGIN_GOOGLE y puede escribir el
@@ -278,7 +303,7 @@ public class UsuarioService {
         nuevoUsuario.setFechaRegistro(LocalDateTime.now(ZoneOffset.UTC));
         usuarioDAO.save(nuevoUsuario);
 
-        enviarBienvenidaSilenciosa(nuevoUsuario);
+        enviarBienvenidaSilenciosa(nuevoUsuario, app);
 
         motorLogrosService.evaluarTrasLoginGoogle(nuevoUsuario);
         return new ResultadoLoginGoogle(nuevoUsuario, true);

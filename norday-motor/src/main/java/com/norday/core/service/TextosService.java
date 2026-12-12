@@ -41,4 +41,16 @@ public class TextosService {
     public String texto(String clave, Usuario usuario, Object... args) {
         return texto(clave, localeDe(usuario), args);
     }
+
+    /** Lo que devuelve el MessageSource cuando una clave no existe (useCodeAsDefaultMessage no se aplica). */
+    private static final String NO_EXISTE = "\u0000sin-texto\u0000";
+
+    /**
+     * ¿Hay un texto con esa clave (en ese idioma o en el base)? El
+     * MessageSource devuelve la propia clave cuando no la tiene, así que no
+     * basta con pedirla.
+     */
+    public boolean existe(String clave, Locale locale) {
+        return !NO_EXISTE.equals(messageSource.getMessage(clave, null, NO_EXISTE, locale));
+    }
 }
