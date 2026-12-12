@@ -218,9 +218,12 @@ core). **Nunca obliga a nada:** sin rachas ni castigos.
 - **Los logros** (categoría `Mascota`, en el array `LOGROS`): `RECETARIO_3`
   («Paladar curioso», 3 comidas distintas, Fácil, 50) y `RECETARIO_COMPLETO`
   («Recetario completo», Medio, 100), cuando lo probado cubre todas las comidas
-  activas del catálogo (productos activos `COMIDA_…`, sin mirar versión ni
-  ofertas). Se dan con `otorgarSiNoTiene`; si llega una comida nueva, a quien ya
-  lo tenía no se le quita.
+  **a la venta hoy** (productos activos `COMIDA_…` sin ofertas o con una que
+  incluye hoy, en UTC como el catálogo; sin mirar versión). **Las de temporada
+  fuera de su temporada no cuentan** (Quim, 12-dic, auditoría de la economía:
+  quien empieza en marzo no espera al invierno para completarlo). Se dan con
+  `otorgarSiNoTiene`; si llega una comida nueva, a quien ya lo tenía no se le
+  quita.
 - **`GET /api/gamificacion/recetario/{usuarioId}`**, solo el propio usuario, con
   `X-Norday-Core` (y `X-Norday-App`, opcional) como el catálogo. Lista, en orden
   del catálogo, cada comida `COMIDA_…` activa cuya versión mínima alcanza el core

@@ -8,6 +8,7 @@ import com.norday.gamificacion.model.Producto;
 import com.norday.gamificacion.model.UsuarioProducto;
 import com.norday.gamificacion.repository.IProductoDAO;
 import com.norday.gamificacion.service.MascotaService;
+import com.norday.gamificacion.service.RelojTienda;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.AfterEach;
@@ -18,10 +19,12 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -29,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.doReturn;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -58,6 +62,10 @@ class RecetarioTest {
     @Autowired private MascotaService mascotaService;
     @Autowired private IProductoDAO productoDAO;
     @Autowired private TransactionTemplate tx;
+
+    /** Qué está a la venta depende del día (las comidas de temporada). */
+    @MockitoSpyBean
+    private RelojTienda reloj;
 
     @PersistenceContext
     private EntityManager em;
@@ -182,8 +190,14 @@ class RecetarioTest {
         assertFalse(tieneLogro("RECETARIO_COMPLETO"));
     }
 
+    private void hoyUtc(String instante) {
+        doReturn(Instant.parse(instante)).when(reloj).ahora();
+    }
+
     @Test
     void recetarioCompleto_alProbarlasTodas() throws Exception {
+        // En plena temporada: el turrón y el chocolate, a la venta.
+        hoyUtc("2026-12-20T12:00:00Z");
         for (int i = 0; i < 3; i++) comer(COMIDAS.get(i)).andExpect(status().isOk());
         cambiarDeZona(HOY);
         for (int i = 3; i < 5; i++) comer(COMIDAS.get(i)).andExpect(status().isOk());
@@ -192,6 +206,21 @@ class RecetarioTest {
         comer(COMIDAS.get(5)).andExpect(status().isOk());
         assertTrue(tieneLogro("RECETARIO_COMPLETO"));
         assertTrue(tieneLogro("RECETARIO_3"));
+    }
+
+    @Test
+    void recetarioCompleto_fueraDeTemporada_noPideLasDeTemporada() throws Exception {
+        // En marzo, el turrón (hasta el 7-ene) y el chocolate (hasta el 28-feb)
+        // ya no se venden: no se pueden pedir para completarlo.
+        hoyUtc("2027-03-15T12:00:00Z");
+        comer("COMIDA_BASICA").andExpect(status().isOk());
+        comer("COMIDA_AGUA_FRESCA").andExpect(status().isOk());
+        comer("COMIDA_AGUA_GAS").andExpect(status().isOk());
+        assertFalse(tieneLogro("RECETARIO_COMPLETO"), "falta la miel");
+
+        cambiarDeZona(HOY);
+        comer("COMIDA_MIEL").andExpect(status().isOk());
+        assertTrue(tieneLogro("RECETARIO_COMPLETO"));
     }
 
     @Test

@@ -485,8 +485,10 @@ public class ProductoService {
 
     /**
      * RECETARIO_3 al llegar a tres comidas distintas; RECETARIO_COMPLETO cuando
-     * lo probado cubre todas las comidas activas del catálogo (sin mirar
-     * versión ni ofertas). Lo ya concedido no se quita.
+     * lo probado cubre todas las comidas a la venta hoy ([comidasALaVenta]; sin
+     * mirar versión). Las de temporada fuera de su temporada no cuentan: quien
+     * empieza en marzo no espera al invierno para completarlo (Quim, 12-dic,
+     * auditoría de la economía). Lo ya concedido no se quita.
      */
     private void otorgarLogrosDeRecetario(Usuario usuario) {
         java.util.Set<Integer> probadas = comidaProbadaDAO.findByUsuario(usuario.getUsuarioId()).stream()
@@ -495,10 +497,32 @@ public class ProductoService {
         if (probadas.size() >= 3) {
             logroService.otorgarSiNoTiene(usuario, "RECETARIO_3");
         }
-        List<Integer> activas = comidasActivas().stream().map(Producto::getProductoId).toList();
-        if (!activas.isEmpty() && probadas.containsAll(activas)) {
+        List<Integer> aLaVenta = comidasALaVenta();
+        if (!aLaVenta.isEmpty() && probadas.containsAll(aLaVenta)) {
             logroService.otorgarSiNoTiene(usuario, "RECETARIO_COMPLETO");
         }
+    }
+
+    /**
+     * Los ids de las comidas activas que hoy (en UTC, como el catálogo) se
+     * pueden comprar: sin ofertas, o con una que incluye hoy. Una de temporada
+     * cuya oferta ya acabó, o que aún no ha empezado, no está a la venta.
+     */
+    private List<Integer> comidasALaVenta() {
+        List<Producto> activas = comidasActivas();
+        Map<Integer, List<OfertaDTO>> ofertas = ofertaDAO.deProductos(
+                        activas.stream().map(Producto::getProductoId).toList())
+                .stream()
+                .collect(Collectors.groupingBy(OfertaDTO::productoId));
+        // Como el catálogo: el reloj, solo si hay ofertas que mirar.
+        LocalDate hoyUtc = ofertas.isEmpty() ? null : LocalDate.ofInstant(reloj.ahora(), ZoneOffset.UTC);
+        return activas.stream()
+                .filter(p -> {
+                    List<OfertaDTO> suyas = ofertas.getOrDefault(p.getProductoId(), List.of());
+                    return suyas.isEmpty() || vigente(suyas, hoyUtc).isPresent();
+                })
+                .map(Producto::getProductoId)
+                .toList();
     }
 
     private List<Producto> comidasActivas() {
