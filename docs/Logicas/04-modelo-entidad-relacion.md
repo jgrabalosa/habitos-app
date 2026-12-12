@@ -244,8 +244,16 @@ Tabla `sesion_enfoque`, del módulo `enfoque` (migración V26). Una fila por ses
 - `monedas_aportadas` y `xp_aportada`: obligatorios, por defecto 0. Lo que pagó el destino al recibir los minutos; un reintento lo devuelve tal cual.
 - `logros_aportados`: admite nulo, hasta 1000 caracteres. Los códigos de los logros que desbloqueó el aporte, separados por comas; nulo si ninguno.
 - `creado_en`: obligatoria, en UTC.
+- `etiqueta_ref` (V49, T-216a): admite nulo, clave ajena a `etiqueta_enfoque` (`FK_sesion_enfoque_etiqueta`), sin `ON DELETE`. La etiqueta propia de Focus; nula, sin etiqueta. Una sesión lleva destino o etiqueta, nunca los dos (lo comprueba el servicio).
 
 Índices: (`usuario_ref`, `dia`) para el resumen y la racha; (`usuario_ref`, `inicio_utc`) para el historial y el solape.
+
+**`etiqueta_enfoque`** (V49, T-216a). Las etiquetas propias de Norday Focus («Estudio», «Trabajo»…), para clasificar sesiones sin Norday Habits.
+
+- `id`: clave primaria. `usuario_ref`: obligatoria, clave ajena a `usuario` (`FK_etiqueta_enfoque_usuario`), sin cascada; índice `idx_etiqueta_enfoque_usuario`.
+- `nombre`: obligatorio, de 1 a 24 caracteres. `color`: obligatorio, hasta 12: `lavanda`, `menta`, `coral`, `sol`, `cielo` o `rosa` (la app lo pinta con la identidad).
+- `orden`: obligatorio, por defecto 0. `archivada`: obligatoria, por defecto falso; borrar es archivar, y las sesiones la conservan. `creada_en`: obligatoria, en UTC.
+- Único por usuario entre las no archivadas, sin distinguir mayúsculas: índice único parcial `uk_etiqueta_enfoque_nombre_activa` sobre (`usuario_ref`, `lower(nombre)`) `WHERE NOT archivada`. La tabla que genera Hibernate en los tests no lo tiene (lo prueba `EtiquetasEnfoqueMigracionTest`). Como mucho 12 sin archivar por usuario (en el servicio).
 
 El resultado del aporte se apunta con precedencia: `PENDIENTE` lo acepta todo; después `ACEPTADO` gana a `REPETIDO` y a `RECHAZADO`, y `REPETIDO` gana a `RECHAZADO`. Si dos reintentos simultáneos responden distinto, queda el que pagó.
 

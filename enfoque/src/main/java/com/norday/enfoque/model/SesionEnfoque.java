@@ -123,6 +123,16 @@ public class SesionEnfoque {
     @Column(name = "premio_tope", nullable = false)
     private boolean premioTope = false;
 
+    /**
+     * La etiqueta propia de Focus (V49, T-216a); null si no lleva. Una sesión
+     * lleva un destino o una etiqueta, nunca los dos. Si la etiqueta se
+     * archiva, la sesión la conserva.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "etiqueta_ref",
+            foreignKey = @ForeignKey(name = "FK_sesion_enfoque_etiqueta"))
+    private EtiquetaEnfoque etiqueta;
+
     // Constructor vacío — obligatorio para JPA
     public SesionEnfoque() {}
 
@@ -226,6 +236,9 @@ public class SesionEnfoque {
 
     public String getPremioLogros() { return premioLogros; }
     public void setPremioLogros(String premioLogros) { this.premioLogros = premioLogros; }
+
+    public EtiquetaEnfoque getEtiqueta() { return etiqueta; }
+    public void setEtiqueta(EtiquetaEnfoque etiqueta) { this.etiqueta = etiqueta; }
 
     public boolean isPremioTope() { return premioTope; }
     public void setPremioTope(boolean premioTope) { this.premioTope = premioTope; }

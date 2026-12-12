@@ -26,9 +26,10 @@ Implementaciones actuales, siete:
   valoraciones y, desde V40, lecturas, repasos y respuestas a los retos.
 - `LimpiadorDispositivos` — los tokens de notificaciones de todas las apps
   (`usuario_dispositivo`).
-- `LimpiadorEnfoque` — las sesiones de Norday Focus (`sesion_enfoque`). Los
-  minutos que llevaron a un hábito son registros del hábito y los borra
-  `LimpiadorHabitos`.
+- `LimpiadorEnfoque` — las sesiones de Norday Focus (`sesion_enfoque`) y
+  después sus etiquetas (`etiqueta_enfoque`, V49), a las que apuntan las
+  sesiones. Los minutos que llevaron a un hábito son registros del hábito y
+  los borra `LimpiadorHabitos`.
 - `LimpiadorUsoApp` — las apps que usa el usuario (`usuario_app`, V47).
 
 **Cada módulo nuevo que guarde datos colgando de `Usuario` debe aportar su
@@ -89,7 +90,8 @@ Spring recolecta sus implementaciones igual que con los limpiadores:
 `ExportadorHabitos` (incluye `avisosApp`, el registro de avisos enviados),
 `ExportadorDispositivos` (en qué apps hay token y desde cuándo; nunca el
 token, como tampoco sale `usuario.fcm_token`) y `ExportadorEnfoque` (sección
-`enfoque`: las sesiones, sin la clave).
+`enfoque`: las sesiones, sin la clave y con el nombre de su etiqueta, y las
+etiquetas, también las archivadas).
 
 `ExportadorUsoApp` (sección `usoApps`: de cada app, `app`, `primerUso` y
 `ultimoUso`).
