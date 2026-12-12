@@ -148,17 +148,26 @@ class CumplimientoDiarioEnfoqueTest {
     }
 
     @Test
-    void enUso_conAlgunaSesionEnLosUltimos14Dias() {
-        when(sesionDAO.hayQueCuentaDesde(7, VIERNES.minusDays(13))).thenReturn(true);
+    void enUso_conSesionesEnTresDiasDistintosDeLosUltimos14() {
+        when(sesionDAO.diasQueCuentanDesde(7, VIERNES.minusDays(13))).thenReturn(3);
         assertTrue(cumplimiento.enUso(7));
+        when(sesionDAO.diasQueCuentanDesde(7, VIERNES.minusDays(13))).thenReturn(2);
+        assertFalse(cumplimiento.enUso(7), "probar Focus un par de días no es usarlo");
+    }
+
+    @Test
+    void usoReciente_conAlgunaSesionEnLosUltimos14Dias() {
+        when(sesionDAO.hayQueCuentaDesde(7, VIERNES.minusDays(13))).thenReturn(true);
+        assertTrue(cumplimiento.usoReciente(7));
         when(sesionDAO.hayQueCuentaDesde(7, VIERNES.minusDays(13))).thenReturn(false);
-        assertFalse(cumplimiento.enUso(7));
+        assertFalse(cumplimiento.usoReciente(7));
     }
 
     @Test
     void sinUsuario_noEnUso_niCumplido() {
         when(usuarioDAO.findById(7)).thenReturn(null);
         assertFalse(cumplimiento.enUso(7));
+        assertFalse(cumplimiento.usoReciente(7));
         assertFalse(cumplimiento.hoyCumplido(7));
         assertEquals(AvanceDeHoy.SIN_EMPEZAR, cumplimiento.comoVaHoy(7));
     }

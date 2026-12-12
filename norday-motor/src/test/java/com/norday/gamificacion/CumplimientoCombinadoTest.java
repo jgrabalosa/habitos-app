@@ -28,10 +28,39 @@ class CumplimientoCombinadoTest {
         }
     }
 
-    private static CumplimientoCombinado con(App... apps) {
+    private static CumplimientoCombinado con(CumplimientoDiarioPort... apps) {
         CumplimientoCombinado combinado = new CumplimientoCombinado();
         ReflectionTestUtils.setField(combinado, "cumplimientos", List.<CumplimientoDiarioPort>of(apps));
         return combinado;
+    }
+
+    /** Una app que se ha tocado hace poco pero aún no está en uso (Focus con menos de tres días). */
+    private record Probada(AvanceDeHoy avance) implements CumplimientoDiarioPort {
+        @Override public boolean hoyCumplido(int usuarioId) { return avance == COMPLETO; }
+        @Override public boolean enUso(int usuarioId) { return false; }
+        @Override public boolean usoReciente(int usuarioId) { return true; }
+        @Override public AvanceDeHoy comoVaHoy(int usuarioId) { return avance; }
+        @Override public List<AvanceDeHoy> comoVaLosProximosDias(int usuarioId, int dias) {
+            return Collections.nCopies(dias, avance);
+        }
+    }
+
+    @Test
+    void laAppProbada_noCuentaSiHayOtraEnUso() {
+        // Habits en uso y completo; Focus probado a medias: Focus no lo baja (12-dic-2026).
+        assertEquals(COMPLETO, con(new App(true, COMPLETO), new Probada(EMPEZADO)).comoVaHoy(1));
+        assertTrue(con(new App(true, COMPLETO), new Probada(EMPEZADO)).hoyCumplido(1));
+        assertEquals(List.of(AUSENTE, AUSENTE),
+                con(new App(true, AUSENTE), new Probada(COMPLETO)).comoVaLosProximosDias(1, 2));
+    }
+
+    @Test
+    void sinNingunaEnUso_cuentaLaProbada_yNoLasQueNoSeUsan() {
+        // Solo Focus, recién empezado: la app sin usar no le quita el exultante.
+        assertEquals(COMPLETO, con(new App(false, AUSENTE), new Probada(COMPLETO)).comoVaHoy(1));
+        assertTrue(con(new App(false, SIN_EMPEZAR), new Probada(COMPLETO)).hoyCumplido(1));
+        assertEquals(List.of(EMPEZADO),
+                con(new App(false, AUSENTE), new Probada(EMPEZADO)).comoVaLosProximosDias(1, 1));
     }
 
     @Test
