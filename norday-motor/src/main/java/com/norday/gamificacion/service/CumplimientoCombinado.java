@@ -13,7 +13,10 @@ import java.util.List;
  * CumplimientoDiarioPort, una por app, igual que los DestinoMinutos.
  *
  * Solo cuentan las apps en uso ({@link CumplimientoDiarioPort#enUso}); si no
- * hay ninguna, todas. Sobre ellas:
+ * hay ninguna, las de uso reciente ({@link CumplimientoDiarioPort#usoReciente},
+ * 12-dic-2026: probar Focus una vez no cuenta si ya se usa Habits, pero quien
+ * solo usa Focus la ve desde la primera sesión); y si tampoco, todas. Sobre
+ * ellas:
  * <ul>
  *   <li>COMPLETO si todas lo están: «exultante» es todo lo de hoy hecho;</li>
  *   <li>EMPEZADO si alguna ha empezado o está completa;</li>
@@ -64,7 +67,12 @@ public class CumplimientoCombinado {
         for (CumplimientoDiarioPort cumplimiento : cumplimientos) {
             if (cumplimiento.enUso(usuarioId)) enUso.add(cumplimiento);
         }
-        return enUso.isEmpty() ? cumplimientos : enUso;
+        if (!enUso.isEmpty()) return enUso;
+        List<CumplimientoDiarioPort> recientes = new ArrayList<>();
+        for (CumplimientoDiarioPort cumplimiento : cumplimientos) {
+            if (cumplimiento.usoReciente(usuarioId)) recientes.add(cumplimiento);
+        }
+        return recientes.isEmpty() ? cumplimientos : recientes;
     }
 
     /** La regla de arriba, sin red ni base de datos. Con una lista vacía, SIN_EMPEZAR. */

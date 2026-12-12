@@ -47,8 +47,16 @@ public final class ParametrosPremioEnfoque {
      */
     public static final int DIAS_SIN_SESION_PARA_AUSENTE = 3;
 
-    /** Días hacia atrás (hoy incluido) en que una sesión hace que Focus esté «en uso». */
+    /** Días hacia atrás (hoy incluido) que se miran para saber si Focus está «en uso». */
     public static final int DIAS_EN_USO = 14;
+
+    /**
+     * Días distintos con alguna sesión que cuenta, dentro de esos 14, para que
+     * Focus esté «en uso» y mueva el ánimo junto a las otras apps (12-dic-2026:
+     * probar Focus una vez no debe castigar a quien usa Habits). Con menos, es
+     * solo «uso reciente»: cuenta si no se usa ninguna otra app.
+     */
+    public static final int DIAS_CON_SESION_PARA_EN_USO = 3;
 
     private ParametrosPremioEnfoque() {}
 

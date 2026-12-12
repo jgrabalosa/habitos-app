@@ -226,6 +226,17 @@ public class SesionEnfoqueDAO implements ISesionEnfoqueDAO {
     }
 
     @Override
+    public int diasQueCuentanDesde(int usuarioId, LocalDate desde) {
+        return em.createQuery(
+                        "SELECT COUNT(DISTINCT s.dia) FROM SesionEnfoque s WHERE s.usuario.usuarioId = :usuario"
+                                + " AND s.estado IN :estados AND s.dia >= :desde", Long.class)
+                .setParameter("usuario", usuarioId)
+                .setParameter("estados", QUE_CUENTAN)
+                .setParameter("desde", desde)
+                .getSingleResult().intValue();
+    }
+
+    @Override
     public boolean hayQueCuentaDesde(int usuarioId, LocalDate desde) {
         return !em.createQuery(
                         "SELECT s.id FROM SesionEnfoque s WHERE s.usuario.usuarioId = :usuario"
