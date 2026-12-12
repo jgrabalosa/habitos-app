@@ -113,6 +113,7 @@ ella (Quim, 11-dic: «juntar al guardar»).
 | Comidas probadas | Las nuevas pasan; en las de los dos, las veces se suman y la primera vez es la más antigua |
 | Nori | Se queda el de la cuenta (nombre, fase, lo puesto, el cuarto) con la experiencia del invitado sumada; sin Nori en la cuenta, pasa el del invitado |
 | Sesiones de Focus | Pasan, salvo las que se solapan con una de la cuenta |
+| Etiquetas de Focus (V49) | Pasan, detrás de las de la cuenta. Con el mismo nombre que una de la cuenta (sin distinguir mayúsculas), sus sesiones pasan a la de la cuenta y la del invitado queda archivada. Si así pasan de 12 sin archivar, las que sobran del invitado pasan archivadas |
 | Conocimiento | Lecturas y respuestas pasan; en lo que es uno por píldora, categoría o reto, si los dos tienen, se queda el de la cuenta |
 | Tokens de avisos | Pasan en las apps en que la cuenta no tiene |
 | Apps usadas | Unión (primer uso más antiguo, último más reciente) |
