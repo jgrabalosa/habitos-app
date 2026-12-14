@@ -240,6 +240,29 @@ public final class CalculoRitmo {
     private static final int NIVEL_IMPARABLE = 5;
     private static final int NIVEL_RETOMANDO = 1;
 
+    /** El nivel más alto entre unos ritmos; 0 sin ninguno. De aquí salen los logros RITMO_BUENO, _FUERTE e _IMPARABLE. */
+    public static int mejorNivel(Collection<RitmoLeido> ritmos) {
+        int mejor = 0;
+        for (RitmoLeido ritmo : ritmos) {
+            mejor = Math.max(mejor, nivel(ritmo.valor()));
+        }
+        return mejor;
+    }
+
+    /**
+     * El mejor nivel de unos ritmos en la escala de los escalones de la serie
+     * RITMO: 0 si ninguno llega a «Buen ritmo», 1 «Buen ritmo», 2 «Gran
+     * ritmo», 3 «Imparable». Es el escalón del último de los tres logros de
+     * ritmo de hábito que se cumplen en {@link #logrosDeRitmo}.
+     */
+    public static int escalonDeRitmo(Collection<RitmoLeido> ritmos) {
+        int mejor = mejorNivel(ritmos);
+        if (mejor >= NIVEL_IMPARABLE) return 3;
+        if (mejor >= NIVEL_GRAN_RITMO) return 2;
+        if (mejor >= NIVEL_BUEN_RITMO) return 1;
+        return 0;
+    }
+
     /**
      * Los códigos de los logros de ritmo cuya condición se cumple ahora, a
      * partir de los ritmos de los hábitos activos y del ritmo general. No
@@ -252,12 +275,11 @@ public final class CalculoRitmo {
      */
     public static List<String> logrosDeRitmo(Collection<RitmoLeido> ritmos, Optional<RitmoLeido> general) {
         List<String> cumplidos = new ArrayList<>();
-        int mejorNivel = 0;
+        int mejorNivel = mejorNivel(ritmos);
         boolean todosConBuenRitmo = true;
         boolean algunoHaVuelto = false;
         for (RitmoLeido ritmo : ritmos) {
             int nivelDeHoy = nivel(ritmo.valor());
-            mejorNivel = Math.max(mejorNivel, nivelDeHoy);
             if (nivelDeHoy < NIVEL_BUEN_RITMO) {
                 todosConBuenRitmo = false;
             } else if (nivel(ritmo.haceUnaSemana()) == NIVEL_RETOMANDO) {

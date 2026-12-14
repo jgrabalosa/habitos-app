@@ -8,6 +8,7 @@ import com.norday.core.service.TextosService;
 import com.norday.core.service.ZonaUsuarioService;
 import com.norday.enfoque.model.EstadoAporte;
 import com.norday.enfoque.model.EstadoSesion;
+import com.norday.enfoque.model.EtiquetaEnfoque;
 import com.norday.enfoque.model.MotivosEnfoque;
 import com.norday.enfoque.model.SesionEnfoque;
 import com.norday.enfoque.model.dto.PeticionSesionDTO;
@@ -137,9 +138,12 @@ public class SesionEnfoqueService {
     @Autowired
     private PremioEnfoqueService premioService;
 
+    @Autowired
+    private EtiquetaEnfoqueService etiquetaService;
+
     /** Una petición ya leída y con sus formatos validados. */
     public record Peticion(UUID clave, Instant inicio, int duracionSeg, int duracionObjetivoMin, EstadoSesion estado,
-                           String destinoTipo, Long destinoId) {}
+                           String destinoTipo, Long destinoId, Long etiquetaId) {}
 
     /**
      * Lo que pasó con los minutos de una sesión, para la respuesta.
@@ -161,7 +165,17 @@ public class SesionEnfoqueService {
 
     public record DiaResumen(LocalDate dia, int minutos, int sesiones) {}
 
-    public record Resumen(List<DiaResumen> dias, int totalMinutos, int totalSesiones, int rachaActual) {}
+    /** Los minutos y las sesiones de una etiqueta en el rango del resumen (T-216a). */
+    public record EtiquetaResumen(int id, String nombre, String color, int minutos, int sesiones) {}
+
+    /**
+     * {@code etiquetas}: las que tienen minutos en el rango, también las
+     * archivadas, de más a menos minutos. {@code sinEtiquetaMinutos} y
+     * {@code sinEtiquetaSesiones}: las sesiones sin etiqueta (con hábito o sin
+     * nada).
+     */
+    public record Resumen(List<DiaResumen> dias, int totalMinutos, int totalSesiones, int rachaActual,
+                          List<EtiquetaResumen> etiquetas, int sinEtiquetaMinutos, int sinEtiquetaSesiones) {}
 
     public record Pagina(List<SesionEnfoque> sesiones, int pagina, int tamano, long total, boolean hayMas) {}
 
@@ -255,6 +269,9 @@ public class SesionEnfoqueService {
         sesion.setDia(diaDe(peticion.inicio(), usuario));
         sesion.setDestinoTipo(peticion.destinoTipo());
         sesion.setDestinoRef(peticion.destinoId());
+        // Una etiqueta que no es suya o está archivada: la sesión se guarda sin
+        // ella, como un destino que no vale. Nunca se pierde una sesión por eso.
+        sesion.setEtiqueta(etiquetaService.paraSesion(usuario, peticion.etiquetaId()));
         sesion.setCreadoEn(LocalDateTime.ofInstant(reloj.ahora(), ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS));
         if (peticion.destinoTipo() == null) {
             sesion.setAporteEstado(EstadoAporte.SIN_DESTINO);
@@ -297,11 +314,29 @@ public class SesionEnfoqueService {
                 && guardada.getDuracionObjetivoMin() == peticion.duracionObjetivoMin()
                 && guardada.getEstado() == peticion.estado()
                 && Objects.equals(guardada.getDestinoTipo(), peticion.destinoTipo())
-                && Objects.equals(guardada.getDestinoRef(), peticion.destinoId());
+                && Objects.equals(guardada.getDestinoRef(), peticion.destinoId())
+                && laMismaEtiqueta(guardada, usuario, peticion.etiquetaId());
         if (!misma) {
             throw new ConflictoException(textosService.texto("enfoque.sesion.clave.otra", usuario));
         }
         return guardada;
+    }
+
+    /**
+     * ¿Pidió la misma etiqueta? Con la misma, sí; con otra, no (409). Si se
+     * guardó sin etiqueta porque la pedida no valía (de otro usuario o
+     * archivada), el reintento con esa misma es la misma petición: sigue sin
+     * valer, y la sesión no debe chocar por eso. Una etiqueta que se archiva
+     * después del alta la sigue llevando la sesión, así que la comparación
+     * por id basta.
+     */
+    private boolean laMismaEtiqueta(SesionEnfoque guardada, Usuario usuario, Long pedida) {
+        EtiquetaEnfoque etiqueta = guardada.getEtiqueta();
+        Long guardadaId = etiqueta == null ? null : (long) etiqueta.getId();
+        if (Objects.equals(guardadaId, pedida)) {
+            return true;
+        }
+        return guardadaId == null && etiquetaService.paraSesion(usuario, pedida) == null;
     }
 
     /** El destino que declara ese tipo; null si ninguno. */
@@ -413,7 +448,11 @@ public class SesionEnfoqueService {
             destinoTipo = tipo;
             destinoId = id;
         }
-        return new Peticion(clave, inicio, duracion, objetivo, estado, destinoTipo, destinoId);
+        // Un hábito o una etiqueta, nunca los dos (la misma línea «Para:» de la app).
+        if (destinoTipo != null && dto.etiqueta() != null) {
+            throw invalida("enfoque.peticion.destino.etiqueta", usuario);
+        }
+        return new Peticion(clave, inicio, duracion, objetivo, estado, destinoTipo, destinoId, dto.etiqueta());
     }
 
     /** Las reglas de tiempo de una sesión nueva, contra el reloj del servidor. */
@@ -458,6 +497,9 @@ public class SesionEnfoqueService {
         }
         int totalMinutos = 0;
         int totalSesiones = 0;
+        Map<Integer, EtiquetaEnfoque> etiquetas = new LinkedHashMap<>();
+        Map<Integer, int[]> porEtiqueta = new LinkedHashMap<>();
+        int[] sinEtiqueta = new int[2];
         for (SesionEnfoque sesion : sesionDAO.findByUsuarioEntre(usuario.getUsuarioId(), desde, hasta)) {
             if (!sesion.getEstado().cuenta()) continue;
             int[] cuenta = porDia.get(sesion.getDia());
@@ -466,10 +508,28 @@ public class SesionEnfoqueService {
             cuenta[1]++;
             totalMinutos += sesion.minutos();
             totalSesiones++;
+            EtiquetaEnfoque etiqueta = sesion.getEtiqueta();
+            int[] deLaEtiqueta = sinEtiqueta;
+            if (etiqueta != null) {
+                etiquetas.putIfAbsent(etiqueta.getId(), etiqueta);
+                deLaEtiqueta = porEtiqueta.computeIfAbsent(etiqueta.getId(), id -> new int[2]);
+            }
+            deLaEtiqueta[0] += sesion.minutos();
+            deLaEtiqueta[1]++;
         }
         List<DiaResumen> dias = new ArrayList<>();
         porDia.forEach((dia, cuenta) -> dias.add(new DiaResumen(dia, cuenta[0], cuenta[1])));
-        return new Resumen(dias, totalMinutos, totalSesiones, rachaActual(usuario));
+        List<EtiquetaResumen> resumenEtiquetas = new ArrayList<>();
+        porEtiqueta.forEach((id, cuenta) -> {
+            EtiquetaEnfoque etiqueta = etiquetas.get(id);
+            resumenEtiquetas.add(new EtiquetaResumen(id, etiqueta.getNombre(), etiqueta.getColor(), cuenta[0],
+                    cuenta[1]));
+        });
+        // De más a menos minutos; a igualdad, por id, para que el orden no baile.
+        resumenEtiquetas.sort(java.util.Comparator.comparingInt(EtiquetaResumen::minutos).reversed()
+                .thenComparingInt(EtiquetaResumen::id));
+        return new Resumen(dias, totalMinutos, totalSesiones, rachaActual(usuario), resumenEtiquetas,
+                sinEtiqueta[0], sinEtiqueta[1]);
     }
 
     /**

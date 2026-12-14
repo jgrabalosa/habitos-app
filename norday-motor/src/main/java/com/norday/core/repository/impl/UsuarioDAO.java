@@ -130,6 +130,18 @@ public class UsuarioDAO implements IUsuarioDAO {
     }
 
     @Override
+    public List<Integer> idsInvitadosSinAbrirDesde(LocalDateTime limite, int maximo) {
+        return em.createQuery(
+                        "SELECT u.usuarioId FROM Usuario u "
+                                + "WHERE u.proveedorAuth = 'INVITADO' "
+                                + "AND COALESCE(u.ultimoAcceso, u.fechaRegistro) < :limite "
+                                + "ORDER BY COALESCE(u.ultimoAcceso, u.fechaRegistro), u.usuarioId", Integer.class)
+                .setParameter("limite", limite)
+                .setMaxResults(maximo)
+                .getResultList();
+    }
+
+    @Override
     public void quitarFcmTokenDeOtros(int usuarioId, String fcmToken) {
         em.createQuery("UPDATE Usuario u SET u.fcmToken = null "
                         + "WHERE u.fcmToken = :token AND u.usuarioId <> :id")

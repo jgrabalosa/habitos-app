@@ -5,9 +5,12 @@ import com.norday.core.model.Usuario;
 import com.norday.core.security.UsuarioAutenticado;
 import com.norday.core.service.TextosService;
 import com.norday.core.service.UsuarioService;
+import com.norday.enfoque.model.EtiquetaEnfoque;
 import com.norday.enfoque.model.SesionEnfoque;
+import com.norday.enfoque.model.dto.PeticionEtiquetaDTO;
 import com.norday.enfoque.model.dto.PeticionSesionDTO;
 import com.norday.enfoque.service.DestinoNoDisponibleException;
+import com.norday.enfoque.service.EtiquetaEnfoqueService;
 import com.norday.enfoque.service.PremioEnfoqueService.Premio;
 import com.norday.enfoque.service.SesionEnfoqueService;
 import com.norday.enfoque.service.SesionEnfoqueService.Aporte;
@@ -63,6 +66,9 @@ public class EnfoqueController {
     private SesionEnfoqueService sesionEnfoqueService;
 
     @Autowired
+    private EtiquetaEnfoqueService etiquetaService;
+
+    @Autowired
     private UsuarioService usuarioService;
 
     @Autowired
@@ -99,7 +105,48 @@ public class EnfoqueController {
         return ResponseEntity.status(resultado.nueva() ? HttpStatus.CREATED : HttpStatus.OK).body(respuesta);
     }
 
-    /** 200 {dias:[{dia, minutos, sesiones}], totalMinutos, totalSesiones, rachaActual}. */
+    // ── Etiquetas (T-216a) ───────────────────────────────────────
+
+    /** 200 {etiquetas:[{id, nombre, color, orden}]}: las no archivadas, por orden y por id. */
+    @GetMapping("/etiquetas")
+    public ResponseEntity<?> etiquetas(Authentication authentication) {
+        Usuario usuario = usuarioAutenticado(authentication);
+        List<Map<String, Object>> etiquetas = etiquetaService.lista(usuario).stream()
+                .map(EnfoqueController::etiqueta)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(Map.of("etiquetas", etiquetas));
+    }
+
+    /** 201 con la etiqueta; 409 si el nombre ya existe; 400 si no cumple o ya hay doce. */
+    @PostMapping("/etiquetas")
+    public ResponseEntity<?> crearEtiqueta(@RequestBody(required = false) PeticionEtiquetaDTO peticion,
+                                           Authentication authentication) {
+        Usuario usuario = usuarioAutenticado(authentication);
+        EtiquetaEnfoque etiqueta = etiquetaService.crear(usuario, peticion);
+        return ResponseEntity.status(HttpStatus.CREATED).body(etiqueta(etiqueta));
+    }
+
+    /** 200 con la etiqueta; un null es «sin cambio»; 404 si no es suya; 409 si el nombre ya existe. */
+    @PutMapping("/etiquetas/{id}")
+    public ResponseEntity<?> cambiarEtiqueta(@PathVariable int id,
+                                             @RequestBody(required = false) PeticionEtiquetaDTO peticion,
+                                             Authentication authentication) {
+        Usuario usuario = usuarioAutenticado(authentication);
+        return ResponseEntity.ok(etiqueta(etiquetaService.cambiar(usuario, id, peticion)));
+    }
+
+    /** 204: la archiva (las sesiones la conservan); 404 si no es suya. */
+    @DeleteMapping("/etiquetas/{id}")
+    public ResponseEntity<?> archivarEtiqueta(@PathVariable int id, Authentication authentication) {
+        Usuario usuario = usuarioAutenticado(authentication);
+        etiquetaService.archivar(usuario, id);
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * 200 {dias:[{dia, minutos, sesiones}], totalMinutos, totalSesiones, rachaActual,
+     * etiquetas:[{id, nombre, color, minutos, sesiones}], sinEtiqueta:{minutos, sesiones}}.
+     */
     @GetMapping("/resumen")
     public ResponseEntity<?> resumen(@RequestParam(required = false) String desde,
                                      @RequestParam(required = false) String hasta,
@@ -117,6 +164,19 @@ public class EnfoqueController {
         respuesta.put("totalMinutos", resumen.totalMinutos());
         respuesta.put("totalSesiones", resumen.totalSesiones());
         respuesta.put("rachaActual", resumen.rachaActual());
+        respuesta.put("etiquetas", resumen.etiquetas().stream().map(e -> {
+            Map<String, Object> mapa = new LinkedHashMap<>();
+            mapa.put("id", e.id());
+            mapa.put("nombre", e.nombre());
+            mapa.put("color", e.color());
+            mapa.put("minutos", e.minutos());
+            mapa.put("sesiones", e.sesiones());
+            return mapa;
+        }).collect(Collectors.toList()));
+        Map<String, Object> sinEtiqueta = new LinkedHashMap<>();
+        sinEtiqueta.put("minutos", resumen.sinEtiquetaMinutos());
+        sinEtiqueta.put("sesiones", resumen.sinEtiquetaSesiones());
+        respuesta.put("sinEtiqueta", sinEtiqueta);
         return ResponseEntity.ok(respuesta);
     }
 
@@ -257,7 +317,26 @@ public class EnfoqueController {
         } else {
             mapa.put("destino", null);
         }
+        EtiquetaEnfoque etiqueta = sesion.getEtiqueta();
+        if (etiqueta != null) {
+            Map<String, Object> deLaSesion = new LinkedHashMap<>();
+            deLaSesion.put("id", etiqueta.getId());
+            deLaSesion.put("nombre", etiqueta.getNombre());
+            deLaSesion.put("color", etiqueta.getColor());
+            mapa.put("etiqueta", deLaSesion);
+        } else {
+            mapa.put("etiqueta", null);
+        }
         mapa.put("creadoEn", sesion.getCreadoEn().toInstant(ZoneOffset.UTC).toString());
+        return mapa;
+    }
+
+    private static Map<String, Object> etiqueta(EtiquetaEnfoque etiqueta) {
+        Map<String, Object> mapa = new LinkedHashMap<>();
+        mapa.put("id", etiqueta.getId());
+        mapa.put("nombre", etiqueta.getNombre());
+        mapa.put("color", etiqueta.getColor());
+        mapa.put("orden", etiqueta.getOrden());
         return mapa;
     }
 

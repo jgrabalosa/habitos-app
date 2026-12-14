@@ -19,7 +19,7 @@ import com.norday.habitos.repository.IReversionRegistroDAO;
 import com.norday.habitos.service.HabitoService;
 import com.norday.habitos.service.LogrosHabitosService;
 import com.norday.habitos.service.ObjetivoService;
-import com.norday.habitos.service.RachaService;
+import com.norday.habitos.service.DiaUsuario;
 import com.norday.habitos.service.RegistroService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
@@ -59,7 +59,7 @@ class RegistroServiceTest {
     private MascotaService mascotaService;
 
     @Mock
-    private RachaService rachaService;
+    private DiaUsuario diaUsuario;
 
     @Mock
     private HabitoService habitoService;
@@ -98,8 +98,8 @@ class RegistroServiceTest {
         habito.setMeta(1);
         habito.setPropietario(usuario);
 
-        lenient().when(rachaService.zonaDe(any(Habito.class))).thenReturn(ZONA);
-        lenient().when(rachaService.hoyDe(any(Habito.class))).thenReturn(HOY);
+        lenient().when(diaUsuario.zonaDe(any(Habito.class))).thenReturn(ZONA);
+        lenient().when(diaUsuario.hoyDe(any(Habito.class))).thenReturn(HOY);
         // Bloquear devuelve el hábito releído; aquí, el mismo.
         lenient().when(habitoService.bloquear(any(Habito.class))).thenAnswer(i -> i.getArgument(0));
         // La instantánea de deshacer lee el estado previo de la mascota antes
@@ -134,7 +134,7 @@ class RegistroServiceTest {
         // real este test sería imposible los lunes.
         LocalDate miercoles = LocalDate.of(2026, 9, 9);
         LocalDate martes = miercoles.minusDays(1);
-        when(rachaService.hoyDe(any(Habito.class))).thenReturn(miercoles);
+        when(diaUsuario.hoyDe(any(Habito.class))).thenReturn(miercoles);
 
         when(registroDAO.findByHabitoAndRango(eq(habito), any(), any()))
                 .thenReturn(new ArrayList<>());
@@ -248,26 +248,6 @@ class RegistroServiceTest {
     }
 
     @Test
-    void alCompletar_laInstantaneaNoGuardaLaRacha() {
-        when(registroDAO.findByHabitoAndRango(eq(habito), any(), any()))
-                .thenReturn(new ArrayList<>());
-        when(logrosHabitosService.evaluarTrasCompletarRegistro(usuario, habito))
-                .thenReturn(new ArrayList<>());
-        when(mascotaService.ganarExperiencia(anyInt(), anyInt()))
-                .thenReturn(new ResultadoExperienciaDTO(false, 1, null));
-
-        registroService.completarHabito(habito, "");
-
-        ArgumentCaptor<ReversionRegistro> captor =
-                ArgumentCaptor.forClass(ReversionRegistro.class);
-        verify(reversionRegistroDAO).save(captor.capture());
-        assertNull(captor.getValue().getRachaActualPrevia());
-        assertNull(captor.getValue().getRachaMaximaPrevia());
-        assertNull(captor.getValue().getPeriodoMetaAlcanzadaPrevio());
-        assertNull(captor.getValue().getUltimaFechaPrevia());
-    }
-
-    @Test
     void alDeshacerUnRegistroAnteriorAlLunes_seRechaza() {
         LocalDate lunes = HOY.with(DayOfWeek.MONDAY);
         LocalDate fechaAnterior = lunes.minusDays(1);
@@ -281,7 +261,7 @@ class RegistroServiceTest {
         // rompe, el test siga señalando el fallo real en vez de un
         // NullPointerException encubierto.
         lenient().when(reversionRegistroDAO.findByRegistro(99))
-                .thenReturn(new ReversionRegistro(registro, null, null, null, null, null, null, 0));
+                .thenReturn(new ReversionRegistro(registro, null, null, 0));
 
         assertThrows(ConflictoException.class, () -> registroService.deshacerRegistro(99));
     }
@@ -329,7 +309,7 @@ class RegistroServiceTest {
         registro.setRegistroId(99);
         LocalDate diaPrevio = HOY.minusDays(1);
         ReversionRegistro reversion =
-                new ReversionRegistro(registro, null, null, null, null, 5, diaPrevio, 0);
+                new ReversionRegistro(registro, 5, diaPrevio, 0);
 
         when(registroDAO.findById(99)).thenReturn(registro);
         when(registroDAO.findByHabito(habito)).thenReturn(List.of(registro));
@@ -346,7 +326,7 @@ class RegistroServiceTest {
         Registro registro = new Registro(habito, true, "", HOY);
         registro.setRegistroId(99);
         ReversionRegistro reversion =
-                new ReversionRegistro(registro, null, null, null, null, null, null, 0);
+                new ReversionRegistro(registro, null, null, 0);
 
         when(registroDAO.findById(99)).thenReturn(registro);
         when(registroDAO.findByHabito(habito)).thenReturn(List.of(registro));
@@ -363,7 +343,7 @@ class RegistroServiceTest {
         Registro registro = new Registro(habito, true, "", HOY);
         registro.setRegistroId(99);
         ReversionRegistro reversion =
-                new ReversionRegistro(registro, null, null, null, null, 5, HOY.minusDays(1), 0);
+                new ReversionRegistro(registro, 5, HOY.minusDays(1), 0);
 
         when(registroDAO.findById(99)).thenReturn(registro);
         when(registroDAO.findByHabito(habito)).thenReturn(List.of(registro));
@@ -382,12 +362,12 @@ class RegistroServiceTest {
         // un miércoles siempre tiene margen hacia atrás hasta el lunes de su semana.
         LocalDate miercoles = LocalDate.of(2026, 9, 9);
         LocalDate martes = miercoles.minusDays(1);
-        when(rachaService.hoyDe(any(Habito.class))).thenReturn(miercoles);
+        when(diaUsuario.hoyDe(any(Habito.class))).thenReturn(miercoles);
 
         Registro registro = new Registro(habito, true, "", martes);
         registro.setRegistroId(99);
         ReversionRegistro reversion =
-                new ReversionRegistro(registro, null, null, null, null, 5, martes.minusDays(1), 0);
+                new ReversionRegistro(registro, 5, martes.minusDays(1), 0);
 
         when(registroDAO.findById(99)).thenReturn(registro);
         when(registroDAO.findByHabito(habito)).thenReturn(List.of(registro));
@@ -740,7 +720,7 @@ class RegistroServiceTest {
         Registro registro = new Registro(habito, true, "", HOY);
         registro.setRegistroId(99);
         ReversionRegistro reversion =
-                new ReversionRegistro(registro, null, null, null, null, 5, HOY.minusDays(1), 75);
+                new ReversionRegistro(registro, 5, HOY.minusDays(1), 75);
 
         when(registroDAO.findById(99)).thenReturn(registro);
         when(registroDAO.findByHabito(habito)).thenReturn(List.of(registro));

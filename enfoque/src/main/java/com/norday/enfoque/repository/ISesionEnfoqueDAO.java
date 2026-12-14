@@ -59,6 +59,9 @@ public interface ISesionEnfoqueDAO {
     /** Cuántos días distintos tiene el usuario con alguna sesión que cuenta. */
     int diasConSesion(int usuarioId);
 
+    /** La duración objetivo, en minutos, más alta entre las sesiones COMPLETADA del usuario; 0 si ninguna. */
+    int duracionObjetivoMaxCompletada(int usuarioId);
+
     /** Los minutos de todas las sesiones que cuentan del usuario. */
     long minutosTotales(int usuarioId);
 

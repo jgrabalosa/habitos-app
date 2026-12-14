@@ -1,6 +1,8 @@
 package com.norday.core.security;
 
+import com.norday.core.model.AppNorday;
 import com.norday.core.service.UltimoAccesoService;
+import com.norday.core.service.UsoAppService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,6 +24,9 @@ public class JwtFilter extends OncePerRequestFilter {
 
     @Autowired
     private UltimoAccesoService ultimoAccesoService;
+
+    @Autowired
+    private UsoAppService usoAppService;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -55,6 +60,11 @@ public class JwtFilter extends OncePerRequestFilter {
                     // Mide quién abre la app (una vez al día por usuario). Nunca
                     // rompe la petición: el servicio captura cualquier fallo.
                     ultimoAccesoService.anotar(usuarioId);
+
+                    // Qué app del ecosistema es (cabecera X-Norday-App; sin ella,
+                    // la APK ya instalada). Una desconocida da null y no anota.
+                    usoAppService.anotar(usuarioId,
+                            AppNorday.deCabecera(request.getHeader("X-Norday-App")));
                 }
             }
         }

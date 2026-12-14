@@ -5,10 +5,9 @@ import com.norday.gamificacion.service.MascotaService;
 import com.norday.gamificacion.service.UsuarioMonedaService;
 import com.norday.habitos.model.Frecuencia;
 import com.norday.habitos.model.Habito;
-import com.norday.habitos.model.Racha;
 import com.norday.habitos.model.Registro;
 import com.norday.habitos.model.Ritmo;
-import com.norday.habitos.service.RachaService;
+import com.norday.habitos.service.DiaUsuario;
 import com.norday.habitos.service.RegistroService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -32,7 +31,7 @@ import static org.mockito.Mockito.doReturn;
  * ensamblada y el libro de puntos de verdad.
  *
  * Semana de referencia: el lunes 5-oct-2026. "Hoy" es siempre el viernes 9,
- * fijado en RachaService.hoyDe, que es por donde RegistroService lee el
+ * fijado en DiaUsuario.hoyDe, que es por donde RegistroService lee el
  * reloj. Las cifras salen de la sección 11 de las decisiones del rediseño
  * (25 puntos y 5 de XP por día de hábito, un 20 % más al completar la
  * semana), no de CalculoPremio.
@@ -59,7 +58,7 @@ class PremioPorPasoTest {
     private MascotaService mascotaService;
 
     @MockitoSpyBean
-    private RachaService rachaService;
+    private DiaUsuario diaUsuario;
 
     @PersistenceContext
     private EntityManager em;
@@ -67,7 +66,7 @@ class PremioPorPasoTest {
     private int usuarioId;
     private int habitoId;
 
-    /** Un hábito creado hace meses, con su racha y su ritmo. */
+    /** Un hábito creado hace meses, con su ritmo. */
     private void unHabito(Frecuencia frecuencia, int meta) {
         Usuario usuario = new Usuario();
         usuario.setNombre("Test Premio");
@@ -83,13 +82,12 @@ class PremioPorPasoTest {
         Habito habito = new Habito("Hábito de premio", "Descripción", frecuencia, meta,
                 usuario, null, LocalDate.of(2026, 1, 1));
         em.persist(habito);
-        em.persist(new Racha(habito, LUNES));
         em.persist(new Ritmo(habito, LUNES));
         em.flush();
         usuarioId = usuario.getUsuarioId();
         habitoId = habito.getHabitoId();
 
-        doReturn(VIERNES).when(rachaService).hoyDe(any(Habito.class));
+        doReturn(VIERNES).when(diaUsuario).hoyDe(any(Habito.class));
     }
 
     /**

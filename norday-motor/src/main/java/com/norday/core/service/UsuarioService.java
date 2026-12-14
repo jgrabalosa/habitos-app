@@ -1,6 +1,7 @@
 package com.norday.core.service;
 
 import com.norday.core.exception.ConflictoException;
+import com.norday.core.exception.PeticionInvalidaException;
 import com.norday.core.exception.RecursoNoEncontradoException;
 import com.norday.core.model.Usuario;
 import com.norday.core.model.dto.ResultadoLoginGoogle;
@@ -47,6 +48,9 @@ public class UsuarioService {
     /** Spring recolecta aquí todas las implementaciones registradas. */
     @Autowired
     private List<LimpiadorDatosUsuario> limpiadores;
+
+    @Autowired
+    private List<FusionadorDatosUsuario> fusionadores;
 
     @Transactional
     public void registrar(Usuario usuario) {
@@ -105,11 +109,208 @@ public class UsuarioService {
         if (usuario == null) {
             throw new RuntimeException("Email no encontrado");
         }
+        if (Usuario.PROVEEDOR_INVITADO.equals(usuario.getProveedorAuth())) {
+            throw new RuntimeException("Email no encontrado");
+        }
         if ("GOOGLE".equals(usuario.getProveedorAuth())) {
             throw new RuntimeException("Esta cuenta usa Google para iniciar sesión. Pulsa \"Continuar con Google\".");
         }
         if (!passwordEncoder.matches(contrasena, usuario.getContrasena())) {
             throw new RuntimeException("Contraseña incorrecta");
+        }
+        return usuario;
+    }
+
+    private static final int MAX_INTENTOS_USERNAME_INVITADO = 5;
+
+    /**
+     * Crea una cuenta de invitado: un usuario más, con valores de relleno que
+     * cumplen las validaciones de Usuario y sin correo de bienvenida. El
+     * secreto se guarda con hash. Ver docs/funcionamiento/cuenta-invitado.md.
+     */
+    @Transactional
+    public Usuario crearInvitado(String secreto) {
+        String username = null;
+        for (int i = 0; i < MAX_INTENTOS_USERNAME_INVITADO; i++) {
+            String candidato = "invitado_" + java.util.UUID.randomUUID()
+                    .toString().replace("-", "").substring(0, 8);
+            if (usuarioDAO.findByUsername(candidato) == null) {
+                username = candidato;
+                break;
+            }
+        }
+        if (username == null) {
+            throw new ConflictoException("No se pudo crear la cuenta de invitado");
+        }
+        String email = "invitado-" + java.util.UUID.randomUUID().toString().replace("-", "")
+                + "@norday.invalid";
+        Usuario invitado = new Usuario("Invitado", username, email,
+                passwordEncoder.encode(java.util.UUID.randomUUID().toString()));
+        invitado.setProveedorAuth(Usuario.PROVEEDOR_INVITADO);
+        invitado.setSecretoInvitado(passwordEncoder.encode(secreto));
+        invitado.setFechaRegistro(LocalDateTime.now(ZoneOffset.UTC));
+        usuarioDAO.save(invitado);
+        return invitado;
+    }
+
+    private static final int MAX_INTENTOS_USERNAME_CONVERSION = 5;
+
+    /** Convierte un invitado en cuenta con correo y contraseña. Misma fila, sin mover datos. */
+    @Transactional
+    public Usuario convertirInvitado(int usuarioId, String nombre, String email, String contrasena) {
+        Usuario usuario = convertirEnLaMismaFila(usuarioId, nombre, email, "LOCAL",
+                passwordEncoder.encode(contrasena), false);
+        enviarBienvenidaSilenciosa(usuario);
+        return usuario;
+    }
+
+    /** Igual, con los datos que da Google; concede el logro de alta con Google en la misma transacción. */
+    @Transactional
+    public Usuario convertirInvitadoConGoogle(int usuarioId, String email, String nombre) {
+        Usuario usuario = convertirEnLaMismaFila(usuarioId, nombre, email, "GOOGLE",
+                passwordEncoder.encode(java.util.UUID.randomUUID().toString()), true);
+        enviarBienvenidaSilenciosa(usuario);
+        return usuario;
+    }
+
+    private Usuario convertirEnLaMismaFila(int usuarioId, String nombre, String email,
+                                           String proveedor, String contrasenaConHash,
+                                           boolean evaluarLogroGoogle) {
+        // Usuario bloqueado y releído antes de decidir nada (ver IUsuarioDAO.bloquearYReleer).
+        Usuario usuario = usuarioDAO.bloquearYReleer(usuarioId);
+        if (usuario == null) {
+            throw new RecursoNoEncontradoException("Usuario no encontrado");
+        }
+        if (!Usuario.PROVEEDOR_INVITADO.equals(usuario.getProveedorAuth())) {
+            throw new ConflictoException("Esta cuenta ya está registrada");
+        }
+        if (email == null || email.isBlank()) {
+            throw new ConflictoException("Ya existe un usuario con ese email");
+        }
+        email = email.trim();
+        Usuario otro = usuarioDAO.findByEmail(email);
+        if (otro != null && otro.getUsuarioId() != usuario.getUsuarioId()) {
+            throw new ConflictoException("Ya existe un usuario con ese email");
+        }
+
+        String parteLocal = email.contains("@") ? email.substring(0, email.indexOf('@')) : email;
+        String nombreFinal = nombre == null ? "" : nombre.trim();
+        if (nombreFinal.isEmpty()) {
+            nombreFinal = parteLocal.trim();
+        }
+        if (nombreFinal.length() > 100) {
+            nombreFinal = nombreFinal.substring(0, 100).trim();
+        }
+        if (nombreFinal.length() < 2) {
+            nombreFinal = "Norday";
+        }
+
+        String base = parteLocal.length() > 40 ? parteLocal.substring(0, 40) : parteLocal;
+        String username = null;
+        for (int i = 0; i < MAX_INTENTOS_USERNAME_CONVERSION; i++) {
+            String candidato = base + "_" + String.format("%04d",
+                    java.util.concurrent.ThreadLocalRandom.current().nextInt(10000));
+            if (usuarioDAO.findByUsername(candidato) == null) {
+                username = candidato;
+                break;
+            }
+        }
+        if (username == null) {
+            throw new ConflictoException("No se pudo crear el nombre de usuario");
+        }
+
+        usuario.setEmail(email);
+        usuario.setContrasena(contrasenaConHash);
+        usuario.setProveedorAuth(proveedor);
+        usuario.setSecretoInvitado(null);
+        usuario.setNombre(nombreFinal);
+        usuario.setUsername(username);
+        usuarioDAO.update(usuario);
+
+        if (evaluarLogroGoogle) {
+            motorLogrosService.evaluarTrasLoginGoogle(usuario);
+        }
+        return usuario;
+    }
+
+    /** El invitado que casa con id y secreto, o null (sin distinguir el motivo). */
+    /**
+     * Juntar (T-213): el invitado {@code invitadoId} quiere guardarse con un
+     * correo que ya tiene cuenta. Si la contraseña es la de esa cuenta, todo
+     * lo del invitado pasa a ella (cada módulo con su
+     * {@link FusionadorDatosUsuario}) y el invitado se borra. Devuelve la
+     * cuenta. Ver docs/funcionamiento/cuenta-invitado.md, «Juntar».
+     *
+     * <p>No es invitado: 409. Correo o contraseña que no valen, una cuenta de
+     * Google, otro invitado o él mismo: 400 (no 401: la petición lleva la sesión
+     * del invitado y la app trata un 401 con sesión como sesión caducada).
+     */
+    @Transactional
+    public Usuario juntarInvitado(int invitadoId, String email, String contrasena) {
+        Usuario destino = email == null ? null : usuarioDAO.findByEmail(email.trim());
+        // Como el login: un invitado o una cuenta de Google no entran con
+        // contraseña (la de Google, por juntar-google).
+        if (destino == null || contrasena == null
+                || Usuario.PROVEEDOR_INVITADO.equals(destino.getProveedorAuth())
+                || "GOOGLE".equals(destino.getProveedorAuth())
+                || !passwordEncoder.matches(contrasena, destino.getContrasena())) {
+            throw new PeticionInvalidaException("Correo o contraseña incorrectos");
+        }
+        return juntar(invitadoId, destino.getUsuarioId());
+    }
+
+    /**
+     * Igual que {@link #juntarInvitado}, con el correo que ha verificado Google
+     * (la cuenta puede ser de Google o de correo: Google prueba que el correo
+     * es suyo). Sin cuenta con ese correo: 400 (para eso está convertir-google).
+     */
+    @Transactional
+    public Usuario juntarInvitadoConGoogle(int invitadoId, String email) {
+        Usuario destino = email == null ? null : usuarioDAO.findByEmail(email);
+        if (destino == null) {
+            throw new PeticionInvalidaException("No hay ninguna cuenta con ese correo");
+        }
+        return juntar(invitadoId, destino.getUsuarioId());
+    }
+
+    private Usuario juntar(int invitadoId, int destinoId) {
+        if (invitadoId == destinoId) {
+            throw new PeticionInvalidaException("Correo o contraseña incorrectos");
+        }
+        // Las dos filas, bloqueadas en orden de id: dos uniones cruzadas a la
+        // vez no se abrazan (ver IUsuarioDAO.bloquear).
+        int primero = Math.min(invitadoId, destinoId);
+        int segundo = Math.max(invitadoId, destinoId);
+        Usuario a = usuarioDAO.bloquearYReleer(primero);
+        Usuario b = usuarioDAO.bloquearYReleer(segundo);
+        Usuario invitado = primero == invitadoId ? a : b;
+        Usuario destino = primero == invitadoId ? b : a;
+        if (invitado == null) {
+            throw new RecursoNoEncontradoException("Usuario no encontrado");
+        }
+        if (!Usuario.PROVEEDOR_INVITADO.equals(invitado.getProveedorAuth())) {
+            throw new ConflictoException("Esta cuenta ya está registrada");
+        }
+        if (destino == null || Usuario.PROVEEDOR_INVITADO.equals(destino.getProveedorAuth())) {
+            throw new PeticionInvalidaException("Correo o contraseña incorrectos");
+        }
+        for (FusionadorDatosUsuario fusionador : fusionadores) {
+            fusionador.fusionar(invitado, destino);
+        }
+        // Lo que no ha pasado (lo repetido, lo puesto y el Nori del invitado,
+        // sus preferencias) se borra con él.
+        eliminarCuenta(invitadoId);
+        log.info("Invitado {} juntado con la cuenta {}", invitadoId, destinoId);
+        return destino;
+    }
+
+    public Usuario entrarInvitado(int usuarioId, String secreto) {
+        Usuario usuario = usuarioDAO.findById(usuarioId);
+        if (usuario == null
+                || !Usuario.PROVEEDOR_INVITADO.equals(usuario.getProveedorAuth())
+                || usuario.getSecretoInvitado() == null
+                || !passwordEncoder.matches(secreto, usuario.getSecretoInvitado())) {
+            return null;
         }
         return usuario;
     }

@@ -67,8 +67,9 @@ grep -rnE "\b(Habito|Registro|Racha|Categoria)\w*" norday-motor/src/main/java
 ## Reglas cortas que valen siempre
 
 - **Datos del usuario:** `eliminarCuenta` y `exportar` no conocen tablas. Un
-  módulo que guarde datos colgando de `Usuario` aporta su `LimpiadorDatosUsuario`
-  **y** su `ExportadorDatosUsuario`.
+  módulo que guarde datos colgando de `Usuario` aporta su `LimpiadorDatosUsuario`,
+  su `ExportadorDatosUsuario` **y** su `FusionadorDatosUsuario` (juntar un
+  invitado con una cuenta, T-213).
 - **Push:** el token se pide con `DispositivoService.tokenDe(usuarioId, appId)`,
   nunca con `usuario.getFcmToken()`. Una app nueva se añade a `AppNorday` antes
   de publicarse.
@@ -107,6 +108,8 @@ por fichero):
 
 - Antes de añadir un paquete o módulo, o de importar entre dominios, lee
   `docs/funcionamiento/paquetes-y-modulos.md`.
+- Antes de tocar el registro, el login o `proveedor_auth`, lee
+  `docs/funcionamiento/cuenta-invitado.md`.
 - Antes de tocar `UsuarioService.eliminarCuenta`, `ExportacionDatosService` o
   cualquier `Limpiador*` / `Exportador*`, lee `docs/funcionamiento/datos-de-usuario.md`.
 - Antes de tocar `DispositivoService`, `AppNorday`, `fcm-token` o cualquier envío
@@ -119,8 +122,8 @@ por fichero):
   `docs/funcionamiento/catalogos.md`.
 - Antes de tocar `CategoriaController`, `CategoriaService` o el borrado de
   categorías, lee `docs/funcionamiento/categorias.md`.
-- Antes de tocar cálculos de «hoy», `ZonaUsuarioService`, `Racha` o
-  `RachaService`, lee `docs/funcionamiento/zona-horaria-y-rachas.md`.
+- Antes de tocar cálculos de «hoy», `ZonaUsuarioService` o `DiaUsuario`, lee
+  `docs/funcionamiento/zona-horaria.md`.
 - Antes de tocar `RegistroService`, `ReversionRegistro` o `ReversionLogro`, lee
   `docs/funcionamiento/deshacer-completado.md`.
 - Antes de tocar `ProveedorMensajes`, `mensajes/*.properties`,
@@ -139,7 +142,7 @@ por fichero):
 Otros documentos:
 
 - [`README.md`](README.md) — qué es este repo, módulos y cómo compilar
-- [`docs/Logicas/03-calculos-y-logica.md`](docs/Logicas/03-calculos-y-logica.md) — rachas, puntos, experiencia, logros, catálogo de la tienda y «Bloqueos»
+- [`docs/Logicas/03-calculos-y-logica.md`](docs/Logicas/03-calculos-y-logica.md) — ritmo, puntos, experiencia, logros, catálogo de la tienda y «Bloqueos»
 - [`docs/Logicas/04-modelo-entidad-relacion.md`](docs/Logicas/04-modelo-entidad-relacion.md) — modelo de datos
 - [`docs/Logicas/05-diagramas-uml.md`](docs/Logicas/05-diagramas-uml.md) — diagramas de clases y flujos
 - [`docs/despliegue.md`](docs/despliegue.md) — producción y staging

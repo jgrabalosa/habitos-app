@@ -25,59 +25,173 @@ todo-o-nada sobre la tabla entera: el catálogo de logros lo siembran dos
 módulos distintos, y una guarda global haría que el segundo en arrancar no
 sembrara nada.
 
+## Series de logros (T-121b)
+
+`logro.serie`, `escalon` y `medalla` (V47) los llenan los initializers de cada
+app con un mapa `código → {serie, escalón, medalla}` (`SERIES`). **En cada
+arranque**, si un logro que ya existe no coincide, se corrigen esas tres
+columnas y **solo esas** (nombre, puntos, etc. no se tocan). Lo que no está en
+el mapa queda suelto, con las tres a `null`. Medallas: `BRONCE`, `PLATA`, `ORO`,
+`DIAMANTE`. El escalón es el número del código; en `RITMO`, 1, 2 y 3.
+
+| Serie | App | Logros | Medallas |
+|---|---|---|---|
+| `DIAS_HABITO` | habitos | `RACHA_3`, `_7` · `_10`…`_30` · `_35`…`_100` · `_150`…`_300`, `_365` | BRONCE · PLATA · ORO · DIAMANTE |
+| `REGISTROS` | habitos | `_100`, `_500`, `_1000` | BRONCE, PLATA, ORO |
+| `HABITOS_ACTIVOS`, `CATEGORIAS` | habitos | `_3`, `_5` | BRONCE, PLATA |
+| `RITMO` | habitos | `RITMO_BUENO`, `_FUERTE`, `_IMPARABLE` | BRONCE, PLATA, ORO |
+| `ENFOQUE_DIAS`, `ENFOQUE_HORAS` | enfoque | 4 escalones | BRONCE…DIAMANTE |
+| `ENFOQUE_SEGUIDOS` | enfoque | `ENFOQUE_RACHA_3`, `_7`, `_30` | BRONCE, PLATA, ORO |
+| `ENFOQUE_SESION` | enfoque | `_60`, `_120` | BRONCE, PLATA |
+
+`SeriesLogrosTest` cuenta los logros de cada serie: un escalón nuevo sin serie
+se nota ahí.
+
+**Cuatro logros nuevos** (`RACHA_150`, `_200`, `_250`, `_300`): categoría
+`Constancia`, nivel `Dificil`, 250 monedas (provisional hasta la auditoría).
+Los `RACHA_n` cuentan **días hechos de un mismo hábito**, no rachas; los
+escalones están en `DIAS_HECHOS_CON_LOGRO` de `LogrosHabitosService`. Quien ya
+pase de 150 días con un hábito los recibe la próxima vez que lo complete.
+
+**Catálogo por usuario:** `GET /api/gamificacion/logros/catalogo/usuario/{usuarioId}`
+(solo el propio usuario; otro, 403). Logros activos con `origenApp = null` o de
+alguna app de `usuario_app` del usuario, con todos sus campos. Sin filas en
+`usuario_app`, los compartidos y los de `habitos`. `/logros/catalogo` no cambia.
+
+## Progreso de las series (T-121c)
+
+`GET /api/gamificacion/logros/progreso/{usuarioId}` (solo el propio usuario;
+otro, 403) dice por dónde va el usuario en cada serie, para pintar «te faltan N
+para la plata» bajo cada medalla. Solo lee y no guarda nada: se calcula al
+pedirlo. Una entrada por serie de las apps de `usuario_app` del usuario (sin
+filas, `habitos`), primero las de `habitos` y luego las de `enfoque`, cada una
+en el orden de la tabla de arriba:
+
+```json
+{"serie": "DIAS_HABITO", "app": "habitos", "valor": 42, "medalla": "ORO",
+ "siguiente": {"codigo": "RACHA_45", "escalon": 45, "medalla": "ORO", "faltan": 3}}
+```
+
+- `valor`: lo da el puerto de la app (`ProgresoSeriesPort`, ver
+  `paquetes-y-modulos.md`).
+- `medalla`: la del escalón más alto **que el usuario tiene conseguido**
+  (`usuario_logro`); `null` si ninguno. Puede tener un logro aunque su valor de
+  hoy sea menor (los hábitos activos bajan).
+- `siguiente`: el primer escalón de la serie que **no** tiene conseguido (aunque
+  su valor ya lo alcance: `faltan` es 0 hasta que se otorgue); `null` si los
+  tiene todos. `faltan = max(escalon − valor, 0)`; en `RITMO` es `null`.
+
+De dónde sale cada `valor` (las cuentas son métodos compartidos con el
+otorgado, así que no pueden contar distinto):
+
+| Serie | Valor | Cuenta compartida |
+|---|---|---|
+| `DIAS_HABITO` | días hechos del hábito que más lleva (todos los del usuario) | `LogrosHabitosService.diasHechosDe` |
+| `REGISTROS` | registros completados en total | `LogrosHabitosService.totalRegistros` |
+| `HABITOS_ACTIVOS` | hábitos activos | `IHabitoDAO.findActivos` |
+| `CATEGORIAS` | categorías distintas de los activos | `LogrosHabitosService.categoriasDistintas` |
+| `RITMO` | mejor nivel de un hábito activo: 0 ninguno, 1 «Buen ritmo», 2 «Gran ritmo», 3 «Imparable» | `CalculoRitmo.escalonDeRitmo`; se lee con `ritmosLeidosSinEscribir` |
+| `ENFOQUE_DIAS` | días con sesión que cuenta | `LogrosEnfoqueService.diasConSesion` |
+| `ENFOQUE_HORAS` | minutos totales / 60 | `LogrosEnfoqueService.horasTotales` |
+| `ENFOQUE_SEGUIDOS` | `rachaHasta` de hoy (en su zona) | `LogrosEnfoqueService.rachaHasta` |
+| `ENFOQUE_SESION` | mayor `duracion_objetivo_min` de sus sesiones COMPLETADA; 0 si ninguna | `LogrosEnfoqueService.sesionMasLarga` |
+
+`ENFOQUE_SEGUIDOS` termina hoy, como al otorgar termina en el día de la sesión
+nueva: quien hoy aún no ha hecho ninguna sesión ve 0.
+
 ## Los fondos de la casa de Nori
 
-T-067a. Un fondo es el momento del cielo que se pinta detrás de la casa de
-Nori. Hoy hay dos, en la lista `FONDOS` de `CatalogoGamificacionInitializer`
-(método `inicializarFondos`, junto a las comidas):
+T-067a. Un fondo es una pieza del cuarto que se pinta detrás de Nori. **Hoy no
+hay ninguno** (T-111d, 2-dic-2026): el cielo lo pone la hora del día, y
+`FONDO_ATARDECER` y `FONDO_LLUVIA` salieron de `FONDOS`, que ahora es
+`List.of()`. El arranque los puso `activo=false`; quien los compró los
+conserva en el inventario, sin ponerlos (la V46 les quitó lo puesto).
 
-- `FONDO_ATARDECER` («Atardecer») y `FONDO_LLUVIA` («Lluvia»). Los códigos
-  tienen que coincidir con los del core (`lib/theme/casa_nori.dart`).
-- Son `EQUIPABLE`, categoría `Fondo` (un sitio más, como `Cabeza` o `Cuerpo`:
-  una sola cosa puesta por sitio, `usuario_equipado`), colección `CASA`,
-  genéricos (`origenApp = null`) y están en la lista de vigentes, así que el
-  arranque no los retira.
-- **Sin oferta**: se venden siempre, a 1000 puntos, como los temas.
-- Solo los ve y los compra un core `0.65.0` o más (`VERSION_CORE_CASA`, el
-  mismo que las comidas): uno anterior no los trae en el catálogo.
-- **Noche es lo de serie y no es un producto**: sin fondo puesto, la casa
-  está de noche. Desequipar el fondo vuelve a ella.
-- Equipar y desequipar usan los endpoints de siempre; poner un fondo no toca
-  las prendas puestas.
+Se conservan el record `Fondo`, `inicializarFondos` y su sitio en
+`codigosVigentes`. **Techo, pared y suelo no son fondos** (T-112a): son objetos
+de `OBJETOS`, cada uno con su casilla (`techo`, `pared`, `suelo`), como la cama.
+`FONDOS` sigue vacía.
 
-## Los objetos de la casa de Nori
+## Los objetos del cuarto de Nori
 
-T-068a. Un objeto es algo que se coloca en uno de los cuatro sitios de la casa
-(Suelo, Izquierda, Rincon, Arriba; el hueco de la derecha queda para una
-estantería que llegará más adelante). En la lista `OBJETOS` de
-`CatalogoGamificacionInitializer` (método `inicializarObjetos`, después de
-los fondos). Son once, provisionales hasta tener el arte:
+T-068a, casillas de T-111d (V46), arte de T-112a. La casa de Nori es un cuarto
+con casillas (decidido por Quim el 2-dic-2026). Un objeto se coloca en una
+casilla, que es su `producto.categoria`, escrita en minúscula exactamente como
+en `assets/cuarto/casillas_nori_v1.json` del core. Tienen productos `techo`,
+`pared`, `suelo`, `ventana`, `cortina`, `cama`, `libreria`, `lampara_techo`,
+`alfombra`, `mesilla`, `despertador`, `sillon` y `lampara_leer`; `planta`, de
+momento, no. Los sitios viejos (`Suelo`, `Izquierda`, `Rincon`, `Arriba`) y los
+fondos (`Fondo`) ya no existen. Los objetos están en la lista `OBJETOS` de
+`CatalogoGamificacionInitializer` (método `inicializarObjetos`). Son 22, con
+precios provisionales hasta la revisión final de la economía:
 
-| Código | Nombre | Sitio | Colección | Puntos | Oferta |
-|---|---|---|---|---|---|
-| `OBJETO_ALFOMBRA_REDONDA` | Alfombra redonda | Suelo | CASA | 0 | sin oferta |
-| `OBJETO_COJIN_GRANDE` | Cojín grande | Suelo | CASA | 300 | sin oferta |
-| `OBJETO_ESTERA_HOJAS` | Estera de hojas | Suelo | CASA | 300 | sin oferta |
-| `OBJETO_MONSTERA` | Monstera en maceta | Izquierda | CASA | 500 | sin oferta |
-| `OBJETO_BONSAI` | Bonsái | Rincon | CASA | 750 | sin oferta |
-| `OBJETO_GIRASOL` | Girasol en maceta | Izquierda | CASA | 300 | sin oferta |
-| `OBJETO_LAMPARA_PIE` | Lámpara de pie | Izquierda | CASA | 750 | sin oferta |
-| `OBJETO_PILA_LIBROS` | Pila de libros | Rincon | CASA | 300 | sin oferta |
-| `OBJETO_FAROLILLO` | Farolillo | Rincon | CASA | 500 | sin oferta |
-| `OBJETO_BANDERINES` | Banderines | Arriba | CASA | 500 | sin oferta |
-| `OBJETO_LUCES_INVIERNO` | Luces de invierno | Arriba | INVIERNO_2026 | 400 | hasta el 2027-02-28 |
+- **La básica** (colección `CASA`, 0 puntos): es **de serie**. El core consigue
+  sola cada pieza que le falte al abrir el cuarto y la pone si la casilla está
+  vacía, como la alfombra de regalo. La alfombra básica es la de siempre,
+  `OBJETO_ALFOMBRA_REDONDA`.
+- **Brote** (colección `BROTE`): se compra.
 
-- Son `EQUIPABLE`, con la categoría de su sitio, genéricos (`origenApp = null`)
-  y en la lista de vigentes (`codigosVigentes`), así que el arranque no los
-  retira. Los códigos y los sitios tienen que coincidir con el core
-  (`lib/theme/casa_nori.dart`).
-- Se crean una vez, por código. Lo que ya existe no se toca, salvo la oferta de
-  las luces si no tiene ninguna: recibe la de las prendas (inicio el día
-  anterior en UTC, o el propio `hasta` si ya ha pasado).
+| Código | Nombre | Casilla | Colección | Puntos |
+|---|---|---|---|---|
+| `OBJETO_ALFOMBRA_REDONDA` | Alfombra redonda | alfombra | CASA | 0 |
+| `OBJETO_TECHO_BASICA` | Techo sencillo | techo | CASA | 0 |
+| `OBJETO_PARED_BASICA` | Pared sencilla | pared | CASA | 0 |
+| `OBJETO_SUELO_BASICA` | Suelo sencillo | suelo | CASA | 0 |
+| `OBJETO_VENTANA_BASICA` | Ventana sencilla | ventana | CASA | 0 |
+| `OBJETO_CORTINA_BASICA` | Cortinas de lino | cortina | CASA | 0 |
+| `OBJETO_CAMA_BASICA` | Cama sencilla | cama | CASA | 0 |
+| `OBJETO_LIBRERIA_BASICA` | Librería sencilla | libreria | CASA | 0 |
+| `OBJETO_LAMPARA_TECHO_BASICA` | Lámpara de techo sencilla | lampara_techo | CASA | 0 |
+| `OBJETO_DESPERTADOR_BROTE` | Despertador Brote | despertador | BROTE | 250 |
+| `OBJETO_TECHO_BROTE` | Techo Brote | techo | BROTE | 300 |
+| `OBJETO_LAMPARA_TECHO_BROTE` | Lámpara de techo Brote | lampara_techo | BROTE | 300 |
+| `OBJETO_ALFOMBRA_BROTE` | Alfombra de hojas | alfombra | BROTE | 300 |
+| `OBJETO_MESILLA_BROTE` | Mesilla Brote | mesilla | BROTE | 350 |
+| `OBJETO_CORTINA_BROTE` | Cortinas Brote | cortina | BROTE | 350 |
+| `OBJETO_PARED_BROTE` | Pared Brote | pared | BROTE | 400 |
+| `OBJETO_SUELO_BROTE` | Suelo Brote | suelo | BROTE | 400 |
+| `OBJETO_VENTANA_BROTE` | Ventana Brote | ventana | BROTE | 400 |
+| `OBJETO_LAMPARA_LEER_BROTE` | Lámpara de leer Brote | lampara_leer | BROTE | 400 |
+| `OBJETO_CAMA_BROTE` | Cama Brote | cama | BROTE | 600 |
+| `OBJETO_LIBRERIA_BROTE` | Librería Brote | libreria | BROTE | 700 |
+| `OBJETO_SILLON_BROTE` | Sillón Brote | sillon | BROTE | 700 |
+
+Ninguno lleva oferta: se venden siempre.
+
+**Retirados el 2-dic-2026 (T-112a):** `OBJETO_ESTERA_HOJAS`, `OBJETO_MONSTERA`,
+`OBJETO_GIRASOL`, `OBJETO_BONSAI` y `OBJETO_LAMPARA_PIE`, sustituidos por la
+primera tanda de arte. Igual que los de T-111d: `activo=false` al arrancar y
+quien los tiene los conserva. El tope de seguridad no salta: 5 candidatos,
+muy por debajo de los códigos vigentes.
+
+**Retirados el 2-dic-2026 (T-111d):** `OBJETO_COJIN_GRANDE`,
+`OBJETO_PILA_LIBROS`, `OBJETO_FAROLILLO`, `OBJETO_BANDERINES` y
+`OBJETO_LUCES_INVIERNO` (más los dos fondos: siete en total). Se quedaron sin
+casilla en el cuarto. Al salir de las listas, el arranque los pone
+`activo=false`; quien los tiene los conserva en el inventario, no puestos. El
+tope de seguridad de la retirada no salta: 7 candidatos frente a 19 códigos
+vigentes. Para reactivarlos, ver «Reactivar algo retirado» en la cabecera de la
+clase.
+
+**La V46** (`V46__casillas_cuarto.sql`) lleva el catálogo y lo puesto a las
+casillas nuevas, sin borrar nada de `usuario_producto` (solo cambia `equipado`)
+y se puede ejecutar dos veces. Por orden: (1-2) quien tiene una planta en
+`Izquierda` y el bonsái en `Rincon` se queda con la de `Izquierda`, el bonsái
+pasa a no puesto; (3-4) lo puesto en `Arriba` y `Fondo`, el cojín en `Suelo` y
+los libros y el farolillo en `Rincon` deja de estar puesto; (5) las filas de
+`usuario_equipado` pasan a su casilla (`Suelo`→`alfombra`,
+`Izquierda`→`planta` o `lampara_leer`, `Rincon`→`planta`); (6) `producto.categoria`
+de los seis. Los retirados conservan su categoría vieja. Al terminar no queda
+ninguna fila de `usuario_equipado` en un sitio viejo.
+
+- Son `EQUIPABLE`, genéricos (`origenApp = null`) y en la lista de vigentes
+  (`codigosVigentes`), así que el arranque no los retira. Los códigos y las
+  casillas tienen que coincidir con el core.
+- Se crean una vez, por código. Lo que ya existe no se toca.
 - Solo los ve y los compra un core `0.65.0` o más (`VERSION_CORE_CASA`).
 
 **La alfombra de regalo.** Al elegir identidad en el onboarding, un core
-`0.65.0` o más recibe `OBJETO_ALFOMBRA_REDONDA` ya puesta en `Suelo`, con su
+`0.65.0` o más recibe `OBJETO_ALFOMBRA_REDONDA` ya puesta en la casilla `alfombra`, con su
 movimiento `REGALO` («Alfombra de bienvenida»). Va en
 `ProductoService.otorgarIdentidadElegida(usuario, productoId, versionCore)`,
 después de la comida, con las mismas reglas: nunca tumba la elección, no usa
@@ -87,6 +201,41 @@ sabe pintarla, y el inventario no se filtra por core, así que sin esa
 comprobación recibiría una alfombra invisible. El core nuevo la conseguirá al
 abrir la casa (T-068b). La versión llega por `elegirIdentidad` y no por
 `asegurarIdentidad`, que no regala a quien no ha visto el onboarding.
+
+## El recetario
+
+T-108a. Un librito con cada comida que Nori ha probado, cuándo fue la primera
+vez y cuántas veces se la ha comido; lo no probado sale en silueta (lo pinta el
+core). **Nunca obliga a nada:** sin rachas ni castigos.
+
+- **La tabla `comida_probada`** (V45): `usuario_id`, `producto_id`, `primera_vez`
+  (con zona), `veces` (por defecto 1); clave primaria `(usuario_id, producto_id)`.
+  Entidad `ComidaProbada` y `IComidaProbadaDAO` en el motor.
+- **Cuándo se apunta:** en `ProductoService.usarProducto`, después de dar la XP y
+  en la misma transacción. Primera vez: fila nueva con `primera_vez` = ahora; si
+  no, `veces + 1`. La respuesta añade `primeraVez` (`true`/`false`); lo demás no
+  cambia. La cuarta comida del día (409) no apunta nada.
+- **Los logros** (categoría `Mascota`, en el array `LOGROS`): `RECETARIO_3`
+  («Paladar curioso», 3 comidas distintas, Fácil, 50) y `RECETARIO_COMPLETO`
+  («Recetario completo», Medio, 100), cuando lo probado cubre todas las comidas
+  **a la venta hoy** (productos activos `COMIDA_…` sin ofertas o con una que
+  incluye hoy, en UTC como el catálogo; sin mirar versión). **Las de temporada
+  fuera de su temporada no cuentan** (Quim, 12-dic, auditoría de la economía:
+  quien empieza en marzo no espera al invierno para completarlo). Se dan con
+  `otorgarSiNoTiene`; si llega una comida nueva, a quien ya lo tenía no se le
+  quita.
+- **`GET /api/gamificacion/recetario/{usuarioId}`**, solo el propio usuario, con
+  `X-Norday-Core` (y `X-Norday-App`, opcional) como el catálogo. Lista, en orden
+  del catálogo, cada comida `COMIDA_…` activa cuya versión mínima alcanza el core
+  (esté a la venta o no) más las que el usuario ya probó aunque su core no las
+  vea: `codigo`, `nombre`, `probada`, `primeraVez` (`null` si no), `veces` (`0`
+  si no) y `aLaVenta` (si hoy sale en `catalogoConOfertas` para ese cliente).
+- **La V45 y las bayas:** quien alimentó alguna vez a Nori (`mascota` con
+  `fecha_ultima_comida`) recibe una fila de `COMIDA_BASICA` con `primera_vez` = ese
+  día a las 00:00 UTC y `veces` = 1: antes era la única comida que existía.
+- **Datos del usuario:** `LimpiadorGamificacion` borra sus filas (antes de lo que
+  dependa del usuario) y `ExportadorGamificacion` añade la sección `recetario`
+  (código, primera vez y veces).
 
 ## Catálogos compartidos
 

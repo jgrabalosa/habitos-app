@@ -8,10 +8,9 @@ import com.norday.habitos.model.Habito;
 import com.norday.habitos.model.HabitoObjetivo;
 import com.norday.habitos.model.Objetivo;
 import com.norday.habitos.model.OrigenRegistro;
-import com.norday.habitos.model.Racha;
 import com.norday.habitos.model.Ritmo;
 import com.norday.habitos.model.Unidad;
-import com.norday.habitos.service.RachaService;
+import com.norday.habitos.service.DiaUsuario;
 import com.norday.habitos.service.RegistroService;
 import com.norday.habitos.service.RegistroService.Solicitud;
 import jakarta.persistence.EntityManager;
@@ -37,7 +36,7 @@ import static org.mockito.Mockito.doReturn;
  * el logro que dio un completado, y para entonces el contador puede haber
  * pasado de largo: si la regla fuera de igualdad, ya no volvería nunca.
  *
- * "Hoy" es el viernes 9-oct-2026, fijado en RachaService.hoyDe.
+ * "Hoy" es el viernes 9-oct-2026, fijado en DiaUsuario.hoyDe.
  */
 @SpringBootTest
 @Transactional
@@ -50,7 +49,7 @@ class LogrosDeVolumenTest {
     @Autowired private IUsuarioLogroDAO usuarioLogroDAO;
 
     @MockitoSpyBean
-    private RachaService rachaService;
+    private DiaUsuario diaUsuario;
 
     @PersistenceContext
     private EntityManager em;
@@ -69,7 +68,7 @@ class LogrosDeVolumenTest {
             usuario.setIdioma("es");
             usuario.setZonaHoraria("Europe/Madrid");
             em.persist(usuario);
-            doReturn(VIERNES).when(rachaService).hoyDe(any(Habito.class));
+            doReturn(VIERNES).when(diaUsuario).hoyDe(any(Habito.class));
         }
         Objetivo objetivo = new Objetivo(Unidad.MINUTOS, Frecuencia.DIARIO, 1, 30, null);
         Habito habito = new Habito(nombre, null, Frecuencia.DIARIO, 1, usuario, null, INICIO);
@@ -77,7 +76,6 @@ class LogrosDeVolumenTest {
         habito.setMinutosObjetivo(30);
         em.persist(habito);
         em.persist(new HabitoObjetivo(habito, INICIO, objetivo));
-        em.persist(new Racha(habito, VIERNES));
         em.persist(new Ritmo(habito, VIERNES));
         em.flush();
         return habito;

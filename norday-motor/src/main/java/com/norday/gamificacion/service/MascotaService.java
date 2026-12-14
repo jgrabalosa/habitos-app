@@ -12,6 +12,7 @@ import com.norday.gamificacion.repository.IMascotaDAO;
 import com.norday.gamificacion.service.LogroService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import java.text.BreakIterator;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -267,10 +268,32 @@ public class MascotaService {
     // Poner nombre y elegir fase escriben solo su columna: no bloquean al
     // usuario, y guardar la mascota entera pisaba la XP que se sumaba a la
     // vez (un completado, una comida).
+    //
+    // El nombre tiene como mucho NOMBRE_MAX caracteres de los que se ven (como
+    // los cuenta la app) y se guarda sin los espacios de los extremos.
     public void ponerNombre(int usuarioId, String nuevoNombre) {
+        String nombre = nuevoNombre.strip();
+        if (caracteres(nombre) > NOMBRE_MAX) {
+            throw new IllegalArgumentException(
+                    "El nombre de la mascota tiene como mucho " + NOMBRE_MAX + " caracteres");
+        }
         Mascota mascota = obtenerOCrear(usuarioId);
-        mascotaDAO.actualizarNombre(mascota.getMascotaId(), nuevoNombre);
-        mascota.setNombre(nuevoNombre);
+        mascotaDAO.actualizarNombre(mascota.getMascotaId(), nombre);
+        mascota.setNombre(nombre);
+    }
+
+    /** Los caracteres que más cabe en el nombre de la mascota (lo que se ve, no unidades UTF-16). */
+    public static final int NOMBRE_MAX = 12;
+
+    /** Cuántos caracteres se ven en el texto: un emoji, también el compuesto, cuenta 1. */
+    public static int caracteres(String texto) {
+        BreakIterator it = BreakIterator.getCharacterInstance();
+        it.setText(texto);
+        int total = 0;
+        while (it.next() != BreakIterator.DONE) {
+            total++;
+        }
+        return total;
     }
 
     /**

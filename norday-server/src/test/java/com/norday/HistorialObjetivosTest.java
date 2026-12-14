@@ -3,11 +3,10 @@ package com.norday;
 import com.norday.core.model.Usuario;
 import com.norday.habitos.model.Frecuencia;
 import com.norday.habitos.model.Habito;
-import com.norday.habitos.model.Racha;
 import com.norday.habitos.model.Registro;
 import com.norday.habitos.model.Ritmo;
 import com.norday.habitos.service.HabitoService;
-import com.norday.habitos.service.RachaService;
+import com.norday.habitos.service.DiaUsuario;
 import com.norday.habitos.service.RegistroService;
 import com.norday.habitos.service.RitmoService;
 import jakarta.persistence.EntityManager;
@@ -32,7 +31,7 @@ import static org.mockito.Mockito.doReturn;
  * con el objetivo vigente en esa fecha, y cambiar la meta o la frecuencia
  * nunca reinterpreta un periodo que ya tiene registros.
  *
- * "Hoy" es el viernes 9-oct-2026, fijado en RachaService.hoyDe, que es por
+ * "Hoy" es el viernes 9-oct-2026, fijado en DiaUsuario.hoyDe, que es por
  * donde leen el reloj HabitoService.actualizar y RegistroService. La semana
  * en curso empieza el lunes 5; la siguiente, el lunes 12.
  *
@@ -63,7 +62,7 @@ class HistorialObjetivosTest {
     private RitmoService ritmoService;
 
     @MockitoSpyBean
-    private RachaService rachaService;
+    private DiaUsuario diaUsuario;
 
     @PersistenceContext
     private EntityManager em;
@@ -90,13 +89,12 @@ class HistorialObjetivosTest {
         Habito habito = new Habito("Leer", "Descripción", frecuencia, meta, usuario, null, fechaInicio);
         habito.setDiasSemana(diasSemana);
         em.persist(habito);
-        em.persist(new Racha(habito, LUNES));
         em.persist(new Ritmo(habito, LUNES));
         em.flush();
         usuarioId = usuario.getUsuarioId();
         habitoId = habito.getHabitoId();
 
-        doReturn(VIERNES).when(rachaService).hoyDe(any(Habito.class));
+        doReturn(VIERNES).when(diaUsuario).hoyDe(any(Habito.class));
     }
 
     private void registros(LocalDate... fechas) {

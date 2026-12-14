@@ -6,12 +6,11 @@ import com.norday.habitos.model.Frecuencia;
 import com.norday.habitos.model.Habito;
 import com.norday.habitos.model.HabitoObjetivo;
 import com.norday.habitos.model.Objetivo;
-import com.norday.habitos.model.Racha;
 import com.norday.habitos.model.Registro;
 import com.norday.habitos.model.Ritmo;
 import com.norday.habitos.model.Unidad;
 import com.norday.habitos.service.HabitoService;
-import com.norday.habitos.service.RachaService;
+import com.norday.habitos.service.DiaUsuario;
 import com.norday.habitos.service.RitmoService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -40,7 +39,7 @@ import static org.mockito.Mockito.doReturn;
  * no cambia. El ritmo de hace siete días tiene que ser el mismo en los dos:
  * hace siete días ninguno había cambiado.
  *
- * "Hoy" es el viernes 9-oct-2026, fijado en RachaService.hoyDe.
+ * "Hoy" es el viernes 9-oct-2026, fijado en DiaUsuario.hoyDe.
  */
 @SpringBootTest
 @Transactional
@@ -54,7 +53,7 @@ class RitmoConCambioDeObjetivoTest {
     @Autowired private HabitoService habitoService;
 
     @MockitoSpyBean
-    private RachaService rachaService;
+    private DiaUsuario diaUsuario;
 
     @PersistenceContext
     private EntityManager em;
@@ -72,7 +71,7 @@ class RitmoConCambioDeObjetivoTest {
         usuario.setIdioma("es");
         usuario.setZonaHoraria("Europe/Madrid");
         em.persist(usuario);
-        doReturn(VIERNES).when(rachaService).hoyDe(any(Habito.class));
+        doReturn(VIERNES).when(diaUsuario).hoyDe(any(Habito.class));
     }
 
     /** Diario de veces, meta 3, creado hace seis semanas y hecho 1 de 3 cada día hasta ayer. */
@@ -80,7 +79,6 @@ class RitmoConCambioDeObjetivoTest {
         Habito habito = new Habito(nombre, null, Frecuencia.DIARIO, 3, usuario, null, INICIO);
         em.persist(habito);
         em.persist(new HabitoObjetivo(habito, INICIO, new Objetivo(Frecuencia.DIARIO, 3, null)));
-        em.persist(new Racha(habito, INICIO));
         em.persist(new Ritmo(habito, INICIO));
         for (LocalDate dia = INICIO; dia.isBefore(VIERNES); dia = dia.plusDays(1)) {
             em.persist(new Registro(habito, true, null, dia));

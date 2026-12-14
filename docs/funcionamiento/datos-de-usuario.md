@@ -9,15 +9,16 @@ Declara la interfaz `LimpiadorDatosUsuario` (en `core.service`), Spring
 recolecta todas sus implementaciones en un `List<LimpiadorDatosUsuario>`,
 se recorren, y solo después se borra el `Usuario`.
 
-Implementaciones actuales, seis:
+Implementaciones actuales, siete:
 
 - `LimpiadorHabitos` — primero el registro de avisos de la app (`aviso_app`,
   que solo cuelga del usuario); luego, por cada hábito, el libro de hitos (`hito_pagado`),
-  las reversiones, los registros, las rachas, los ritmos y el historial de
+  las reversiones, los registros, los ritmos y el historial de
   objetivos (`habito_objetivo`); luego los hábitos; luego las categorías
   propias. El libro de hitos va antes que los registros porque también
   apunta a ellos.
-- `LimpiadorGamificacion` — logros, monedas, lo puesto (`usuario_equipado`)
+- `LimpiadorGamificacion` — el recetario (`comida_probada`, apunta a usuario y
+  producto), logros, monedas, lo puesto (`usuario_equipado`)
   antes que los productos (apunta a ellos), productos, mascota.
 - `LimpiadorRecuperacion` — códigos de recuperación de contraseña, que
   cuelgan del email y no del id.
@@ -25,9 +26,11 @@ Implementaciones actuales, seis:
   valoraciones y, desde V40, lecturas, repasos y respuestas a los retos.
 - `LimpiadorDispositivos` — los tokens de notificaciones de todas las apps
   (`usuario_dispositivo`).
-- `LimpiadorEnfoque` — las sesiones de Norday Focus (`sesion_enfoque`). Los
-  minutos que llevaron a un hábito son registros del hábito y los borra
-  `LimpiadorHabitos`.
+- `LimpiadorEnfoque` — las sesiones de Norday Focus (`sesion_enfoque`) y
+  después sus etiquetas (`etiqueta_enfoque`, V49), a las que apuntan las
+  sesiones. Los minutos que llevaron a un hábito son registros del hábito y
+  los borra `LimpiadorHabitos`.
+- `LimpiadorUsoApp` — las apps que usa el usuario (`usuario_app`, V47).
 
 **Cada módulo nuevo que guarde datos colgando de `Usuario` debe aportar su
 propio limpiador.** Esto sustituye a la regla frágil de "acordarse de
@@ -35,6 +38,48 @@ añadir cada tabla nueva a `eliminarCuenta`": ese método ya no se toca.
 El orden entre limpiadores es indiferente (son árboles de FK
 independientes que solo apuntan a `Usuario`); el orden *dentro* de cada
 limpiador sí importa.
+
+Las cuentas de invitado abandonadas se borran solas a los 90 días sin abrirse
+(`LimpiezaInvitadosScheduler`, con este mismo `eliminarCuenta`).
+
+## Juntar un invitado con una cuenta: FusionadorDatosUsuario (T-213)
+
+El tercer contrato del mismo patrón: `FusionadorDatosUsuario` (en
+`core.service`), uno por módulo (`FusionadorHabitos`, `FusionadorGamificacion`,
+`FusionadorConocimiento`, `FusionadorDispositivos`, `FusionadorEnfoque` y
+`FusionadorUsoApp`), que `UsuarioService.juntarInvitado` recorre antes de borrar
+al invitado. **Un módulo nuevo que guarde datos colgando de `Usuario` aporta
+su limpiador, su exportador y su fusionador** (`JuntarInvitadoTest` falla si
+falta el fusionador). Las reglas, en `cuenta-invitado.md`, «Juntar».
+
+## Las apps que usa cada usuario (`usuario_app`, V47)
+
+Tabla del motor (`core`): una fila por usuario y app (`habitos`,
+`conocimiento`, `enfoque`, la lista cerrada de `AppNorday`). Guarda `app`,
+`primer_uso` y `ultimo_uso`, que son días (UTC), y nada más. La clave primaria
+es (`usuario_id`, `app`) y la clave ajena a `usuario` no lleva `ON DELETE
+CASCADE`: la cuenta se borra con `LimpiadorUsoApp`, como las demás tablas.
+
+**Cuándo se anota.** `JwtFilter`, justo después de anotar el último acceso,
+llama a `UsoAppService.anotar(usuarioId, AppNorday.deCabecera(X-Norday-App))`.
+Sin cabecera cuenta como `habitos` (la APK ya instalada); una cabecera
+desconocida da `null` y no anota nada. Se escribe como mucho una vez al día por
+usuario y app (mapa en memoria, como `UltimoAccesoService`; un reinicio cuesta
+a lo sumo una escritura más): `INSERT … ON CONFLICT (usuario_id, app) DO UPDATE`
+que sube `ultimo_uso` y nunca toca `primer_uso`. **Nunca rompe la petición**:
+si la base falla, deja un `warn` y la siguiente petición lo reintenta; sin
+esperas.
+
+**Relleno de la V47.** `habitos` para todos los usuarios (alta, y último acceso
+o alta); `enfoque` para quien tenga sesiones (`MIN`/`MAX` de `dia`) y
+`conocimiento` para quien tenga lecturas. Se puede ejecutar dos veces
+(`ON CONFLICT DO NOTHING`).
+
+**Lectura.** `GET /api/usuarios/{id}/apps` (solo el propio usuario, 403 si no)
+→ `[{"app", "primerUso", "ultimoUso"}]`, por `primer_uso`.
+
+La V47 añade además `logro.serie`, `escalon` y `medalla` (de las series de
+medallas), vacías hasta T-121b.
 
 ## Exportación de datos: el mismo patrón
 
@@ -45,7 +90,11 @@ Spring recolecta sus implementaciones igual que con los limpiadores:
 `ExportadorHabitos` (incluye `avisosApp`, el registro de avisos enviados),
 `ExportadorDispositivos` (en qué apps hay token y desde cuándo; nunca el
 token, como tampoco sale `usuario.fcm_token`) y `ExportadorEnfoque` (sección
-`enfoque`: las sesiones, sin la clave).
+`enfoque`: las sesiones, sin la clave y con el nombre de su etiqueta, y las
+etiquetas, también las archivadas).
+
+`ExportadorUsoApp` (sección `usoApps`: de cada app, `app`, `primerUso` y
+`ultimoUso`).
 
 Lo consume `GET /api/usuarios/{id}/exportar`, que comprueba que el
 autenticado es el dueño y devuelve el JSON con `Content-Disposition`. Es la

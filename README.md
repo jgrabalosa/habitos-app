@@ -1,11 +1,12 @@
 # habitos-app — backend de Norday
 
 Backend del ecosistema de apps **Norday**. Da servicio a **Norday Habits**, una
-app Android de hábitos con puntos, logros, una mascota que crece (Nori) e
-identidades visuales, al dominio de **Norday Conocimiento** y a **Norday
+app Android de hábitos con monedas, logros, una mascota que crece (Nori) y
+vive en su cuarto, una tienda e identidades visuales, al dominio de **Norday Conocimiento** y a **Norday
 Focus**, un temporizador de concentración. Todas las apps
 del ecosistema comparten este backend, la base de datos y la cuenta del
-usuario, incluido el saldo de puntos.
+usuario, incluido el saldo de monedas (en el código y las tablas, `puntos` y
+`UsuarioMoneda`).
 
 También sirve la landing de Norday y las dos páginas legales (política de
 privacidad y eliminación de cuenta), desde
@@ -21,8 +22,8 @@ Firebase Cloud Messaging. Textos en español, inglés y portugués.
 
 | Módulo | Qué contiene |
 |---|---|
-| `norday-motor/` | El motor común: cuenta, auth, email, notificaciones (`com.norday.core`) y puntos, logros, tienda y mascota (`com.norday.gamificacion`) |
-| `habitos/` | El dominio de Norday Habits: hábitos, registros, rachas, categorías y sus logros |
+| `norday-motor/` | El motor común: cuenta, auth, email, notificaciones (`com.norday.core`) y monedas, logros, tienda, mascota, el cuarto y las comidas (`com.norday.gamificacion`) |
+| `habitos/` | El dominio de Norday Habits: hábitos, registros, ritmo, categorías y sus logros |
 | `conocimiento/` | El dominio de Norday Conocimiento: píldoras, preferencias y valoraciones |
 | `enfoque/` | El dominio de Norday Focus: sesiones de concentración, su resumen y su historial |
 | `norday-server/` | El ejecutable: arranque, configuración, textos, estáticos y migraciones |
@@ -57,7 +58,7 @@ porque no declara dependencias hacia ellos.
 ## Documentación
 
 - [`CLAUDE.md`](CLAUDE.md) — arquitectura, reglas obligatorias y lecciones aprendidas
-- [`docs/Logicas/03-calculos-y-logica.md`](docs/Logicas/03-calculos-y-logica.md) — rachas, puntos, experiencia, logros y catálogo de la tienda
+- [`docs/Logicas/03-calculos-y-logica.md`](docs/Logicas/03-calculos-y-logica.md) — ritmo, puntos, experiencia, logros y catálogo de la tienda
 - [`docs/Logicas/04-modelo-entidad-relacion.md`](docs/Logicas/04-modelo-entidad-relacion.md) — modelo de datos
 - [`docs/Logicas/05-diagramas-uml.md`](docs/Logicas/05-diagramas-uml.md) — diagramas de clases y flujos
 - [`docs/despliegue.md`](docs/despliegue.md) — producción y staging

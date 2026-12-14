@@ -81,6 +81,7 @@ class AutorizacionPorUsuarioTest {
 
                 Arguments.of("GET",    "/api/gamificacion/saldo/%d"),
                 Arguments.of("GET",    "/api/gamificacion/logros/usuario/%d"),
+                Arguments.of("GET",    "/api/gamificacion/logros/progreso/%d"),
                 Arguments.of("GET",    "/api/gamificacion/productos/usuario/%d"),
                 Arguments.of("POST",   "/api/gamificacion/productos/comprar/%d/1"),
                 Arguments.of("POST",   "/api/gamificacion/productos/otorgar/%d/1"),
@@ -88,6 +89,7 @@ class AutorizacionPorUsuarioTest {
                 Arguments.of("POST",   "/api/gamificacion/productos/equipar/%d/1"),
                 Arguments.of("POST",   "/api/gamificacion/productos/desequipar/%d/1"),
                 Arguments.of("POST",   "/api/gamificacion/productos/usar/%d/1"),
+                Arguments.of("GET",    "/api/gamificacion/recetario/%d"),
 
                 Arguments.of("GET",    "/api/habitos/usuario/%d/resumen"),
                 Arguments.of("GET",    "/api/habitos/usuario/%d/hoy"),

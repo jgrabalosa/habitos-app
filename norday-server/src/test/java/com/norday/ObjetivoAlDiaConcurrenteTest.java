@@ -10,7 +10,6 @@ import com.norday.habitos.model.Frecuencia;
 import com.norday.habitos.model.Habito;
 import com.norday.habitos.model.HabitoObjetivo;
 import com.norday.habitos.model.Objetivo;
-import com.norday.habitos.model.Racha;
 import com.norday.habitos.model.Ritmo;
 import com.norday.habitos.model.Unidad;
 import com.norday.habitos.service.HabitoService;
@@ -108,7 +107,6 @@ class ObjetivoAlDiaConcurrenteTest {
             em.persist(habito);
             em.persist(new HabitoObjetivo(habito, inicio, new Objetivo(Unidad.MINUTOS, Frecuencia.DIARIO, 1, 30, null)));
             em.persist(new HabitoObjetivo(habito, hoy, new Objetivo(Unidad.MINUTOS, Frecuencia.DIARIO, 1, 45, null)));
-            em.persist(new Racha(habito, hoy));
             em.persist(new Ritmo(habito, hoy));
             Producto pausa = productoDAO.findByCodigo("PAUSA_HABITO");
             em.persist(new UsuarioProducto(usuario, pausa, 1));

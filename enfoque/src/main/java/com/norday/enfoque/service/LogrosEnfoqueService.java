@@ -84,7 +84,7 @@ public class LogrosEnfoqueService {
         dar(usuario, MANANA, hora < HORA_MANANA);
         dar(usuario, NOCHE, hora >= HORA_NOCHE);
 
-        int dias = sesionDAO.diasConSesion(usuarioId);
+        int dias = diasConSesion(usuarioId);
         for (int umbral : DIAS) {
             dar(usuario, LogrosEnfoqueInitializer.dias(umbral), dias >= umbral);
         }
@@ -92,10 +92,28 @@ public class LogrosEnfoqueService {
         for (int umbral : RACHAS) {
             dar(usuario, LogrosEnfoqueInitializer.racha(umbral), racha >= umbral);
         }
-        long horas = sesionDAO.minutosTotales(usuarioId) / 60;
+        long horas = horasTotales(usuarioId);
         for (int umbral : HORAS) {
             dar(usuario, LogrosEnfoqueInitializer.horas(umbral), horas >= umbral);
         }
+    }
+
+    // Las cuentas de abajo las usan también los logros al otorgarse y el progreso
+    // de sus series (ProgresoSeriesEnfoque): una sola cuenta para los dos.
+
+    /** Los días distintos con alguna sesión que cuenta. */
+    public int diasConSesion(int usuarioId) {
+        return sesionDAO.diasConSesion(usuarioId);
+    }
+
+    /** Las horas enteras de todas las sesiones que cuentan. */
+    public long horasTotales(int usuarioId) {
+        return sesionDAO.minutosTotales(usuarioId) / 60;
+    }
+
+    /** La duración objetivo, en minutos, de la sesión COMPLETADA más larga; 0 si ninguna. */
+    public int sesionMasLarga(int usuarioId) {
+        return sesionDAO.duracionObjetivoMaxCompletada(usuarioId);
     }
 
     private void dar(Usuario usuario, String codigo, boolean merece) {
@@ -116,7 +134,7 @@ public class LogrosEnfoqueService {
      * (el de la sesión nueva, que ya está guardada). Una sesión que llega
      * tarde de la cola mide su racha hasta su día.
      */
-    int rachaHasta(int usuarioId, LocalDate dia) {
+    public int rachaHasta(int usuarioId, LocalDate dia) {
         List<LocalDate> dias = sesionDAO.diasQueCuentanHasta(usuarioId, dia);
         LocalDate esperado = dia;
         int racha = 0;

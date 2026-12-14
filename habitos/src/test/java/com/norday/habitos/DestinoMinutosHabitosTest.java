@@ -18,7 +18,7 @@ import com.norday.habitos.repository.IHabitoDAO;
 import com.norday.habitos.repository.IRegistroDAO;
 import com.norday.habitos.service.DestinoMinutosHabitos;
 import com.norday.habitos.service.ObjetivoService;
-import com.norday.habitos.service.RachaService;
+import com.norday.habitos.service.DiaUsuario;
 import com.norday.habitos.service.RegistroService;
 import com.norday.habitos.service.RegistroService.Solicitud;
 import org.junit.jupiter.api.BeforeEach;
@@ -67,7 +67,7 @@ class DestinoMinutosHabitosTest {
     @Mock private IUsuarioDAO usuarioDAO;
     @Mock private RegistroService registroService;
     @Mock private ObjetivoService objetivoService;
-    @Mock private RachaService rachaService;
+    @Mock private DiaUsuario diaUsuario;
     @Mock private PlatformTransactionManager transactionManager;
     @Mock private TransactionStatus estadoTx;
 
@@ -83,7 +83,7 @@ class DestinoMinutosHabitosTest {
         usuario.setUsuarioId(7);
         leer = habito(10, "Leer", new Objetivo(Unidad.MINUTOS, Frecuencia.DIARIO, 1, 30, null));
         when(habitoDAO.findById(10)).thenReturn(leer);
-        when(rachaService.hoyDe(any(Habito.class))).thenReturn(HOY);
+        when(diaUsuario.hoyDe(any(Habito.class))).thenReturn(HOY);
         when(objetivoService.historiales(anyList())).thenAnswer(i -> {
             Map<Integer, HistorialObjetivos> mapa = new HashMap<>();
             for (Object h : (List<?>) i.getArgument(0)) {
@@ -221,7 +221,7 @@ class DestinoMinutosHabitosTest {
 
     @Test
     void rechaza_semanaPasada_elDomingoVistoElLunes() {
-        when(rachaService.hoyDe(any(Habito.class))).thenReturn(LocalDate.of(2026, 10, 12));
+        when(diaUsuario.hoyDe(any(Habito.class))).thenReturn(LocalDate.of(2026, 10, 12));
         rechazado(aportar(10, 25, LocalDate.of(2026, 10, 11)), DestinoMinutosHabitos.MOTIVO_SEMANA_PASADA);
     }
 

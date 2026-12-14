@@ -7,6 +7,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+
 /**
  * Siembra los logros propios de Norday Focus (16-nov-2026): sesiones, días,
  * racha, horas y horario. Los concede LogrosEnfoqueService al guardar una
@@ -77,11 +81,36 @@ public class LogrosEnfoqueInitializer implements CommandLineRunner {
             {SESION_120, "Maratón", "Completa una sesión de 120 minutos", "Volumen", "Dificil", "250"},
             {CUATRO, "Cuatro seguidas", "Completa 4 sesiones en un día", "Volumen", "Medio", "100"},
             {SIN_RENDIRSE, "Sin rendirse", "Haz 10 sesiones seguidas sin perder ninguna", "Constancia", "Medio", "100"},
-            {TOPE, "Al máximo", "Llega al tope de puntos de las sesiones en un día", "Volumen", "Medio", "100"},
+            {TOPE, "Al máximo", "Llega al tope de monedas de las sesiones en un día", "Volumen", "Medio", "100"},
             // Horario, en la zona del usuario (categoría Variedad)
             {MANANA, "A primera hora", "Empieza una sesión antes de las 8:00", "Variedad", "Facil", "50"},
             {NOCHE, "Turno de noche", "Empieza una sesión a las 22:00 o más tarde", "Variedad", "Facil", "50"},
     };
+
+    /** Medallas de cada escalón, en el orden de DIAS / RACHAS / HORAS. */
+    private static final String[] MEDALLAS = {"BRONCE", "PLATA", "ORO", "DIAMANTE"};
+
+    /**
+     * Series de medallas: código → {serie, escalón, medalla}. Lo que no esté
+     * aquí queda suelto (las tres columnas a null).
+     */
+    static final Map<String, String[]> SERIES = series();
+
+    private static Map<String, String[]> series() {
+        Map<String, String[]> m = new LinkedHashMap<>();
+        for (int i = 0; i < DIAS.length; i++) {
+            m.put(dias(DIAS[i]), new String[]{"ENFOQUE_DIAS", String.valueOf(DIAS[i]), MEDALLAS[i]});
+        }
+        for (int i = 0; i < RACHAS.length; i++) {
+            m.put(racha(RACHAS[i]), new String[]{"ENFOQUE_SEGUIDOS", String.valueOf(RACHAS[i]), MEDALLAS[i]});
+        }
+        for (int i = 0; i < HORAS.length; i++) {
+            m.put(horas(HORAS[i]), new String[]{"ENFOQUE_HORAS", String.valueOf(HORAS[i]), MEDALLAS[i]});
+        }
+        m.put(SESION_60, new String[]{"ENFOQUE_SESION", "60", "BRONCE"});
+        m.put(SESION_120, new String[]{"ENFOQUE_SESION", "120", "PLATA"});
+        return m;
+    }
 
     @Autowired
     private ILogroDAO logroDAO;
@@ -89,18 +118,46 @@ public class LogrosEnfoqueInitializer implements CommandLineRunner {
     @Override
     public void run(String... args) {
         int creados = 0;
+        int corregidos = 0;
         for (String[] datos : LOGROS) {
-            if (logroDAO.findByCodigo(datos[0]) != null) {
-                continue; // ya existe, no lo tocamos
+            String[] serie = SERIES.get(datos[0]);
+            Logro existente = logroDAO.findByCodigo(datos[0]);
+            if (existente != null) {
+                // Ya existe: solo se ponen al día serie, escalón y medalla.
+                if (alinear(existente, serie)) {
+                    logroDAO.update(existente);
+                    corregidos++;
+                }
+                continue;
             }
-            logroDAO.save(new Logro(datos[0], datos[1], datos[2], datos[3], datos[4],
-                    Integer.parseInt(datos[5]), null, APP));
+            Logro nuevo = new Logro(datos[0], datos[1], datos[2], datos[3], datos[4],
+                    Integer.parseInt(datos[5]), null, APP);
+            alinear(nuevo, serie);
+            logroDAO.save(nuevo);
             creados++;
+        }
+        if (corregidos > 0) {
+            log.info("Logros de Norday Focus con la serie puesta al día: {}", corregidos);
         }
         if (creados > 0) {
             log.info("Logros de Norday Focus nuevos creados: {}", creados);
         } else {
             log.info("Logros de Norday Focus: nada nuevo que crear (todos ya existían).");
         }
+    }
+
+    /** Pone serie, escalón y medalla; devuelve true si algo cambió. {@code serie} null = suelto. */
+    private static boolean alinear(Logro logro, String[] serie) {
+        String s = serie == null ? null : serie[0];
+        Integer e = serie == null ? null : Integer.valueOf(serie[1]);
+        String m = serie == null ? null : serie[2];
+        boolean igual = Objects.equals(logro.getSerie(), s)
+                && Objects.equals(logro.getEscalon(), e)
+                && Objects.equals(logro.getMedalla(), m);
+        if (igual) return false;
+        logro.setSerie(s);
+        logro.setEscalon(e);
+        logro.setMedalla(m);
+        return true;
     }
 }

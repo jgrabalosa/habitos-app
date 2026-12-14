@@ -3,9 +3,8 @@ package com.norday;
 import com.norday.core.model.Usuario;
 import com.norday.habitos.model.Frecuencia;
 import com.norday.habitos.model.Habito;
-import com.norday.habitos.model.Racha;
 import com.norday.habitos.model.Ritmo;
-import com.norday.habitos.service.RachaService;
+import com.norday.habitos.service.DiaUsuario;
 import com.norday.habitos.service.RegistroService;
 import com.norday.habitos.service.RitmoService;
 import jakarta.persistence.EntityManager;
@@ -34,7 +33,7 @@ import static org.mockito.Mockito.doReturn;
  * test—; hace falta la aplicación ensamblada y la base de datos.
  *
  * Semana de referencia: el lunes 5-oct-2026. "Hoy" es siempre el miércoles 7:
- * se fija en RachaService.hoyDe, que es por donde RegistroService lee el
+ * se fija en DiaUsuario.hoyDe, que es por donde RegistroService lee el
  * reloj. Las cifras salen de una simulación aparte, no de CalculoRitmo.
  */
 @SpringBootTest
@@ -53,14 +52,14 @@ class RitmoIdaYVueltaTest {
     private RitmoService ritmoService;
 
     @MockitoSpyBean
-    private RachaService rachaService;
+    private DiaUsuario diaUsuario;
 
     @PersistenceContext
     private EntityManager em;
 
     private int habitoId;
 
-    /** Un hábito creado hace meses, con su racha y su ancla en el lunes. */
+    /** Un hábito creado hace meses, con su ancla en el lunes. */
     private void unHabito(Frecuencia frecuencia, int meta) {
         Usuario usuario = new Usuario();
         usuario.setNombre("Test Ritmo");
@@ -76,12 +75,11 @@ class RitmoIdaYVueltaTest {
         Habito habito = new Habito("Hábito de ida y vuelta", "Descripción", frecuencia, meta,
                 usuario, null, LocalDate.of(2026, 1, 1));
         em.persist(habito);
-        em.persist(new Racha(habito, LUNES));
         em.persist(new Ritmo(habito, LUNES));
         em.flush();
         habitoId = habito.getHabitoId();
 
-        doReturn(MIERCOLES).when(rachaService).hoyDe(any(Habito.class));
+        doReturn(MIERCOLES).when(diaUsuario).hoyDe(any(Habito.class));
     }
 
     /**

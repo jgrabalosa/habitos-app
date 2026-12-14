@@ -9,7 +9,6 @@ import com.norday.habitos.repository.ICategoriaDAO;
 import com.norday.habitos.repository.IHabitoDAO;
 import com.norday.habitos.repository.IHabitoObjetivoDAO;
 import com.norday.habitos.repository.IHitoPagadoDAO;
-import com.norday.habitos.repository.IRachaDAO;
 import com.norday.habitos.repository.IRegistroDAO;
 import com.norday.habitos.repository.IReversionRegistroDAO;
 import com.norday.habitos.repository.IRitmoDAO;
@@ -20,7 +19,7 @@ import java.util.List;
 /**
  * Borra los datos del dominio "hábitos" de un usuario, incluido el registro de
  * avisos de la app (aviso_app, que solo cuelga del usuario). El orden interno
- * importa: libro de hitos, registros, rachas, ritmos e historial de
+ * importa: libro de hitos, registros, ritmos e historial de
  * objetivos antes que los hábitos
  * de los que cuelgan. El libro de hitos va antes que los registros, porque
  * también apunta a ellos.
@@ -33,9 +32,6 @@ public class LimpiadorHabitos implements LimpiadorDatosUsuario {
 
     @Autowired
     private IRegistroDAO registroDAO;
-
-    @Autowired
-    private IRachaDAO rachaDAO;
 
     @Autowired
     private IRitmoDAO ritmoDAO;
@@ -60,14 +56,13 @@ public class LimpiadorHabitos implements LimpiadorDatosUsuario {
         // 0. Borrar el registro de avisos de la app: solo cuelga del usuario
         avisoAppDAO.deleteByUsuario(usuario.getUsuarioId());
 
-        // 1. Borrar libro de hitos, registros, rachas, ritmos e historial de
+        // 1. Borrar libro de hitos, registros, ritmos e historial de
         //    objetivos de todos sus hábitos
         List<Habito> habitos = habitoDAO.findByPropietario(usuario);
         for (Habito habito : habitos) {
             hitoPagadoDAO.deleteByHabito(habito.getHabitoId());
             reversionRegistroDAO.deleteByHabito(habito.getHabitoId());
             registroDAO.deleteByHabito(habito.getHabitoId());
-            rachaDAO.deleteByHabito(habito.getHabitoId());
             ritmoDAO.deleteByHabito(habito.getHabitoId());
             objetivoDAO.deleteByHabito(habito.getHabitoId());
         }

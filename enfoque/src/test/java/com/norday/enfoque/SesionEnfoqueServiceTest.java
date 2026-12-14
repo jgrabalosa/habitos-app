@@ -12,6 +12,7 @@ import com.norday.enfoque.model.dto.PeticionSesionDTO;
 import com.norday.enfoque.model.dto.PeticionSesionDTO.DestinoDTO;
 import com.norday.enfoque.repository.ISesionEnfoqueDAO;
 import com.norday.enfoque.service.DestinoNoDisponibleException;
+import com.norday.enfoque.service.EtiquetaEnfoqueService;
 import com.norday.enfoque.service.RelojEnfoque;
 import com.norday.enfoque.service.PremioEnfoqueService;
 import com.norday.enfoque.service.PremioEnfoqueService.Premio;
@@ -65,6 +66,8 @@ class SesionEnfoqueServiceTest {
     @Mock private RelojEnfoque reloj;
     @Mock private PlatformTransactionManager transactionManager;
     @Mock private PremioEnfoqueService premioService;
+    /** Sin stubs, ninguna etiqueta vale: paraSesion devuelve null (las etiquetas, en EtiquetasEnfoqueTest). */
+    @Mock private EtiquetaEnfoqueService etiquetaService;
 
     private SesionEnfoqueService servicio;
     private Usuario usuario;
@@ -80,6 +83,7 @@ class SesionEnfoqueServiceTest {
         ReflectionTestUtils.setField(servicio, "reloj", reloj);
         ReflectionTestUtils.setField(servicio, "transactionManager", transactionManager);
         ReflectionTestUtils.setField(servicio, "premioService", premioService);
+        ReflectionTestUtils.setField(servicio, "etiquetaService", etiquetaService);
         when(premioService.pagar(any(), any())).thenReturn(Premio.NADA);
         usuario = new Usuario();
         usuario.setUsuarioId(7);

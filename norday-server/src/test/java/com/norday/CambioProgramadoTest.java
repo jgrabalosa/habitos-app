@@ -7,7 +7,6 @@ import com.norday.habitos.model.Frecuencia;
 import com.norday.habitos.model.Habito;
 import com.norday.habitos.model.HabitoObjetivo;
 import com.norday.habitos.model.Objetivo;
-import com.norday.habitos.model.Racha;
 import com.norday.habitos.model.Registro;
 import com.norday.habitos.model.Ritmo;
 import com.norday.habitos.model.dto.FilaHoyDTO;
@@ -15,7 +14,7 @@ import com.norday.habitos.model.dto.HabitoDetalleDTO;
 import com.norday.habitos.model.dto.HoyDTO;
 import com.norday.habitos.service.HabitoService;
 import com.norday.habitos.service.HoyService;
-import com.norday.habitos.service.RachaService;
+import com.norday.habitos.service.DiaUsuario;
 import com.norday.habitos.service.RegistroService;
 import com.norday.habitos.service.RitmoService;
 import jakarta.persistence.EntityManager;
@@ -44,7 +43,7 @@ import static org.mockito.Mockito.doReturn;
  *
  * Semana de referencia: lunes 5 a domingo 11 de octubre de 2026. El "hoy"
  * de HabitoService.actualizar y de RegistroService se fija en
- * RachaService.hoyDe; el de Hoy y el del ritmo se pasa a mano.
+ * DiaUsuario.hoyDe; el de Hoy y el del ritmo se pasa a mano.
  */
 @SpringBootTest
 @Transactional
@@ -71,7 +70,7 @@ class CambioProgramadoTest {
     private RitmoService ritmoService;
 
     @MockitoSpyBean
-    private RachaService rachaService;
+    private DiaUsuario diaUsuario;
 
     @PersistenceContext
     private EntityManager em;
@@ -94,7 +93,6 @@ class CambioProgramadoTest {
 
         Habito habito = new Habito("Leer", "Descripción", Frecuencia.DIARIO, 1, usuario, null, INICIO);
         em.persist(habito);
-        em.persist(new Racha(habito, LUNES));
         em.persist(new Ritmo(habito, LUNES));
         em.flush();
         usuarioId = usuario.getUsuarioId();
@@ -102,7 +100,7 @@ class CambioProgramadoTest {
     }
 
     private void hoyEs(LocalDate dia) {
-        doReturn(dia).when(rachaService).hoyDe(any(Habito.class));
+        doReturn(dia).when(diaUsuario).hoyDe(any(Habito.class));
     }
 
     private void registros(LocalDate... fechas) {

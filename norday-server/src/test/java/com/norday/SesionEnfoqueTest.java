@@ -11,13 +11,12 @@ import com.norday.habitos.model.Habito;
 import com.norday.habitos.model.HabitoObjetivo;
 import com.norday.habitos.model.Objetivo;
 import com.norday.habitos.model.OrigenRegistro;
-import com.norday.habitos.model.Racha;
 import com.norday.habitos.model.Registro;
 import com.norday.habitos.model.Ritmo;
 import com.norday.habitos.model.Unidad;
 import com.norday.habitos.service.DestinoMinutosHabitos;
 import com.norday.habitos.service.HabitoService;
-import com.norday.habitos.service.RachaService;
+import com.norday.habitos.service.DiaUsuario;
 import com.norday.habitos.service.RegistroService;
 import com.norday.habitos.service.RegistroService.Solicitud;
 import jakarta.persistence.EntityManager;
@@ -69,7 +68,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * los limpiadores (también LimpiadorEnfoque, con la FK real).
  *
  * "Ahora" es el viernes 9-oct-2026 a las 10:00 de Madrid (RelojEnfoque) y
- * "hoy" de los hábitos, ese viernes (RachaService.hoyDe).
+ * "hoy" de los hábitos, ese viernes (DiaUsuario.hoyDe).
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -93,7 +92,7 @@ class SesionEnfoqueTest {
     @Autowired private TransactionTemplate tx;
 
     @MockitoSpyBean
-    private RachaService rachaService;
+    private DiaUsuario diaUsuario;
 
     @MockitoSpyBean
     private RelojEnfoque reloj;
@@ -118,7 +117,7 @@ class SesionEnfoqueTest {
 
     private void ahora(Instant ahora, LocalDate hoy) {
         doReturn(ahora).when(reloj).ahora();
-        doReturn(hoy).when(rachaService).hoyDe(any(Habito.class));
+        doReturn(hoy).when(diaUsuario).hoyDe(any(Habito.class));
     }
 
     private int usuario() {
@@ -151,7 +150,6 @@ class SesionEnfoqueTest {
             h.setActivo(activo);
             em.persist(h);
             em.persist(new HabitoObjetivo(h, INICIO, objetivo));
-            em.persist(new Racha(h, INICIO));
             em.persist(new Ritmo(h, INICIO));
             return h.getHabitoId();
         });

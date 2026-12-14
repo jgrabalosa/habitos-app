@@ -1,4 +1,4 @@
-# Zona horaria, locale y rachas
+# Zona horaria y locale
 
 Movido desde `CLAUDE.md` (T-005a).
 
@@ -14,8 +14,7 @@ Toma la del sistema operativo: en el VPS es `Europe/Madrid`. Nada del
 código debe depender de ese valor. Lo que necesite UTC lo pide explícito,
 como hacen los sellos de auditoría del párrafo anterior.
 
-La racha no depende de ningún cron: `Racha` guarda `periodoMetaAlcanzada`
-(el inicio del periodo en que se cumplió la meta) y el sello se autocaduca
-al cambiar de periodo. La rotura es perezosa y se normaliza al leer, en
-`RachaService.rachaActualVigente`. Ningún barrido decide sobre rachas; el
-scheduler solo avisa.
+El «hoy» de un hábito (completar, deshacer, poner al día el objetivo, los
+destinos de minutos de Focus) sale de `DiaUsuario.hoyDe`, en la zona de su
+dueño: es la única lectura del reloj de esos caminos, y los tests la fijan
+ahí. Antes vivía en `RachaService`, retirado con la racha (T-150).

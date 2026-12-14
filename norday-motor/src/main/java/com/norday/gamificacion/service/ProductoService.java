@@ -6,11 +6,14 @@ import com.norday.core.exception.RecursoNoEncontradoException;
 import com.norday.core.model.Usuario;
 import com.norday.core.repository.IUsuarioDAO;
 import com.norday.core.service.ZonaUsuarioService;
+import com.norday.gamificacion.model.ComidaProbada;
 import com.norday.gamificacion.model.Producto;
 import com.norday.gamificacion.model.UsuarioProducto;
 import com.norday.gamificacion.model.dto.OfertaDTO;
 import com.norday.gamificacion.model.dto.ProductoCatalogoDTO;
+import com.norday.gamificacion.model.dto.RecetarioComidaDTO;
 import com.norday.gamificacion.model.dto.ResultadoExperienciaDTO;
+import com.norday.gamificacion.repository.IComidaProbadaDAO;
 import com.norday.gamificacion.repository.IOfertaDAO;
 import com.norday.gamificacion.repository.IProductoDAO;
 import com.norday.gamificacion.repository.IUsuarioEquipadoDAO;
@@ -71,6 +74,9 @@ public class ProductoService {
 
     @Autowired
     private IUsuarioEquipadoDAO usuarioEquipadoDAO;
+
+    @Autowired
+    private IComidaProbadaDAO comidaProbadaDAO;
 
     @Autowired
     private ZonaUsuarioService zonaUsuarioService;
@@ -437,6 +443,7 @@ public class ProductoService {
 
         // Por código, no por categoría: mañana puede haber consumibles que no den XP
         int xpGanada = 0;
+        boolean primeraVez = false;
         if (codigo.startsWith("COMIDA_")) {
             ResultadoExperienciaDTO resultadoXp = mascotaService.ganarExperiencia(
                     usuario.getUsuarioId(), XP_POR_COMIDA);
@@ -444,14 +451,111 @@ public class ProductoService {
             subioNivel = resultadoXp.isSubioNivel();
             nivelNuevo = resultadoXp.getNivelNuevo();
             xpGanada = XP_POR_COMIDA;
+            primeraVez = apuntarEnRecetario(usuario, producto);
         }
 
         return Map.of(
                 "codigoConsumido", codigo,
                 "subioNivel", subioNivel,
                 "nivelNuevo", nivelNuevo,
-                "xpGanada", xpGanada
+                "xpGanada", xpGanada,
+                "primeraVez", primeraVez
         );
+    }
+
+    /**
+     * Apunta la comida en el recetario: la fila nueva si es la primera vez que
+     * el usuario la come, y si no, una vez más. Después mira los logros del
+     * recetario. Devuelve si era la primera vez. Con el usuario ya bloqueado.
+     */
+    private boolean apuntarEnRecetario(Usuario usuario, Producto producto) {
+        int usuarioId = usuario.getUsuarioId();
+        ComidaProbada probada = comidaProbadaDAO.find(usuarioId, producto.getProductoId());
+        boolean primeraVez = probada == null;
+        if (primeraVez) {
+            comidaProbadaDAO.save(new ComidaProbada(usuarioId, producto.getProductoId(), reloj.ahora()));
+        } else {
+            probada.setVeces(probada.getVeces() + 1);
+        }
+        if (primeraVez) {
+            otorgarLogrosDeRecetario(usuario);
+        }
+        return primeraVez;
+    }
+
+    /**
+     * RECETARIO_3 al llegar a tres comidas distintas; RECETARIO_COMPLETO cuando
+     * lo probado cubre todas las comidas a la venta hoy ([comidasALaVenta]; sin
+     * mirar versión). Las de temporada fuera de su temporada no cuentan: quien
+     * empieza en marzo no espera al invierno para completarlo (Quim, 12-dic,
+     * auditoría de la economía). Lo ya concedido no se quita.
+     */
+    private void otorgarLogrosDeRecetario(Usuario usuario) {
+        java.util.Set<Integer> probadas = comidaProbadaDAO.findByUsuario(usuario.getUsuarioId()).stream()
+                .map(ComidaProbada::getProductoId)
+                .collect(Collectors.toSet());
+        if (probadas.size() >= 3) {
+            logroService.otorgarSiNoTiene(usuario, "RECETARIO_3");
+        }
+        List<Integer> aLaVenta = comidasALaVenta();
+        if (!aLaVenta.isEmpty() && probadas.containsAll(aLaVenta)) {
+            logroService.otorgarSiNoTiene(usuario, "RECETARIO_COMPLETO");
+        }
+    }
+
+    /**
+     * Los ids de las comidas activas que hoy (en UTC, como el catálogo) se
+     * pueden comprar: sin ofertas, o con una que incluye hoy. Una de temporada
+     * cuya oferta ya acabó, o que aún no ha empezado, no está a la venta.
+     */
+    private List<Integer> comidasALaVenta() {
+        List<Producto> activas = comidasActivas();
+        Map<Integer, List<OfertaDTO>> ofertas = ofertaDAO.deProductos(
+                        activas.stream().map(Producto::getProductoId).toList())
+                .stream()
+                .collect(Collectors.groupingBy(OfertaDTO::productoId));
+        // Como el catálogo: el reloj, solo si hay ofertas que mirar.
+        LocalDate hoyUtc = ofertas.isEmpty() ? null : LocalDate.ofInstant(reloj.ahora(), ZoneOffset.UTC);
+        return activas.stream()
+                .filter(p -> {
+                    List<OfertaDTO> suyas = ofertas.getOrDefault(p.getProductoId(), List.of());
+                    return suyas.isEmpty() || vigente(suyas, hoyUtc).isPresent();
+                })
+                .map(Producto::getProductoId)
+                .toList();
+    }
+
+    private List<Producto> comidasActivas() {
+        return productoDAO.findActivos().stream()
+                .filter(p -> p.getCodigo() != null && p.getCodigo().startsWith("COMIDA_"))
+                .toList();
+    }
+
+    /**
+     * El recetario de un usuario, en el orden del catálogo: cada comida que su
+     * cliente puede ver (activa y con versión mínima alcanzada, esté a la venta
+     * o no) y las que ya probó aunque su core no las vea. aLaVenta = hoy sale en
+     * catalogoConOfertas para ese cliente.
+     */
+    @Transactional(readOnly = true)
+    public List<RecetarioComidaDTO> recetario(int usuarioId, String appId, String versionCore) {
+        Map<Integer, ComidaProbada> probadas = comidaProbadaDAO.findByUsuario(usuarioId).stream()
+                .collect(Collectors.toMap(ComidaProbada::getProductoId, c -> c));
+        java.util.Set<Integer> enVenta = catalogoConOfertas(appId, versionCore).stream()
+                .map(d -> d.getProducto().getProductoId())
+                .collect(Collectors.toSet());
+        return productoDAO.findAll().stream()
+                .filter(p -> p.getCodigo() != null && p.getCodigo().startsWith("COMIDA_"))
+                .filter(p -> probadas.containsKey(p.getProductoId())
+                        || (p.isActivo() && VersionCore.alcanza(versionCore, p.getVersionMinimaCore())))
+                .map(p -> {
+                    ComidaProbada c = probadas.get(p.getProductoId());
+                    return new RecetarioComidaDTO(p.getCodigo(), p.getNombre(), c != null,
+                            c == null ? null : c.getPrimeraVez(),
+                            c == null ? 0 : c.getVeces(),
+                            enVenta.contains(p.getProductoId()));
+                })
+                .toList();
     }
 
     /**
@@ -508,7 +612,8 @@ public class ProductoService {
     }
 
     /**
-     * La alfombra de la casa de Nori, puesta en el sitio Suelo, con la
+     * La alfombra de la casa de Nori, puesta en su casilla (alfombra, la
+     * categoría del producto), con la
      * elección de identidad (T-068a). Solo la regala un core que sabe pintarla
      * (la versión 0.65.0 o más): una APK más vieja no la ve ni la pinta, y el
      * inventario no se filtra por core, así que sin esta comprobación recibiría

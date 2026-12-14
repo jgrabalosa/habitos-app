@@ -10,7 +10,6 @@ import com.norday.habitos.model.Habito;
 import com.norday.habitos.model.HabitoObjetivo;
 import com.norday.habitos.model.Objetivo;
 import com.norday.habitos.model.OrigenRegistro;
-import com.norday.habitos.model.Racha;
 import com.norday.habitos.model.Registro;
 import com.norday.habitos.model.Ritmo;
 import com.norday.habitos.model.Unidad;
@@ -116,7 +115,6 @@ class CompletarDosHabitosConcurrenteTest {
         habito.setMinutosObjetivo(30);
         em.persist(habito);
         em.persist(new HabitoObjetivo(habito, inicio, objetivo));
-        em.persist(new Racha(habito, hoy));
         em.persist(new Ritmo(habito, hoy));
         for (int dias = 1; dias <= diasPreviosHechos; dias++) {
             Registro hecho = new Registro(habito, true, null, hoy.minusDays(dias));

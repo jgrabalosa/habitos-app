@@ -6,7 +6,6 @@ import com.norday.habitos.repository.ICategoriaDAO;
 import com.norday.habitos.repository.IHabitoDAO;
 import com.norday.habitos.repository.IHabitoObjetivoDAO;
 import com.norday.habitos.repository.IHitoPagadoDAO;
-import com.norday.habitos.repository.IRachaDAO;
 import com.norday.habitos.repository.IRegistroDAO;
 import com.norday.habitos.repository.IReversionRegistroDAO;
 import com.norday.habitos.repository.IRitmoDAO;
@@ -28,7 +27,6 @@ class LimpiadorHabitosAvisosTest {
 
     @Mock private IHabitoDAO habitoDAO;
     @Mock private IRegistroDAO registroDAO;
-    @Mock private IRachaDAO rachaDAO;
     @Mock private IRitmoDAO ritmoDAO;
     @Mock private ICategoriaDAO categoriaDAO;
     @Mock private IReversionRegistroDAO reversionRegistroDAO;

@@ -3,7 +3,11 @@ package com.norday.gamificacion.service;
 import com.norday.core.model.Usuario;
 import com.norday.core.service.ExportacionDatosService;
 import com.norday.core.service.ExportadorDatosUsuario;
+import com.norday.gamificacion.model.ComidaProbada;
 import com.norday.gamificacion.model.Mascota;
+import com.norday.gamificacion.model.Producto;
+import com.norday.gamificacion.repository.IComidaProbadaDAO;
+import com.norday.gamificacion.repository.IProductoDAO;
 import com.norday.gamificacion.model.UsuarioLogro;
 import com.norday.gamificacion.model.UsuarioMoneda;
 import com.norday.gamificacion.model.UsuarioProducto;
@@ -36,6 +40,12 @@ public class ExportadorGamificacion implements ExportadorDatosUsuario {
     @Autowired
     private IMascotaDAO mascotaDAO;
 
+    @Autowired
+    private IComidaProbadaDAO comidaProbadaDAO;
+
+    @Autowired
+    private IProductoDAO productoDAO;
+
     @Override
     public String seccion() {
         return "gamificacion";
@@ -55,7 +65,19 @@ public class ExportadorGamificacion implements ExportadorDatosUsuario {
                 .map(this::datosProducto)
                 .collect(Collectors.toList()));
         datos.put("mascota", datosMascota(mascotaDAO.findByUsuarioId(usuario.getUsuarioId())));
+        datos.put("recetario", comidaProbadaDAO.findByUsuario(usuario.getUsuarioId()).stream()
+                .map(this::datosComidaProbada)
+                .collect(Collectors.toList()));
         return datos;
+    }
+
+    private Map<String, Object> datosComidaProbada(ComidaProbada comida) {
+        Producto producto = productoDAO.findById(comida.getProductoId());
+        Map<String, Object> mapa = new LinkedHashMap<>();
+        mapa.put("codigo", producto == null ? null : producto.getCodigo());
+        mapa.put("primeraVez", ExportacionDatosService.texto(comida.getPrimeraVez()));
+        mapa.put("veces", comida.getVeces());
+        return mapa;
     }
 
     private Map<String, Object> datosLogro(UsuarioLogro usuarioLogro) {

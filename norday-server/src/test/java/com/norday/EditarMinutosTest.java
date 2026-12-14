@@ -6,7 +6,6 @@ import com.norday.habitos.model.Frecuencia;
 import com.norday.habitos.model.Habito;
 import com.norday.habitos.model.HabitoObjetivo;
 import com.norday.habitos.model.Objetivo;
-import com.norday.habitos.model.Racha;
 import com.norday.habitos.model.Registro;
 import com.norday.habitos.model.Ritmo;
 import com.norday.habitos.model.Unidad;
@@ -14,7 +13,7 @@ import com.norday.habitos.model.dto.HoyDTO;
 import com.norday.habitos.repository.IHabitoObjetivoDAO;
 import com.norday.habitos.service.HabitoService;
 import com.norday.habitos.service.HoyService;
-import com.norday.habitos.service.RachaService;
+import com.norday.habitos.service.DiaUsuario;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.Test;
@@ -49,7 +48,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * con unidad y minutos, anular un cambio programado, dos PUT a la vez, Hoy
  * mirando una semana futura y que /dashboard y /semana ya no existen.
  *
- * "Hoy" es el viernes 9-oct-2026, fijado en RachaService.hoyDe, que es por
+ * "Hoy" es el viernes 9-oct-2026, fijado en DiaUsuario.hoyDe, que es por
  * donde leen el reloj HabitoService.actualizar y la anulación. Las versiones
  * se leen con SQL nativo sobre habito_objetivo.
  */
@@ -72,7 +71,7 @@ class EditarMinutosTest {
     @Autowired private IHabitoObjetivoDAO objetivoDAO;
 
     @MockitoSpyBean
-    private RachaService rachaService;
+    private DiaUsuario diaUsuario;
 
     @PersistenceContext
     private EntityManager em;
@@ -93,7 +92,7 @@ class EditarMinutosTest {
         usuario.setZonaHoraria("Europe/Madrid");
         em.persist(usuario);
         token = jwtUtil.generateToken(usuario.getUsuarioId(), email);
-        doReturn(VIERNES).when(rachaService).hoyDe(any(Habito.class));
+        doReturn(VIERNES).when(diaUsuario).hoyDe(any(Habito.class));
     }
 
     private Habito habito(Objetivo objetivo) {
@@ -104,7 +103,6 @@ class EditarMinutosTest {
         habito.setDiasSemana(objetivo.diasSemana());
         em.persist(habito);
         em.persist(new HabitoObjetivo(habito, INICIO, objetivo));
-        em.persist(new Racha(habito, LUNES));
         em.persist(new Ritmo(habito, LUNES));
         em.flush();
         return habito;
@@ -318,7 +316,7 @@ class EditarMinutosTest {
         assertEquals(List.of(INICIO + " VECES DIARIO 1 null null"), versiones(leer));
 
         // Al día siguiente sigue de veces.
-        doReturn(SABADO).when(rachaService).hoyDe(any(Habito.class));
+        doReturn(SABADO).when(diaUsuario).hoyDe(any(Habito.class));
         Habito manana = leido(leer.getHabitoId());
         habitoService.ponerObjetivoAlDia(manana);
         Habito tras = leido(leer.getHabitoId());

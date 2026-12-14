@@ -1,6 +1,9 @@
 package com.norday.gamificacion.service;
 
+import com.norday.core.model.AppNorday;
+import com.norday.core.model.UsoApp;
 import com.norday.core.model.Usuario;
+import com.norday.core.service.UsoAppService;
 import com.norday.gamificacion.model.Logro;
 import com.norday.gamificacion.model.UsuarioLogro;
 import com.norday.gamificacion.repository.ILogroDAO;
@@ -20,6 +23,9 @@ public class LogroService {
 
     @Autowired
     private UsuarioMonedaService usuarioMonedaService;
+
+    @Autowired
+    private UsoAppService usoAppService;
 
     public List<Logro> catalogoActivo() {
         return logroDAO.findActivos();
@@ -49,6 +55,20 @@ public class LogroService {
             return catalogoActivo();
         }
         return logroDAO.findActivosParaApp(appId);
+    }
+
+    /**
+     * Catálogo de un usuario: lo compartido más lo de las apps que usa
+     * (usuario_app). Sin ninguna fila (no debería pasar tras la V47) recibe
+     * lo compartido y lo de {@code habitos}, la app de siempre.
+     */
+    public List<Logro> catalogoActivoDeUsuario(int usuarioId) {
+        List<String> apps = usoAppService.appsDe(usuarioId).stream()
+                .map(UsoApp::getApp).toList();
+        if (apps.isEmpty()) {
+            apps = List.of(AppNorday.HABITOS);
+        }
+        return logroDAO.findActivosParaApps(apps);
     }
 
     public Logro buscarPorCodigo(String codigo) {

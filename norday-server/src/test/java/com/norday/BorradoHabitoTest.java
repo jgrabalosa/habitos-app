@@ -63,8 +63,7 @@ class BorradoHabitoTest {
         Registro registro = new Registro(habito, true, null, LocalDate.now());
         em.persist(registro);
 
-        ReversionRegistro reversion = new ReversionRegistro(registro, 1, 1,
-                LocalDate.now(), LocalDate.now(), null, null, 10);
+        ReversionRegistro reversion = new ReversionRegistro(registro, null, null, 10);
         em.persist(reversion);
 
         ReversionLogro reversionLogro = new ReversionLogro(reversion, 1);

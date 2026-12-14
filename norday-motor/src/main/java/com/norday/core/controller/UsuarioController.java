@@ -2,6 +2,7 @@ package com.norday.core.controller;
 
 import com.norday.core.model.AppNorday;
 import com.norday.core.model.Usuario;
+import com.norday.core.model.dto.ConvertirInvitadoRequest;
 import com.norday.core.model.dto.ResultadoLoginGoogle;
 import com.norday.core.security.ControladorAutorizado;
 import com.norday.core.security.JwtUtil;
@@ -10,12 +11,14 @@ import com.norday.core.service.ExportacionDatosService;
 import com.norday.core.service.OrigenInstalacionService;
 import com.norday.core.service.PreferenciasService;
 import com.norday.core.service.RecuperacionService;
+import com.norday.core.service.UsoAppService;
 import com.norday.core.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import java.util.List;
 import java.util.Map;
 import jakarta.validation.Valid;
 import org.springframework.validation.BindingResult;
@@ -51,6 +54,9 @@ public class UsuarioController extends ControladorAutorizado {
 
     @Autowired
     private DispositivoService dispositivoService;
+
+    @Autowired
+    private UsoAppService usoAppService;
 
     @PostMapping("/registro")
     public ResponseEntity<?> registrar(@Valid @RequestBody Usuario usuario,
@@ -89,13 +95,7 @@ public class UsuarioController extends ControladorAutorizado {
         try {
             String idTokenString = body.get("idToken");
 
-            GoogleIdTokenVerifier verifier = new GoogleIdTokenVerifier.Builder(
-                    new NetHttpTransport(), GsonFactory.getDefaultInstance())
-                    .setAudience(Collections.singletonList(
-                            "1086143132391-vprrrjr7s3u12q544flm2tclllj61ami.apps.googleusercontent.com"))
-                    .build();
-
-            GoogleIdToken idToken = verifier.verify(idTokenString);
+            GoogleIdToken idToken = verificarTokenGoogle(idTokenString);
             if (idToken == null) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Token de Google inválido");
             }
@@ -116,6 +116,152 @@ public class UsuarioController extends ControladorAutorizado {
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Error al verificar token de Google");
         }
+    }
+
+    /** Verifica un idToken de Google (audiencia de la app). null si no es válido; puede lanzar. */
+    private GoogleIdToken verificarTokenGoogle(String idTokenString) throws Exception {
+        GoogleIdTokenVerifier verifier = new GoogleIdTokenVerifier.Builder(
+                new NetHttpTransport(), GsonFactory.getDefaultInstance())
+                .setAudience(Collections.singletonList(
+                        "1086143132391-vprrrjr7s3u12q544flm2tclllj61ami.apps.googleusercontent.com"))
+                .build();
+        return verifier.verify(idTokenString);
+    }
+
+    @Autowired
+    private jakarta.validation.Validator validador;
+
+    @PostMapping("/{id}/convertir")
+    public ResponseEntity<?> convertir(@PathVariable int id,
+                                       @RequestBody ConvertirInvitadoRequest body,
+                                       Authentication authentication) {
+        if (!esElUsuarioAutenticado(id, authentication)) {
+            return prohibido();
+        }
+        ConvertirInvitadoRequest limpio = new ConvertirInvitadoRequest(
+                body.nombre() == null || body.nombre().isBlank() ? null : body.nombre().trim(),
+                body.email() == null ? null : body.email().trim(),
+                body.contrasena());
+        var errores = validador.validate(limpio);
+        if (!errores.isEmpty()) {
+            String texto = errores.stream()
+                    .map(e -> e.getPropertyPath() + ": " + e.getMessage())
+                    .sorted()
+                    .collect(java.util.stream.Collectors.joining(", "));
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(texto);
+        }
+        Usuario usuario = usuarioService.convertirInvitado(
+                id, limpio.nombre(), limpio.email(), limpio.contrasena());
+        return respuestaConversion(usuario);
+    }
+
+    @PostMapping("/{id}/convertir-google")
+    public ResponseEntity<?> convertirGoogle(@PathVariable int id,
+                                             @RequestBody Map<String, String> body,
+                                             Authentication authentication) {
+        if (!esElUsuarioAutenticado(id, authentication)) {
+            return prohibido();
+        }
+        GoogleIdToken idToken = null;
+        try {
+            String texto = body == null ? null : body.get("idToken");
+            if (texto != null) {
+                idToken = verificarTokenGoogle(texto);
+            }
+        } catch (Exception e) {
+            idToken = null;
+        }
+        // 400 y no 401: la petición lleva la sesión del invitado y la app
+        // trata cualquier 401 con sesión como «sesión caducada».
+        if (idToken == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Token de Google inválido");
+        }
+        GoogleIdToken.Payload payload = idToken.getPayload();
+        Usuario usuario = usuarioService.convertirInvitadoConGoogle(
+                id, payload.getEmail(), (String) payload.get("name"));
+        return respuestaConversion(usuario);
+    }
+
+    /**
+     * Juntar (T-213): el invitado {id} entra en la cuenta de ese correo y lo
+     * suyo pasa a ella. Ver docs/funcionamiento/cuenta-invitado.md, «Juntar».
+     */
+    @PostMapping("/{id}/juntar")
+    public ResponseEntity<?> juntar(@PathVariable int id,
+                                    @RequestBody Map<String, String> body,
+                                    Authentication authentication) {
+        if (!esElUsuarioAutenticado(id, authentication)) {
+            return prohibido();
+        }
+        String email = body == null ? null : body.get("email");
+        String contrasena = body == null ? null : body.get("contrasena");
+        Usuario usuario = usuarioService.juntarInvitado(id, email, contrasena);
+        return respuestaConversion(usuario);
+    }
+
+    /** Igual que {@link #juntar}, con el correo que verifica Google. */
+    @PostMapping("/{id}/juntar-google")
+    public ResponseEntity<?> juntarGoogle(@PathVariable int id,
+                                          @RequestBody Map<String, String> body,
+                                          Authentication authentication) {
+        if (!esElUsuarioAutenticado(id, authentication)) {
+            return prohibido();
+        }
+        GoogleIdToken idToken = null;
+        try {
+            String texto = body == null ? null : body.get("idToken");
+            if (texto != null) {
+                idToken = verificarTokenGoogle(texto);
+            }
+        } catch (Exception e) {
+            idToken = null;
+        }
+        // 400 y no 401, como en convertir-google.
+        if (idToken == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Token de Google inválido");
+        }
+        Usuario usuario = usuarioService.juntarInvitadoConGoogle(id, idToken.getPayload().getEmail());
+        return respuestaConversion(usuario);
+    }
+
+    private ResponseEntity<?> respuestaConversion(Usuario usuario) {
+        String token = jwtUtil.generateToken(usuario.getUsuarioId(), usuario.getEmail());
+        return ResponseEntity.ok(payloadSesion(usuario, token, null));
+    }
+
+    // 40-72 caracteres: BCrypt solo lee 72 bytes. La app manda 43 (32 bytes en base64url).
+    private static final java.util.regex.Pattern SECRETO_INVITADO =
+            java.util.regex.Pattern.compile("[A-Za-z0-9_-]{40,72}");
+
+    @PostMapping("/invitado")
+    public ResponseEntity<?> crearInvitado(@RequestBody Map<String, Object> body) {
+        Object secreto = body == null ? null : body.get("secreto");
+        if (!(secreto instanceof String s) || !SECRETO_INVITADO.matcher(s).matches()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body("El secreto debe tener entre 40 y 72 caracteres de A-Z, a-z, 0-9, _ y -");
+        }
+        Usuario invitado = usuarioService.crearInvitado(s);
+        usuarioService.asegurarIdentidadSiProcede(invitado);
+        String token = jwtUtil.generateToken(invitado.getUsuarioId(), invitado.getEmail());
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(payloadSesion(invitado, token, true));
+    }
+
+    @PostMapping("/invitado/entrar")
+    public ResponseEntity<?> entrarInvitado(@RequestBody Map<String, Object> body) {
+        // Mismo 401 y mismo cuerpo en cualquier fallo, para no dar pistas.
+        Object id = body == null ? null : body.get("usuarioId");
+        Object secreto = body == null ? null : body.get("secreto");
+        Usuario invitado = null;
+        if (id instanceof Number n && secreto instanceof String s) {
+            invitado = usuarioService.entrarInvitado(n.intValue(), s);
+        }
+        if (invitado == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Credenciales no válidas");
+        }
+        usuarioService.asegurarIdentidadSiProcede(invitado);
+        String token = jwtUtil.generateToken(invitado.getUsuarioId(), invitado.getEmail());
+        return ResponseEntity.ok(payloadSesion(invitado, token, null));
     }
 
     @PostMapping("/recuperar")
@@ -179,6 +325,21 @@ public class UsuarioController extends ControladorAutorizado {
                         "attachment; filename=\"" + nombreArchivo + "\"")
                 .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                 .body(datos);
+    }
+
+    /** Las apps del ecosistema que usa el usuario, de la más antigua a la más reciente. */
+    @GetMapping("/{id}/apps")
+    public ResponseEntity<?> apps(@PathVariable int id, Authentication authentication) {
+        if (!esElUsuarioAutenticado(id, authentication)) {
+            return prohibido();
+        }
+        List<Map<String, Object>> apps = usoAppService.appsDe(id).stream()
+                .map(uso -> Map.<String, Object>of(
+                        "app", uso.getApp(),
+                        "primerUso", uso.getPrimerUso().toString(),
+                        "ultimoUso", uso.getUltimoUso().toString()))
+                .toList();
+        return ResponseEntity.ok(apps);
     }
 
     // ── Preferencias: idioma y zona horaria ────────────────

@@ -57,6 +57,10 @@ class ProductoServiceTest {
     @Mock
     private com.norday.gamificacion.repository.IUsuarioEquipadoDAO usuarioEquipadoDAO;
 
+    // El recetario (T-108a): sin filas, la comida es la primera vez.
+    @Mock
+    private com.norday.gamificacion.repository.IComidaProbadaDAO comidaProbadaDAO;
+
     @InjectMocks
     private ProductoService productoService;
 

@@ -45,6 +45,20 @@ public class Logro {
     @Column(name = "origen_app", length = 30)
     private String origenApp;
 
+    /**
+     * De las series de medallas (bronce, plata, oro, diamante): a qué serie
+     * pertenece, qué escalón es y qué medalla lleva. NULL en el logro suelto.
+     * Nada lo llena todavía.
+     */
+    @Column(name = "serie", length = 30)
+    private String serie;
+
+    @Column(name = "escalon")
+    private Integer escalon;
+
+    @Column(name = "medalla", length = 10)
+    private String medalla;
+
     // Constructor vacío — obligatorio para JPA
     public Logro() {}
 
@@ -97,6 +111,15 @@ public class Logro {
 
     public String getOrigenApp() { return origenApp; }
     public void setOrigenApp(String origenApp) { this.origenApp = origenApp; }
+
+    public String getSerie() { return serie; }
+    public void setSerie(String serie) { this.serie = serie; }
+
+    public Integer getEscalon() { return escalon; }
+    public void setEscalon(Integer escalon) { this.escalon = escalon; }
+
+    public String getMedalla() { return medalla; }
+    public void setMedalla(String medalla) { this.medalla = medalla; }
 
     @Override
     public String toString() {

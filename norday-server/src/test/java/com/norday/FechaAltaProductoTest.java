@@ -2,6 +2,7 @@ package com.norday;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.norday.core.model.Usuario;
 import com.norday.core.security.JwtUtil;
 import com.norday.gamificacion.config.CatalogoGamificacionInitializer;
 import com.norday.gamificacion.model.Producto;
@@ -19,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.nio.charset.StandardCharsets;
 import java.sql.Date;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.stream.StreamSupport;
 
@@ -45,6 +47,21 @@ class FechaAltaProductoTest {
     @Autowired private ObjectMapper json;
     @Autowired private CatalogoGamificacionInitializer catalogoInitializer;
     @Autowired private ProductosHabitosInitializer habitosInitializer;
+
+    private Usuario titular() {
+        Usuario u = new Usuario();
+        u.setNombre("Titular");
+        u.setUsername("titular-" + System.nanoTime());
+        u.setEmail("titular-" + System.nanoTime() + "@norday.local");
+        u.setContrasena("contrasenaDePrueba");
+        u.setProveedorAuth("LOCAL");
+        u.setFechaRegistro(LocalDateTime.now());
+        u.setIdioma("es");
+        u.setZonaHoraria("Europe/Madrid");
+        em.persist(u);
+        em.flush();
+        return u;
+    }
 
     private Producto nuevo() {
         Producto p = new Producto("TEST_ALTA_" + System.nanoTime(), "Producto de prueba", "Para el test",
@@ -111,7 +128,12 @@ class FechaAltaProductoTest {
         Producto p = nuevo();
         dejarViejo();
 
-        String token = "Bearer " + jwtUtil.generateToken(1, "titular@norday.local");
+        // Un usuario de verdad: desde T-121a el filtro JWT anota el uso de la
+        // app en usuario_app, con clave ajena a usuario. Con un id que no
+        // existe, el fallo de esa escritura deja abortada la transacción del
+        // test y la consulta del catálogo da 400.
+        Usuario u = titular();
+        String token = "Bearer " + jwtUtil.generateToken(u.getUsuarioId(), u.getEmail());
         String cuerpo = mockMvc.perform(get("/api/gamificacion/productos/catalogo")
                         .header("Authorization", token)
                         .header("X-Norday-App", "habitos"))

@@ -77,19 +77,25 @@ integración: el fallo original es de la clave ajena y un unitario con DAOs
 mockeados no lo ve. `AutorizacionPorUsuarioTest` ya cubre el 403 del `GET`
 con el id de otro usuario.
 
-## Sitios de la casa de Nori (producto, no categoría del usuario)
+## Casillas del cuarto de Nori (producto, no categoría del usuario)
 
-T-068a, cambiados en T-109a (V43). Las categorías `Suelo`, `Izquierda`, `Rincon` y `Arriba` son la
-categoría de un producto de la tienda (`producto.categoria`), no una categoría
-propia de `/api/categorias`. Son los cuatro sitios donde se coloca un objeto de
-la casa de Nori (`OBJETO_*` en `CatalogoGamificacionInitializer`): como con
-`Cabeza` o `Cuerpo`, **una sola cosa puesta por sitio** en `usuario_equipado`.
-Poner un objeto en un sitio sustituye al que hubiera; los fondos (`Fondo`) y
-las prendas no lo tocan.
+T-068a, sitios cambiados en T-109a (V43) y sustituidos por casillas en T-111d
+(V46). `alfombra`, `planta` y `lampara_leer` son la categoría de un producto de
+la tienda (`producto.categoria`), no una categoría propia de `/api/categorias`.
+Son las casillas del cuarto donde se coloca un objeto (`OBJETO_*` en
+`CatalogoGamificacionInitializer`), escritas en minúscula como en
+`assets/cuarto/casillas_nori_v1.json` del core. Como con `Cabeza` o `Cuerpo`,
+**una sola cosa puesta por casilla** en `usuario_equipado`: poner un objeto en
+una casilla sustituye al que hubiera; las prendas no la tocan. Habrá más
+casillas (`cama`, `mesilla`, `despertador`, `libreria`, `sillon`,
+`lampara_techo`, `cortina`, `pared`, `suelo`, `techo`) cuando haya productos
+para ellas.
 
-`Derecha` ya no existe (su hueco queda para una estantería futura) y `Rincon`
-(pequeño, delante a la derecha) es nuevo; el código va sin tilde. La V43 pasó la
-lámpara de pie a `Izquierda` y el bonsái, la pila de libros y el farolillo a
-`Rincon`. A quien tuviera dos objetos en el mismo sitio nuevo se le queda puesto
-el que ya estaba en él (en `Rincon`, el que venía de `Derecha`); el otro se quita
-pero sigue siendo suyo.
+Los sitios viejos (`Suelo`, `Izquierda`, `Derecha`, `Rincon`, `Arriba`) y los
+fondos (`Fondo`) ya no existen. La V46 pasó `Suelo` a `alfombra`, `Izquierda` a
+`planta` (monstera y girasol) o `lampara_leer` (lámpara) y `Rincon` a `planta`
+(bonsái). Monstera, girasol y bonsái comparten `planta`: a quien tuviera una
+planta en `Izquierda` y el bonsái en `Rincon` se le queda la de `Izquierda`. Lo
+puesto en `Arriba` y `Fondo`, el cojín, los libros y el farolillo (retirados, ver
+`catalogos.md`) deja de estar puesto. En todos los casos el objeto sigue siendo
+suyo.

@@ -65,8 +65,9 @@ Staging primero, siempre. Tres reglas sin excepción:
 - **Se anota el commit** que se va a compilar, con `git --no-pager log -1`.
 
 Staging compila una rama concreta sin rama local, con el HEAD suelto en el
-commit del remoto. Desde el 19-nov-2026 es `main` (`9e5780a`); hasta entonces
-fue `wip-enfoque`:
+commit del remoto. **Desde el 1-dic-2026 es la rama de prueba de la 2.0,
+`wip-prueba-1dic`** (el 12-dic, `5e08df1`, V49; la rama ya lleva `b48f682`, que
+no cambia el esquema); antes fue `main`. Tras la salida, otra vez `main`:
 
 ```bash
 cd /opt/norday-backend-staging
@@ -168,305 +169,51 @@ un estado HTTP distinto; las claves nuevas solo se listan. Para staging:
 `LB_BASE=/opt/norday-backend-staging LB_API=https://staging-api.norday.app/api
 LB_BD=habitos_db_staging`. Al acabar, `rm -r /root/linea-base`.
 
-## Despliegue conjunto: hábitos en minutos + Norday Focus
+## La salida de la 2.0 de Habits: producción de la V33 a la V49
 
-Decidido por Quim: los hábitos en minutos y Norday Focus salen **juntos**, en
-la misma versión, cuando estén los arreglos pendientes. La línea de
-publicación es `main`, en este repo y en `habitos_app_mobile` (aquí,
-`wip-enfoque` y `wip-focus-economia` se mergearon el 17-nov-2026, PR #8 y
-PR #9); `enfoque_app_mobile` sale desde su `wip`. Habits sale con la
-1.3.0+11 y el core `v0.59.1`; Focus sigue con el core `v0.55.0`. Hasta
-entonces no se publica nada.
-
-Lo que entra en el backend: diez migraciones, de V21 a V30 (producción está
-en V20):
+_Al día el 12-dic-2026. Producción está en la **V33** (`39d184b`, la 1.4.0 y
+T-110); staging, en la **V49** desde el 12-dic. La 2.0 lleva **dieciséis
+migraciones** de golpe. El despliegue conjunto anterior (1.3.0, V21 a V30) y la
+vuelta a un jar anterior a la V24 están en la historia de git._
 
 | Migración | Qué hace |
 |---|---|
-| V21 | `hito_pagado`, el libro de hitos, con relleno desde los registros |
-| V22 | `habito_objetivo`, el historial de objetivos, con una versión por hábito existente |
-| V23 | `habito.unidad` y `minutos_objetivo`; `registro.cantidad`, `origen` y `clave_cliente` (todas con valor por defecto o nulas) |
-| V24 | `usuario_dispositivo`, un token por usuario y app, rellena con `usuario.fcm_token` |
-| V25 | la fila `enfoque` en `version_app`, a 1 |
-| V26 | `sesion_enfoque`, las sesiones de Norday Focus |
-| V27 | `premio_monedas`, `premio_xp`, `premio_logros` y `premio_tope` en `sesion_enfoque` (todas con valor por defecto o nulas) |
-| V28 | `oferta`, las prendas por temporadas, y `producto.coleccion` |
-| V29 | `usuario_equipado`, una cosa puesta por sitio, rellena desde `usuario_producto.equipado` |
-| V30 | `producto.version_minima_core` |
+| V34 | los precios nuevos de la tienda (rebalanceo, con la condición del precio viejo) |
+| V35 | `comidas_dia`: como mucho tres comidas al día |
+| V36 | `producto.fecha_alta` (las novedades de la tienda) |
+| V37 | las bayas del bosque (`COMIDA_BASICA`) |
+| V38 a V41 | Norday Conocimiento (temario, tarjetas y retos, repaso y su fila de `version_app`) |
+| V42 | el tope de monedas de Norday Focus |
+| V43 | los sitios de la casa |
+| V44 | el secreto del invitado (la cuenta de invitado) |
+| V45 | `comida_probada` (el libro de comidas), con las bayas marcadas a quien ya dio de comer |
+| V46 | las casillas del cuarto (los 22 objetos de la casa: 9 básicos a 0 y 13 de Brote) |
+| V47 | `usuario_app` (qué apps usa cada usuario, con relleno) y las series de logros (`serie`, `escalon`, `medalla`) |
+| V48 | **retira la racha**: borra la tabla `racha` y cuatro columnas de `reversion_registro`. **Sin vuelta atrás** |
+| V49 | las etiquetas propias de Norday Focus (`etiqueta_enfoque`, `sesion_enfoque.etiqueta_ref`) |
 
-**La V27** (16-nov-2026, ya en `main` desde el 17-nov, PR #9): el premio
-propio de Norday Focus. Añade a `sesion_enfoque` `premio_monedas`,
-`premio_xp`, `premio_logros` y `premio_tope`, todas con valor por defecto o
-nulas: el jar de la V26 sigue funcionando sobre la base en la V27 (no las lee
-y su `INSERT` las deja con el valor por defecto). Siembra además los 21 logros
-de Focus al arrancar (`LogrosEnfoqueInitializer`, con `origen_app =
-enfoque`). Nori vestida entró después, de la V28 a la V30.
+**Cómo se hace** (con el sí de Quim en cada paso; el orden entero, en el
+`ROADMAP` del proyecto, «La salida de la 2.0»):
 
-### 0. Antes, una sola vez
+1. Los PR del backend a `main`, en orden de migración (las ramas y PR, en el
+   `ROADMAP`), y `mvn clean test` verde sobre `main` en un clon limpio.
+2. **Antes de tocar producción:** `/root/backup_bd.sh`, y un volcado aparte de
+   la tabla `racha` (la V48 la borra):
+   `sudo -u postgres pg_dump -d habitos_db -t racha -Fc -f /root/backups/racha_antes_v48.dump`.
+3. La línea base de contrato (abajo) contra producción, antes y después.
+4. El procedimiento de producción de arriba. Al arrancar, en el log: las
+   dieciséis migraciones («Migrating schema … to version 49») y «Started
+   NordayApplication»; después, `flyway_schema_history` con la 49 y un `curl`
+   (401).
+5. El arte de producción (el cuarto y las comidas) **antes** de publicar en
+   Play: `publicar_arte.py --casa` y `--comidas` con el manifiesto de
+   producción.
+6. **Vuelta atrás:** con la V48 aplicada, no se vuelve a un jar anterior; si
+   algo falla, se arregla hacia delante o se restaura el backup del paso 2
+   (`docs/backups.md`).
 
-- **Repo de Focus en GitHub**: hecho el 15-nov-2026
-  (`jgrabalosa/enfoque_app_mobile`, rama `wip`).
-- **Firebase** (`habitos-app-5a054`): `com.norday.enfoque.prueba` está dado
-  de alta desde el 15-nov-2026, con la SHA-1 de depuración de la máquina de
-  Quim. Falta `com.norday.enfoque`, con las SHA-1 de depuración y de subida,
-  y volver a bajar el `google-services.json` con las dos (no se versiona).
-- **Google Cloud**: un cliente OAuth Android por paquete y huella (Firebase
-  sola no basta para Google Sign-In). Cuando Play genere la clave de firma
-  de apps de `com.norday.enfoque`, añadir también su SHA-1.
-- **Play Console**: crear `com.norday.enfoque` con su ficha, la política de
-  privacidad y la URL de borrado de cuenta: las mismas de Habits,
-  `https://norday.app/privacidad.html` y `https://norday.app/eliminar-cuenta.html`.
-  En `main` ya hablan de las dos apps (15-nov-2026), así que solo
-  valen para Focus una vez desplegado este backend en producción. Al
-  desplegar, poner en «Última actualización» la fecha real de publicación. El
-  borrador de los textos de la ficha está en el doc «Norday Focus — ficha de
-  Google Play (borrador)». Comprobar si la cuenta de
-  desarrollador exige prueba cerrada antes de Producción para una app nueva.
-- **Primer build de Focus**: hecho el 15-nov-2026, en debug y con el flavor
-  `prueba`. En el móvil ya funcionan el login, Inicio y el enlace desde
-  Habits. Faltan los avisos de gracia y de fin y una build de release (R8).
-
-### 1. El core: tag `v0.55.0`
-
-**Hecho (17 a 20-nov).** El tag `v0.55.0` existe; Habits ya va por un core
-posterior.
-
-En `norday_flutter_core`, Quim mergea `wip` en `main`, comprueba con
-`git --no-pager log -1` que está en el commit del merge, pone el tag
-`v0.55.0` y lo sube. Anotar el commit: `git rev-parse v0.55.0^{commit}`.
-
-### 2. Las dos apps con el tag
-
-**Hecho (17 a 20-nov).** Habits, en `main` con la 1.3.0+11; Focus, en `wip`
-con el core `v0.55.0` y el lock versionado.
-
-- **Norday Habits** (`wip-enfoque`): quitar `pubspec_overrides.yaml`,
-  `flutter pub upgrade norday_flutter_core`, comprobar que el `resolved-ref`
-  del `pubspec.lock` es el commit del paso 1, `flutter analyze` y
-  `flutter test`, y commitear el lock. Subir `version:` en el `pubspec.yaml`:
-  hoy es `1.1.0+5` y el versionCode 5 ya se usó en Play el 22-oct-2026, así
-  que el nuevo es **6 o más**.
-- **Norday Focus** (`wip`): lo mismo, y además quitar la línea `pubspec.lock`
-  (y su comentario) del `.gitignore` antes de commitear el lock.
-
-### 3. Staging
-
-1. Anotar en qué commit está staging y en qué versión está su Flyway, antes
-   de tocar nada:
-
-   ```bash
-   git -C /opt/norday-backend-staging --no-pager log -1 --oneline
-   sudo -u postgres psql -d habitos_db_staging -c "SELECT version, success FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 1;"
-   ```
-
-   En el VPS, PostgreSQL entra por «peer»: como `root`, `psql -U postgres`
-   falla; hay que pasar por el usuario `postgres` con `sudo -u postgres`.
-   Vale igual para todas las consultas de esta guía.
-
-2. Comprobar que existe el dump de esa madrugada, o hacer uno con
-   `/root/backup_bd.sh` (ver [`backups.md`](backups.md)).
-3. Desplegar `main` con el procedimiento de staging (arriba).
-4. Comprobar:
-   - la línea `Started NordayApplication` con la hora de ahora;
-   - Flyway en la 30 con `success = t` (la consulta de arriba);
-   - ningún hábito sin historial (debe dar 0):
-     `SELECT count(*) FROM habito h WHERE NOT EXISTS (SELECT 1 FROM habito_objetivo o WHERE o.habito_ref = h.habito_id);`
-   - `version_app` con `habitos` y `enfoque`:
-     `SELECT app_id, version_minima FROM version_app ORDER BY app_id;`
-   - la versión mínima de Focus, sin sesión:
-     `curl -s https://staging-api.norday.app/api/version/enfoque` →
-     `{"versionMinima":1}` (desde la V33, con `"versionRecomendada":null`
-     detrás).
-
-### 4. Prueba en staging con las dos apps de prueba
-
-Con «Norday PRUEBA» y «Norday Focus PRUEBA» en el mismo móvil y la misma
-cuenta:
-
-- **Habits**: un hábito de veces se comporta como antes; crear uno de
-  minutos, apuntar minutos desde el panel, deshacer, cambiar el objetivo
-  (y anular un cambio programado); pausar y reanudar; «Empezar sesión» abre Focus de prueba con el hábito.
-- **Focus**: una sesión de 10 minutos o más con destino suma sus minutos al
-  hábito (paga el hábito lo suyo y la sesión su premio: `aporte` y `premio`
-  en la respuesta); una sin destino; una perdida (sale
-  `RECHAZADO` y no suma); una en modo avión, que se queda en la cola y se
-  envía al volver la red sin sumar dos veces.
-- **Los dos tokens**: `SELECT app_id FROM usuario_dispositivo WHERE
-  usuario_ref = <id>;` da dos filas, `habitos` y `enfoque`. En la prueba del
-  15-nov-2026 dio **0 filas** para la cuenta de prueba (usuario 9) aunque un
-  aviso push sí llegó al móvil: puede que saliera de la reserva
-  `usuario.fcm_token` y no de la tabla. Mirarlo antes de publicar: si la app
-  ya había enviado ese token antes de V24, la caché del móvil
-  (`fcm_token_enviado_<id>`) impide reenviarlo.
-- **La APK de la versión 5** (la 1.1.0 que está en Play): los hábitos de
-  veces siguen igual, y completar uno de minutos da **409** con el texto
-  «Actualiza Norday Habits» (`registro.minutos.actualizar.app`), nunca un
-  minuto por defecto. La APK de Play va contra producción, así que aquí hace
-  falta una build de ese commit con el flavor `prueba`. *A comprobar* que
-  ese commit ya tenía el flavor; si no, esta prueba se hace en producción
-  después del paso 5, con la APK de Play y un hábito de minutos creado desde
-  la versión nueva.
-
-### 5. Producción
-
-1. Hecho: `wip-enfoque` está en `main` desde el 17-nov-2026 (PR #8).
-2. **Línea base de contrato antes de desplegar** (ver «Línea base de
-   contrato»): al menos `/api/habitos/usuario/{id}/resumen`,
-   `/api/habitos/{id}`, `/api/habitos/{id}/detalle` y
-   `/api/registros/habito/{id}`.
-3. El procedimiento de producción (arriba): backup, `git pull`, parar,
-   `mvn clean package`, arrancar.
-4. Comprobar el arranque y Flyway: de la 20 a la 30, las diez con
-   `success = t`. Las mismas consultas del paso 3, contra `habitos_db`.
-5. Capturar otra vez la línea base y comparar: **solo campos añadidos** (por
-   ejemplo `cantidad` y `origen` en los registros, `unidad` y
-   `minutosObjetivo` en los hábitos). Un campo que cambia de valor o
-   desaparece es un fallo de contrato para la APK instalada.
-6. **Prueba de restauración** con el primer dump posterior al despliegue
-   (ver [`backups.md`](backups.md)). Hecha el 24-nov-2026 con el dump de las
-   03:00 (Flyway 33, 30 tablas, los 28 usuarios iguales que en producción).
-
-### 6. Google Play
-
-- Las builds de release salen de `main` limpio, en los dos repos de apps.
-- **Habits con «Empezar sesión» no llega a Producción antes de que Focus sea
-  visible en Producción.** El botón abre `market://details?id=com.norday.enfoque`
-  a usuarios de producción, y una ficha que solo está en prueba cerrada no
-  la ven: llegarían a una ficha que no existe. Lo ideal es publicar las dos
-  a la vez, con Habits en lanzamiento por fases.
-- Comprobar desde un móvil **que no sea tester** que la ficha de Focus se ve
-  antes de soltar Habits.
-- **Pendiente de probar en cuanto exista la ficha**: «Empezar sesión» en un
-  móvil **sin** Focus instalada tiene que abrir esa ficha de Play. En la
-  prueba en staging del 15-nov-2026 no llevaba a Play, pero entonces la ficha
-  no existía y no se investigó. Con Focus PRUEBA instalada, el enlace abre
-  Focus con el hábito elegido y funciona.
-
-### 7. Versión mínima, solo cuando la nueva se vea en Play
-
-- `enfoque` se queda en 1 (V25): no hay builds de Focus anteriores.
-- `habitos`: opcional, lo decide Quim. La APK 5 no puede completar hábitos
-  de minutos y recibe 409; subir la mínima la obliga a actualizar. Nunca
-  antes de que la versión nueva se vea en Play:
-
-  ```sql
-  UPDATE version_app SET version_minima = <versionCode nuevo> WHERE app_id = 'habitos';
-  ```
-
-- **Versión recomendada** (V33, `version_app.version_recomendada`): no
-  obliga a nada; la app enseña una tarjeta de Norday a quien siga en una
-  versión anterior. Quim la sube a mano al publicar una versión, también
-  solo cuando la nueva se vea en Play. Nula = sin aviso:
-
-  ```sql
-  UPDATE version_app SET version_recomendada = <versionCode nuevo> WHERE app_id = 'habitos';
-  -- quitar el aviso:
-  UPDATE version_app SET version_recomendada = NULL WHERE app_id = 'habitos';
-  ```
-
-### 8. Después
-
-**Hecho (17 a 20-nov).** El `CHANGELOG` y el `README` de Habits ya traen la
-1.3.0, y el `CLAUDE.md` del core lista a Norday Focus.
-
-- `CHANGELOG`/`README` de Habits con lo que sale.
-- Quitar «Pendiente con el core 0.55.0» de los `CLAUDE.md` de Habits y de
-  Focus, y confirmar que no queda ningún `pubspec_overrides.yaml`.
-- En el `CLAUDE.md` del core, «Consumidores hoy» con Norday Focus.
-
-### Vuelta atrás
-
-**Apps.** Play no deja bajar el versionCode: o se para el lanzamiento por
-fases (quien ya la tiene se queda con ella), o se publica una build nueva con
-un versionCode mayor. La cola de Focus guarda las sesiones hasta 7 días: un
-backend caído o un 404 no las pierde (las reintenta), y las de más de 7 días
-las descarta la propia app porque el backend las rechazaría.
-
-**Backend.** Lo comprobado en el código:
-
-- **Flyway del jar viejo arranca sobre la base en la 30.** El jar de la V20
-  trae migraciones hasta la V20 y Flyway 10.20.1 (el de Spring Boot 3.4.5).
-  Su `ignoreMigrationPatterns` por defecto es `*:future`: las migraciones
-  aplicadas que el jar no conoce se ignoran al validar, en vez de fallar.
-  `application-staging.properties` no cambia ese valor. *A comprobar*: que el
-  `application.properties` de producción (no versionado) tampoco lo cambie
-  (`grep -i flyway` en la máquina), y el arranque real en staging.
-- **Hibernate `validate` no debería quejarse**: las entidades del jar viejo
-  usan un subconjunto de las columnas, y las columnas nuevas de V23 tienen
-  valor por defecto o admiten nulo, así que sus `INSERT` siguen valiendo.
-  *A comprobar en staging.*
-- **Pero el jar viejo rompe borrados**, porque no conoce las tablas nuevas y
-  sus FK no llevan `ON DELETE CASCADE`:
-  - **borrar un hábito falla para todos**: V22 dio a cada hábito una fila en
-    `habito_objetivo`, y `HabitoService.eliminar` del jar de la V20 no la
-    borra;
-  - **la baja de cuenta falla** para quien tenga hábitos (`habito_objetivo`)
-    o token (`usuario_dispositivo`), y para quien tenga sesiones de Focus
-    (`sesion_enfoque`): el `LimpiadorHabitos` del jar de la V20 no conoce las
-    dos primeras y no hay `LimpiadorDispositivos` ni `LimpiadorEnfoque`.
-    También para quien tenga algo en `usuario_equipado` (V29): sus FK a
-    `usuario` y a `usuario_producto` no llevan cascada, y el
-    `LimpiadorGamificacion` de ese jar no conoce la tabla y borra
-    `usuario_producto` sin quitarla antes. La baja es obligatoria para Play:
-    una vuelta atrás así tiene que ser corta;
-  - **deshacer un completado que pagó un hito falla** (FK
-    `hito_pagado.registro_ref`).
-- **Y deja datos que el jar nuevo lee distinto al volver a avanzar**
-  (deducido del código, *a comprobar en staging*):
-  - un cambio de objetivo hecho con el jar viejo en un hábito con historial
-    no queda en `habito_objetivo`, y el jar nuevo pone al día la copia del
-    hábito desde el historial: el cambio se pierde;
-  - un hito pagado con el jar viejo no queda en el libro, y podría volver a
-    pagarse si los días hechos bajan y vuelven a cruzarlo;
-  - un cambio de identidad hecho con el jar viejo solo toca
-    `usuario_producto.equipado` y no llega a `usuario_equipado`, que es de
-    donde lee el jar nuevo lo puesto en cada sitio. Las prendas, además, se
-    retiran: ver «Las prendas de Nori (N-13)», más abajo;
-  - los tokens: lo de la sección siguiente (V24), con su SQL de
-    resincronización.
-- **Una vez publicadas las apps, el backend no vuelve atrás.** Focus
-  recibiría 404 en `/api/enfoque` (sus sesiones esperarían en la cola) y
-  Habits nueva mandaría minutos que el jar viejo ignora. Se arregla hacia
-  delante.
-- **Restaurar el dump previo** devuelve la base a la V20 de verdad, pero
-  pierde todo lo escrito desde el backup: último recurso, y solo antes de
-  publicar las apps.
-
-## Volver al jar anterior a V24 (tokens de notificaciones)
-
-Desde V24 cada app guarda su token en `usuario_dispositivo`. El jar
-anterior no conoce esa tabla: lee y escribe solo `usuario.fcm_token`, que el
-jar nuevo sigue escribiendo para `habitos`. Volver atrás arranca y los
-recordatorios siguen saliendo, pero:
-
-- **Solo es seguro mientras Norday Focus no esté publicada.** El jar
-  anterior no distingue apps: el token de Enfoque pisaría la columna, igual
-  que antes de V24.
-- **Al volver a avanzar, la tabla está obsoleta** para quien cambió de token
-  durante la vuelta atrás: la fila de `habitos` conserva el token viejo y
-  manda sobre la columna. El jar nuevo usa la columna solo cuando no hay fila.
-  Hay que resincronizar `habitos` desde la columna justo después de arrancar
-  el jar nuevo:
-
-```sql
-BEGIN;
--- La columna manda: quien tiene token en usuario.fcm_token, a la tabla.
-INSERT INTO usuario_dispositivo (usuario_ref, app_id, fcm_token, actualizado_en)
-SELECT usuario_id, 'habitos', fcm_token, (NOW() AT TIME ZONE 'UTC')
-FROM usuario
-WHERE fcm_token IS NOT NULL AND BTRIM(fcm_token) <> ''
-ON CONFLICT (usuario_ref, app_id) DO UPDATE
-SET fcm_token = EXCLUDED.fcm_token, actualizado_en = EXCLUDED.actualizado_en
-WHERE usuario_dispositivo.fcm_token IS DISTINCT FROM EXCLUDED.fcm_token;
--- Quien se quedó sin token en la columna, también sin fila de habitos.
-DELETE FROM usuario_dispositivo d
-USING usuario u
-WHERE d.usuario_ref = u.usuario_id AND d.app_id = 'habitos'
-  AND (u.fcm_token IS NULL OR BTRIM(u.fcm_token) = '');
-COMMIT;
-```
-
-Las filas de otras apps no se tocan: el jar anterior no las escribe.
+**Lo de Norday Focus** (T-230, T-232 y la salida de Focus) **no va en esta
+salida**: va después, con su propia APK.
 
 ## Las prendas de Nori (N-13): antes de desplegar y al volver atrás
 

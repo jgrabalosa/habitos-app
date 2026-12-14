@@ -7,7 +7,6 @@ import com.norday.habitos.model.Frecuencia;
 import com.norday.habitos.model.Habito;
 import com.norday.habitos.model.ParametrosRitmo;
 import com.norday.habitos.model.CalculoRitmo.RitmoLeido;
-import com.norday.habitos.model.Racha;
 import com.norday.habitos.model.Tendencia;
 import com.norday.habitos.model.Registro;
 import com.norday.habitos.model.Ritmo;
@@ -15,14 +14,13 @@ import com.norday.habitos.model.dto.HabitoDetalleDTO;
 import com.norday.habitos.repository.ICategoriaDAO;
 import com.norday.habitos.repository.IHabitoDAO;
 import com.norday.habitos.repository.IHabitoObjetivoDAO;
-import com.norday.habitos.repository.IRachaDAO;
 import com.norday.habitos.repository.IRegistroDAO;
 import com.norday.habitos.repository.IRitmoDAO;
 import com.norday.habitos.service.HabitoService;
 import com.norday.core.service.ZonaUsuarioService;
 import com.norday.habitos.service.LogrosHabitosService;
 import com.norday.habitos.service.ObjetivoService;
-import com.norday.habitos.service.RachaService;
+import com.norday.habitos.service.DiaUsuario;
 import com.norday.habitos.service.RitmoService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -52,9 +50,6 @@ class HabitoServiceTest {
     private IHabitoDAO habitoDAO;
 
     @Mock
-    private IRachaDAO rachaDAO;
-
-    @Mock
     private IRegistroDAO registroDAO;
 
     @Mock
@@ -64,7 +59,7 @@ class HabitoServiceTest {
     private LogrosHabitosService logrosHabitosService;
 
     @Mock
-    private RachaService rachaService;
+    private DiaUsuario diaUsuario;
 
     @Mock
     private RitmoService ritmoService;
@@ -89,7 +84,6 @@ class HabitoServiceTest {
 
     private Usuario usuario;
     private Habito existente;
-    private Racha racha;
 
     @BeforeEach
     void setUp() {
@@ -105,11 +99,6 @@ class HabitoServiceTest {
         // Bloquear devuelve el hábito releído; aquí, el mismo.
         lenient().when(habitoDAO.bloquear(20)).thenReturn(existente);
         lenient().when(usuarioDAO.bloquear(1)).thenReturn(true);
-
-        racha = new Racha(existente, HOY);
-        racha.setRachaActual(5);
-        racha.setRachaMaxima(5);
-        racha.setPeriodoMetaAlcanzada(existente.getFrecuencia().rangoPeriodoActual(ZONA)[0]);
     }
 
     @Test
@@ -136,54 +125,10 @@ class HabitoServiceTest {
     }
 
     @Test
-    void alCambiarLaFrecuencia_laRachaNoSeToca() {
-        // Arrange: llega un hábito con la MISMA id pero frecuencia distinta (SEMANAL)
-        Habito habitoEditado = new Habito();
-        habitoEditado.setHabitoId(20);
-        habitoEditado.setNombre("Gym");
-        habitoEditado.setFrecuencia(Frecuencia.SEMANAL);
-        habitoEditado.setMeta(3);
-        habitoEditado.setPropietario(usuario);
-
-        when(habitoDAO.findById(20)).thenReturn(existente);
-        when(rachaService.hoyDe(existente)).thenReturn(HOY);
-
-        // Act
-        habitoService.actualizar(habitoEditado, null);
-
-        // Assert: la racha ya no se reinicia al cambiar la frecuencia
-        verify(rachaDAO, never()).findByHabito(any());
-        verify(rachaDAO, never()).update(any());
-        assertEquals(5, racha.getRachaActual());
-        assertEquals(5, racha.getRachaMaxima());
-        assertNotNull(racha.getPeriodoMetaAlcanzada());
-    }
-
-    @Test
-    void alEditarSinCambiarLaFrecuencia_laRachaNoSeToca() {
-        // Arrange: llega un hábito con la MISMA frecuencia (DIARIO), solo cambia el nombre
-        Habito habitoEditado = new Habito();
-        habitoEditado.setHabitoId(20);
-        habitoEditado.setNombre("Gym renombrado");
-        habitoEditado.setFrecuencia(Frecuencia.DIARIO);
-        habitoEditado.setMeta(1);
-        habitoEditado.setPropietario(usuario);
-
-        when(habitoDAO.findById(20)).thenReturn(existente);
-
-        // Act
-        habitoService.actualizar(habitoEditado, null);
-
-        // Assert: nunca se llama a rachaDAO.findByHabito ni a update sobre la racha
-        verify(rachaDAO, never()).findByHabito(any());
-        assertEquals(5, racha.getRachaActual()); // sigue como estaba
-    }
-
-    @Test
     void actualizar_alCambiarElObjetivo_anclaElRitmoAntesDeGuardar() {
         Habito habitoEditado = habito(20, Frecuencia.DIARIO, 3);
         when(habitoDAO.findById(20)).thenReturn(existente);
-        when(rachaService.hoyDe(existente)).thenReturn(HOY);
+        when(diaUsuario.hoyDe(existente)).thenReturn(HOY);
 
         habitoService.actualizar(habitoEditado, null);
 
@@ -197,7 +142,7 @@ class HabitoServiceTest {
     void actualizar_alCambiarLaFrecuencia_anclaElRitmoAntesDeGuardar() {
         Habito habitoEditado = habito(20, Frecuencia.SEMANAL, 1);
         when(habitoDAO.findById(20)).thenReturn(existente);
-        when(rachaService.hoyDe(existente)).thenReturn(HOY);
+        when(diaUsuario.hoyDe(existente)).thenReturn(HOY);
 
         habitoService.actualizar(habitoEditado, null);
 
@@ -362,7 +307,7 @@ class HabitoServiceTest {
         Habito nuevo = habito(0, Frecuencia.DIARIO, 1);
         Categoria global = categoria(3, true, null);
         when(categoriaDAO.findById(3)).thenReturn(global);
-        when(rachaService.zonaDe(nuevo)).thenReturn(ZONA);
+        when(diaUsuario.zonaDe(nuevo)).thenReturn(ZONA);
 
         habitoService.crearHabito(nuevo, 3);
 
@@ -375,7 +320,7 @@ class HabitoServiceTest {
         Habito nuevo = habito(0, Frecuencia.DIARIO, 1);
         Categoria propia = categoria(4, false, usuario);
         when(categoriaDAO.findById(4)).thenReturn(propia);
-        when(rachaService.zonaDe(nuevo)).thenReturn(ZONA);
+        when(diaUsuario.zonaDe(nuevo)).thenReturn(ZONA);
 
         habitoService.crearHabito(nuevo, 4);
 
@@ -386,7 +331,7 @@ class HabitoServiceTest {
     @Test
     void crearHabito_sinCategoria_guardaSinConsultarCategorias() {
         Habito nuevo = habito(0, Frecuencia.DIARIO, 1);
-        when(rachaService.zonaDe(nuevo)).thenReturn(ZONA);
+        when(diaUsuario.zonaDe(nuevo)).thenReturn(ZONA);
 
         habitoService.crearHabito(nuevo, null);
 
@@ -398,7 +343,7 @@ class HabitoServiceTest {
     @Test
     void crearHabito_guardaSuRitmoEnElValorDePartidaDesdeHoy() {
         Habito nuevo = habito(0, Frecuencia.DIARIO, 1);
-        when(rachaService.zonaDe(nuevo)).thenReturn(ZONA);
+        when(diaUsuario.zonaDe(nuevo)).thenReturn(ZONA);
 
         habitoService.crearHabito(nuevo, null);
 
@@ -410,50 +355,9 @@ class HabitoServiceTest {
     }
 
     @Test
-    void obtenerDetalle_leeLaRachaUnaSolaVezYNormalizaEsaInstancia() {
-        // Racha muerta: 5 días, última fecha hace un mes. Es el estado en el
-        // que la normalización perezosa tiene que actuar.
-        Racha rachaMuerta = new Racha(existente, HOY);
-        rachaMuerta.setRachaActual(5);
-        rachaMuerta.setRachaMaxima(9);
-        rachaMuerta.setUltimaFecha(HOY.minusMonths(1));
-
-        when(habitoDAO.findById(20)).thenReturn(existente);
-        when(rachaService.zonaDe(existente)).thenReturn(ZONA);
-        when(rachaDAO.findByHabito(existente)).thenReturn(rachaMuerta);
-        when(registroDAO.findByHabito(existente)).thenReturn(new ArrayList<>());
-        when(registroDAO.findByHabitoAndRango(eq(existente), any(), any()))
-                .thenReturn(new ArrayList<>());
-        when(ritmoService.ritmoLeido(eq(existente), any(LocalDate.class)))
-                .thenReturn(new RitmoLeido(0.5, 0.5));
-
-        // La normalización toca sólo la instancia que recibe, como en producción.
-        when(rachaService.rachaActualVigente(any(Racha.class))).thenAnswer(inv -> {
-            Racha r = inv.getArgument(0);
-            r.setRachaActual(0);
-            return 0;
-        });
-
-        HabitoDetalleDTO dto = habitoService.obtenerDetalle(20, YearMonth.now(ZONA));
-
-        // Una sola lectura: es lo que hace que la instancia normalizada a 0 sea
-        // la misma que se lee después para rachaMaxima.
-        verify(rachaDAO, times(1)).findByHabito(existente);
-
-        // La sobrecarga que recibe el Habito relee por dentro (RachaService:69)
-        // y devolvería otra instancia sin el 0. Aquí no debe usarse nunca.
-        verify(rachaService, never()).rachaActualVigente(any(Habito.class));
-
-        // La racha muerta sale a 0, y el máximo histórico se conserva.
-        assertEquals(0, dto.getRachaActual());
-        assertEquals(9, dto.getRachaMaxima());
-    }
-
-    @Test
     void obtenerDetalle_llevaElNivelYLaTendenciaDelRitmo() {
         when(habitoDAO.findById(20)).thenReturn(existente);
-        when(rachaService.zonaDe(existente)).thenReturn(ZONA);
-        when(rachaDAO.findByHabito(existente)).thenReturn(racha);
+        when(diaUsuario.zonaDe(existente)).thenReturn(ZONA);
         when(registroDAO.findByHabito(existente)).thenReturn(new ArrayList<>());
         when(registroDAO.findByHabitoAndRango(eq(existente), any(), any()))
                 .thenReturn(new ArrayList<>());
@@ -465,5 +369,9 @@ class HabitoServiceTest {
         assertEquals(Tendencia.SUBE, dto.getRitmoTendencia());
         // El ritmo se pide para el "hoy" del usuario, una sola vez.
         verify(ritmoService, times(1)).ritmoLeido(existente, HOY);
+        // La racha se retiró (T-150): los dos campos siguen saliendo, a 0,
+        // para la APK 1.0.0, que los pinta.
+        assertEquals(0, dto.getRachaActual());
+        assertEquals(0, dto.getRachaMaxima());
     }
 }

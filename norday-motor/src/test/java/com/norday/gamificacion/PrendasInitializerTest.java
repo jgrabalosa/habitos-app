@@ -46,8 +46,9 @@ class PrendasInitializerTest {
         when(ofertaDAO.deProducto(anyInt())).thenReturn(List.of());
         inicializador.run();
         ArgumentCaptor<Oferta> ofertas = ArgumentCaptor.forClass(Oferta.class);
-        // Siete ofertas de temporada: las cuatro prendas, las dos comidas y las luces (T-068a).
-        verify(ofertaDAO, times(7)).save(ofertas.capture());
+        // Seis ofertas de temporada: las cuatro prendas y las dos comidas. Las luces de
+        // invierno se retiraron en T-111d.
+        verify(ofertaDAO, times(6)).save(ofertas.capture());
         return ofertas.getAllValues().stream()
                 .collect(Collectors.toMap(o -> o.getProducto().getCodigo(), o -> o));
     }
@@ -63,9 +64,6 @@ class PrendasInitializerTest {
         // Las dos comidas de temporada (T-078) salen por el mismo camino.
         assertEquals(LocalDate.of(2027, 2, 28), ofertas.get("COMIDA_CHOCOLATE").getHasta());
         assertEquals(150, ofertas.get("COMIDA_TURRON").getPrecio());
-        // Las luces de invierno (T-068a) salen por el mismo camino.
-        assertEquals(LocalDate.of(2027, 2, 28), ofertas.get("OBJETO_LUCES_INVIERNO").getHasta());
-        assertEquals(400, ofertas.get("OBJETO_LUCES_INVIERNO").getPrecio());
     }
 
     @Test
@@ -93,40 +91,20 @@ class PrendasInitializerTest {
     }
 
     @Test
-    void losDosFondos_seCreanConSusDatos_ySinOferta() {
-        List<Producto> fondos = productosGuardadosAlArrancar().stream()
-                .filter(p -> p.getCodigo().startsWith("FONDO_")).toList();
-        assertEquals(List.of("FONDO_ATARDECER", "FONDO_LLUVIA"),
-                fondos.stream().map(Producto::getCodigo).toList());
-        fondos.forEach(p -> {
-            assertEquals("Fondo", p.getCategoria(), p.getCodigo());
-            assertEquals("EQUIPABLE", p.getTipo(), p.getCodigo());
-            assertEquals(1000, p.getPrecio(), p.getCodigo());
-            assertEquals("CASA", p.getColeccion(), p.getCodigo());
-            assertEquals("0.65.0", p.getVersionMinimaCore(), p.getCodigo());
-            assertNull(p.getOrigenApp(), p.getCodigo());
-            assertFalse(p.getDescripcion().isBlank(), p.getCodigo());
-        });
-        // Solo las siete ofertas de temporada (las luces de invierno incluidas):
-        // los fondos se venden siempre.
-        verify(ofertaDAO, times(7)).save(any(Oferta.class));
-    }
-
-    @Test
-    void losFondosQueYaExisten_noSeVuelvenACrearNiSeRetiran() {
+    void noHayFondos_seSiembraNingunoYLosViejosSeRetiran() {
         Producto atardecer = new Producto("FONDO_ATARDECER", "Atardecer", "x", "Fondo", "EQUIPABLE", 1000, null);
+        Producto lluvia = new Producto("FONDO_LLUVIA", "Lluvia", "x", "Fondo", "EQUIPABLE", 1000, null);
         when(reloj.ahora()).thenReturn(Instant.parse("2026-11-20T00:30:00Z"));
         when(logroDAO.findAll()).thenReturn(List.of());
-        when(productoDAO.findAll()).thenReturn(List.of(atardecer));
-        lenient().when(productoDAO.findByCodigo(anyString())).thenReturn(null);
-        when(productoDAO.findByCodigo("FONDO_ATARDECER")).thenReturn(atardecer);
+        when(productoDAO.findAll()).thenReturn(List.of(atardecer, lluvia));
         when(ofertaDAO.deProducto(anyInt())).thenReturn(List.of());
         inicializador.run();
 
         ArgumentCaptor<Producto> productos = ArgumentCaptor.forClass(Producto.class);
         verify(productoDAO, atLeastOnce()).save(productos.capture());
         assertTrue(productos.getAllValues().stream()
-                .noneMatch(p -> "FONDO_ATARDECER".equals(p.getCodigo())), "ya existía");
-        assertTrue(atardecer.isActivo(), "está en el catálogo del motor: no se retira");
+                .noneMatch(p -> p.getCodigo().startsWith("FONDO_")), "no hay fondos a la venta");
+        assertFalse(atardecer.isActivo(), "ya no está en el catálogo: se retira");
+        assertFalse(lluvia.isActivo(), "ya no está en el catálogo: se retira");
     }
 }

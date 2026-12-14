@@ -7,6 +7,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+
 /**
  * Siembra los logros del dominio "hábitos": rachas, volumen de registros,
  * hábitos activos, categorías y notas.
@@ -56,6 +60,11 @@ public class LogrosHabitosInitializer implements CommandLineRunner {
             {"RACHA_85", "Recta final", "Completa un mismo hábito 85 veces", "Constancia", "Medio", "100"},
             {"RACHA_90", "Casi cien", "Completa un mismo hábito 90 veces", "Constancia", "Dificil", "250"},
             {"RACHA_100", "Maestro de la constancia", "Completa un mismo hábito 100 veces", "Constancia", "Dificil", "250"},
+            // Provisional hasta la auditoría de puntos (Quim, 4-dic-2026)
+            {"RACHA_150", "Ciento cincuenta", "Completa un mismo hábito 150 veces", "Constancia", "Dificil", "250"},
+            {"RACHA_200", "Doscientas", "Completa un mismo hábito 200 veces", "Constancia", "Dificil", "250"},
+            {"RACHA_250", "Doscientas cincuenta", "Completa un mismo hábito 250 veces", "Constancia", "Dificil", "250"},
+            {"RACHA_300", "Trescientas", "Completa un mismo hábito 300 veces", "Constancia", "Dificil", "250"},
             {"RACHA_365", "Leyenda", "Completa un mismo hábito 365 veces", "Constancia", "Dificil", "250"},
             // Ritmo
             {"RITMO_BUENO", "Coge el paso", "Lleva un hábito a «Buen ritmo»", "Ritmo", "Facil", "50"},
@@ -77,21 +86,60 @@ public class LogrosHabitosInitializer implements CommandLineRunner {
             {"PRIMERA_NOTA", "Historias que contar", "Añade una nota a un registro", "Exploración", "Facil", "50"}
     };
 
+    /**
+     * Series de medallas: código → {serie, escalón, medalla}. Lo que no esté
+     * aquí queda suelto (las tres columnas a null).
+     */
+    static final Map<String, String[]> SERIES = series();
+
+    private static Map<String, String[]> series() {
+        Map<String, String[]> m = new LinkedHashMap<>();
+        int[] dias = {3, 7, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 100,
+                150, 200, 250, 300, 365};
+        for (int d : dias) {
+            String medalla = d <= 7 ? "BRONCE" : d <= 30 ? "PLATA" : d <= 100 ? "ORO" : "DIAMANTE";
+            m.put("RACHA_" + d, new String[]{"DIAS_HABITO", String.valueOf(d), medalla});
+        }
+        m.put("REGISTROS_100", new String[]{"REGISTROS", "100", "BRONCE"});
+        m.put("REGISTROS_500", new String[]{"REGISTROS", "500", "PLATA"});
+        m.put("REGISTROS_1000", new String[]{"REGISTROS", "1000", "ORO"});
+        m.put("HABITOS_ACTIVOS_3", new String[]{"HABITOS_ACTIVOS", "3", "BRONCE"});
+        m.put("HABITOS_ACTIVOS_5", new String[]{"HABITOS_ACTIVOS", "5", "PLATA"});
+        m.put("CATEGORIAS_3", new String[]{"CATEGORIAS", "3", "BRONCE"});
+        m.put("CATEGORIAS_5", new String[]{"CATEGORIAS", "5", "PLATA"});
+        m.put("RITMO_BUENO", new String[]{"RITMO", "1", "BRONCE"});
+        m.put("RITMO_FUERTE", new String[]{"RITMO", "2", "PLATA"});
+        m.put("RITMO_IMPARABLE", new String[]{"RITMO", "3", "ORO"});
+        return m;
+    }
+
     @Override
     public void run(String... args) {
         int creados = 0;
+        int corregidos = 0;
         for (String[] datos : LOGROS) {
             String codigo = datos[0];
-            if (logroDAO.findByCodigo(codigo) != null) {
-                continue; // ya existe, no lo tocamos
+            String[] serie = SERIES.get(codigo);
+            Logro existente = logroDAO.findByCodigo(codigo);
+            if (existente != null) {
+                // Ya existe: solo se ponen al día serie, escalón y medalla.
+                if (alinear(existente, serie)) {
+                    logroDAO.update(existente);
+                    corregidos++;
+                }
+                continue;
             }
             // origenApp explícito: sin él estos logros quedan como genéricos del
             // motor, y el catálogo del motor los daría por retirados al no
             // encontrarlos en SU lista.
             Logro logro = new Logro(datos[0], datos[1], datos[2], datos[3], datos[4],
                     Integer.parseInt(datos[5]), null, APP);
+            alinear(logro, serie);
             logroDAO.save(logro);
             creados++;
+        }
+        if (corregidos > 0) {
+            log.info("Logros de hábitos con la serie puesta al día: {}", corregidos);
         }
 
         if (creados > 0) {
@@ -99,5 +147,20 @@ public class LogrosHabitosInitializer implements CommandLineRunner {
         } else {
             log.info("Logros de hábitos: nada nuevo que crear (todos ya existían).");
         }
+    }
+
+    /** Pone serie, escalón y medalla; devuelve true si algo cambió. {@code serie} null = suelto. */
+    private static boolean alinear(Logro logro, String[] serie) {
+        String s = serie == null ? null : serie[0];
+        Integer e = serie == null ? null : Integer.valueOf(serie[1]);
+        String m = serie == null ? null : serie[2];
+        boolean igual = Objects.equals(logro.getSerie(), s)
+                && Objects.equals(logro.getEscalon(), e)
+                && Objects.equals(logro.getMedalla(), m);
+        if (igual) return false;
+        logro.setSerie(s);
+        logro.setEscalon(e);
+        logro.setMedalla(m);
+        return true;
     }
 }

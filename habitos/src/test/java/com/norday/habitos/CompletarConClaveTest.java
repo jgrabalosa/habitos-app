@@ -15,13 +15,12 @@ import com.norday.habitos.model.OrigenRegistro;
 import com.norday.habitos.model.Registro;
 import com.norday.habitos.model.Unidad;
 import com.norday.habitos.repository.IHitoPagadoDAO;
-import com.norday.habitos.repository.IRachaDAO;
 import com.norday.habitos.repository.IRegistroDAO;
 import com.norday.habitos.repository.IReversionRegistroDAO;
 import com.norday.habitos.service.HabitoService;
 import com.norday.habitos.service.LogrosHabitosService;
 import com.norday.habitos.service.ObjetivoService;
-import com.norday.habitos.service.RachaService;
+import com.norday.habitos.service.DiaUsuario;
 import com.norday.habitos.service.RegistroService;
 import com.norday.habitos.service.RegistroService.Solicitud;
 import org.junit.jupiter.api.BeforeEach;
@@ -56,11 +55,10 @@ class CompletarConClaveTest {
     private static final UUID CLAVE = UUID.fromString("3f1c6a52-6a0e-4c43-9a59-0b4f3c7c2b11");
 
     @Mock private IRegistroDAO registroDAO;
-    @Mock private IRachaDAO rachaDAO;
     @Mock private LogrosHabitosService logrosHabitosService;
     @Mock private UsuarioMonedaService usuarioMonedaService;
     @Mock private MascotaService mascotaService;
-    @Mock private RachaService rachaService;
+    @Mock private DiaUsuario diaUsuario;
     @Mock private HabitoService habitoService;
     @Mock private ILogroDAO logroDAO;
     @Mock private IUsuarioLogroDAO usuarioLogroDAO;
@@ -91,8 +89,8 @@ class CompletarConClaveTest {
         habito.setMinutosObjetivo(30);
         habito.setPropietario(usuario);
 
-        lenient().when(rachaService.hoyDe(any(Habito.class))).thenReturn(HOY);
-        lenient().when(rachaService.zonaDe(any(Habito.class))).thenReturn(ZONA);
+        lenient().when(diaUsuario.hoyDe(any(Habito.class))).thenReturn(HOY);
+        lenient().when(diaUsuario.zonaDe(any(Habito.class))).thenReturn(ZONA);
         lenient().when(mascotaService.obtenerOCrear(anyInt())).thenReturn(new Mascota(usuario));
         lenient().when(textosService.texto(anyString(), any(Usuario.class), any())).thenReturn("texto");
         lenient().when(textosService.texto(anyString(), any(Usuario.class))).thenReturn("texto");

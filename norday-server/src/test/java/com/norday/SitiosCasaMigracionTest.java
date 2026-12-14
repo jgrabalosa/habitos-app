@@ -44,6 +44,17 @@ class SitiosCasaMigracionTest {
     /** El sitio de cada producto antes de la V43. */
     @BeforeEach
     void productosComoAntes() {
+        // Los objetos retirados en T-111d y T-112a ya no los siembra el initializer: se crean si faltan.
+        for (String codigo : List.of(LIBROS, FAROLILLO, MONSTERA, BONSAI, "OBJETO_GIRASOL", LAMPARA)) {
+            Long n = ((Number) em.createNativeQuery("SELECT COUNT(*) FROM producto WHERE codigo = ?1")
+                    .setParameter(1, codigo).getSingleResult()).longValue();
+            if (n == 0) {
+                Producto p = new Producto(codigo, codigo, "x", "Derecha", "EQUIPABLE", 300, null);
+                p.setActivo(false);
+                em.persist(p);
+            }
+        }
+        em.flush();
         categoria(MONSTERA, "Izquierda");
         categoria(BONSAI, "Izquierda");
         categoria("OBJETO_GIRASOL", "Izquierda");

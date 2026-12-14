@@ -43,6 +43,16 @@ public class Usuario {
     @Column(name = "proveedor_auth", nullable = false, length = 20)
     private String proveedorAuth = "LOCAL";
 
+    /** Valor de proveedor_auth de una cuenta de invitado (ver cuenta-invitado.md). */
+    public static final String PROVEEDOR_INVITADO = "INVITADO";
+
+    // Hash BCrypt del secreto con el que un invitado vuelve a entrar. Solo lo
+    // tienen las cuentas INVITADO. @JsonIgnore: nunca sale en una respuesta ni
+    // en la exportación.
+    @JsonIgnore
+    @Column(name = "secreto_invitado", length = 100)
+    private String secretoInvitado;
+
     // Columna de transición: el token de Norday Habits, que la sigue
     // escribiendo DispositivoService para poder volver al jar anterior. La
     // fuente de verdad es usuario_dispositivo, un token por app; esta solo
@@ -137,6 +147,9 @@ public class Usuario {
 
     public String getProveedorAuth() { return proveedorAuth; }
     public void setProveedorAuth(String proveedorAuth) { this.proveedorAuth = proveedorAuth; }
+
+    public String getSecretoInvitado() { return secretoInvitado; }
+    public void setSecretoInvitado(String secretoInvitado) { this.secretoInvitado = secretoInvitado; }
 
     public String getFcmToken() { return fcmToken; }
     public void setFcmToken(String fcmToken) { this.fcmToken = fcmToken; }

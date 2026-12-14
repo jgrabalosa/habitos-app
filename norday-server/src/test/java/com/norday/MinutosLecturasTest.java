@@ -8,7 +8,6 @@ import com.norday.habitos.model.Habito;
 import com.norday.habitos.model.HabitoObjetivo;
 import com.norday.habitos.model.Objetivo;
 import com.norday.habitos.model.OrigenRegistro;
-import com.norday.habitos.model.Racha;
 import com.norday.habitos.model.Registro;
 import com.norday.habitos.model.Ritmo;
 import com.norday.habitos.model.Unidad;
@@ -92,7 +91,6 @@ class MinutosLecturasTest {
         habito.setDiasSemana(objetivo.diasSemana());
         em.persist(habito);
         em.persist(new HabitoObjetivo(habito, INICIO, objetivo));
-        em.persist(new Racha(habito, ancla));
         em.persist(new Ritmo(habito, ancla));
         return habito;
     }

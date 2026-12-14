@@ -68,8 +68,8 @@ public class HabitoDAO implements IHabitoDAO {
 
     @Override
     public List<Habito> findTodosActivos() {
-        // JOIN FETCH del propietario a propósito: los dos schedulers que usan
-        // este método (NotificacionScheduler, NotificadorRachaEnPeligro) leen
+        // JOIN FETCH del propietario a propósito: los schedulers que usan
+        // este método (NotificacionScheduler, AvisosAppScheduler) leen
         // habito.getPropietario() fuera de la sesión de Hibernate. Con el
         // propietario en LAZY y sin este fetch, lanzan
         // LazyInitializationException y abortan el envío de notificaciones.
