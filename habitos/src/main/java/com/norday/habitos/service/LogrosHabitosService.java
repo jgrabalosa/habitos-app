@@ -3,7 +3,7 @@ package com.norday.habitos.service;
 import com.norday.core.model.Usuario;
 import com.norday.gamificacion.service.LogroService;
 import com.norday.habitos.model.CalculoPremio;
-import com.norday.habitos.model.Categoria;
+import com.norday.core.model.Categoria;
 import com.norday.habitos.model.Habito;
 import com.norday.habitos.model.Hechos;
 import com.norday.habitos.model.HistorialObjetivos;

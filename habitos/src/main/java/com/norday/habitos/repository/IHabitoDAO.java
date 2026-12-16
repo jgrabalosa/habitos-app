@@ -32,6 +32,13 @@ public interface IHabitoDAO {
     int quitarCategoria(int categoriaId);
 
     /**
+     * Pasa a la categoría {@code a} todos los hábitos que llevan {@code de}
+     * (juntar un invitado con una cuenta, D-122): un solo UPDATE de
+     * {@code tipo_id}. Devuelve cuántos cambió.
+     */
+    int cambiarCategoria(int de, int a);
+
+    /**
      * Escribe en la copia del objetivo del hábito (unidad, minutos,
      * frecuencia, meta y días) el objetivo dado, y solo eso: un UPDATE de
      * esas columnas, sin tocar el resto, y solo si en la base de datos siguen

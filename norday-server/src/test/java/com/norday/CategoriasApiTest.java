@@ -4,7 +4,7 @@ import com.norday.core.model.Usuario;
 import com.norday.core.security.JwtUtil;
 import com.norday.gamificacion.model.UsuarioLogro;
 import com.norday.gamificacion.repository.IUsuarioLogroDAO;
-import com.norday.habitos.model.Categoria;
+import com.norday.core.model.Categoria;
 import com.norday.habitos.model.Habito;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -27,6 +27,7 @@ import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -40,8 +41,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Las categorías propias (T-031a) de punta a punta, contra PostgreSQL: el
  * contrato del GET (DTO sin creador), crear/editar con su validación (400) y
  * sus conflictos (409), el tope de 20, el borrado que deja los hábitos «sin
- * categoría» (la clave ajena FK_habito_categoria lo exige, y un unitario con
- * DAOs mockeados no la ve) y los 403 sobre categorías ajenas y globales.
+ * categoría» y archiva la categoría (D-122: la fila se queda; un unitario con
+ * DAOs mockeados no ve la tabla) y los 403 sobre categorías ajenas y globales.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -304,8 +305,23 @@ class CategoriasApiTest {
                 .getSingleResult();
     }
 
+    /** ¿La fila sigue en la tabla y archivada? (D-122: borrar es archivar). */
+    private boolean archivada(int categoria) {
+        Object valor = em.createNativeQuery("SELECT archivada FROM categoria WHERE categoria_id = :id")
+                .setParameter("id", categoria)
+                .getSingleResult();
+        return Boolean.TRUE.equals(valor);
+    }
+
+    private void borrar(int categoria) throws Exception {
+        mockMvc.perform(delete("/api/categorias/" + categoria).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+        em.flush();
+        em.clear();
+    }
+
     @Test
-    void borrarUnaCategoriaConDosHabitos_losDejaSinCategoriaYLaCategoriaDesaparece() throws Exception {
+    void borrarUnaCategoriaConDosHabitos_losDejaSinCategoriaYLaArchiva() throws Exception {
         int categoria = crear("Comer");
         int activo = crearHabito("Desayunar", categoria);
         int inactivo = crearHabito("Cenar", categoria);
@@ -315,12 +331,10 @@ class CategoriasApiTest {
         em.flush();
         em.clear();
 
-        mockMvc.perform(delete("/api/categorias/" + categoria).header("Authorization", "Bearer " + token))
-                .andExpect(status().isOk());
-        em.flush();
-        em.clear();
+        borrar(categoria);
 
-        assertNull(em.find(Categoria.class, categoria));
+        // La fila se queda, archivada (D-122), para lo que la conserve.
+        assertTrue(archivada(categoria));
         Habito a = em.find(Habito.class, activo);
         Habito i = em.find(Habito.class, inactivo);
         assertNotNull(a);
@@ -336,13 +350,37 @@ class CategoriasApiTest {
     }
 
     @Test
-    void borrarUnaCategoriaSinHabitos_laBorra() throws Exception {
+    void unaArchivadaYaNoSaleNiSeEditaNiSeElige() throws Exception {
         int categoria = crear("Comer");
+        borrar(categoria);
+
+        mockMvc.perform(get("/api/categorias/usuario/" + usuario.getUsuarioId())
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.categoriaId == " + categoria + ")]").isEmpty());
+        mockMvc.perform(conCuerpo(put("/api/categorias/" + categoria), cuerpo("Otra")))
+                .andExpect(status().isNotFound());
         mockMvc.perform(delete("/api/categorias/" + categoria).header("Authorization", "Bearer " + token))
-                .andExpect(status().isOk());
-        em.flush();
-        em.clear();
-        assertNull(em.find(Categoria.class, categoria));
+                .andExpect(status().isNotFound());
+        mockMvc.perform(conCuerpo(post("/api/habitos"),
+                        "{\"nombre\":\"Desayunar\",\"descripcion\":\"D\",\"frecuencia\":\"DIARIO\",\"meta\":1,"
+                                + "\"diasSemana\":null,\"recordatorioActivo\":true,\"recordatorioHora\":null,"
+                                + "\"categoriaId\":" + categoria + "}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void elNombreDeUnaArchivadaSeVuelveAUsarYNoCuentaEnElTope() throws Exception {
+        int primera = crear("Comer");
+        for (int n = 2; n <= 20; n++) {
+            crear("Propia " + n);
+        }
+        borrar(primera);
+
+        // 19 sin archivar: cabe otra, y con el mismo nombre que la archivada.
+        int otra = crear("Comer");
+        assertNotEquals(primera, otra);
+        assertTrue(archivada(primera));
     }
 
     // ── 403 ──────────────────────────────────────────────────

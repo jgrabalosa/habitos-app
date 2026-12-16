@@ -9,14 +9,16 @@ de arquitectura se toma pensando en esa reutilización.
 
 - **Motor** = genérico, reutilizable por cualquier app futura del
   ecosistema: auth/JWT, usuarios, sistema de puntos (UsuarioMoneda),
-  logros, tienda (Producto/UsuarioProducto), mascota, email, FCM.
+  logros, tienda (Producto/UsuarioProducto), mascota, email, FCM y las
+  categorías (`Categoria`, comunes a las apps desde la V50, D-122).
 - **Disparadores** = lo específico de cada dominio, cada uno en su
-  módulo: `habitos` (Habito, Registro, Frecuencia, Categoria, sus
-  schedulers y controllers), `conocimiento` (píldoras) y `enfoque`
+  módulo: `habitos` (Habito, Registro, Frecuencia, sus schedulers y
+  controllers), `conocimiento` (píldoras) y `enfoque`
   (sesiones de Norday Focus).
 
 **Ningún servicio genérico puede conocer conceptos de dominio como
-"hábito", "registro" o "categoría".** El motor recibe códigos/eventos
+"hábito" o "registro".** La categoría dejó de serlo con la V50 (D-122): es
+de Norday, y quien la usa se entera por el puerto `OyenteCategorias`. El motor recibe códigos/eventos
 genéricos (ej. `ganarExperiencia(usuarioId, cantidad)`, no
 `ganarExperienciaPorHabito(...)`). Si una tarea toca código del motor,
 comprueba primero si de verdad pertenece ahí o si en realidad es lógica
@@ -35,15 +37,16 @@ módulo Maven `norday-motor`), `habitos`, `conocimiento` y `enfoque`
 - `core` o `gamificacion` → `habitos`, `conocimiento` o `enfoque`: **PROHIBIDO**.
 - Entre `habitos`, `conocimiento` y `enfoque`: **PROHIBIDO** en los dos
   sentidos. Si uno necesita algo de otro, el motor declara un puerto y el
-  otro lo implementa (`DestinoMinutos`, `CumplimientoDiarioPort`).
+  otro lo implementa (`DestinoMinutos`, `CumplimientoDiarioPort`,
+  `OyenteCategorias`).
 
 Maven lo impone (una importación prohibida no compila). Ningún archivo de
-`core` ni de `gamificacion` puede contener `Habito`, `Registro`, `Racha` o
-`Categoria`, ni en comentarios ni en logs. Dos greps, cero resultados:
+`core` ni de `gamificacion` puede contener `Habito`, `Registro` o `Racha`,
+ni en comentarios ni en logs. Dos greps, cero resultados:
 
 ```bash
 grep -rn "com\.norday\.habitos" norday-motor/src/main/java
-grep -rnE "\b(Habito|Registro|Racha|Categoria)\w*" norday-motor/src/main/java
+grep -rnE "\b(Habito|Registro|Racha)\w*" norday-motor/src/main/java
 ```
 
 ## Compilar y probar

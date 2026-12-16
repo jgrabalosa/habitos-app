@@ -1,6 +1,6 @@
 package com.norday.habitos.model.dto;
 
-import com.norday.habitos.model.Categoria;
+import com.norday.core.model.Categoria;
 import com.norday.habitos.model.Frecuencia;
 import com.norday.habitos.model.Habito;
 import com.norday.habitos.model.Unidad;

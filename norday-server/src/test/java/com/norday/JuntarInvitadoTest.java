@@ -22,6 +22,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 /**
@@ -280,6 +281,73 @@ class JuntarInvitadoTest {
      * Los códigos de recuperación cuelgan del correo (el de relleno del
      * invitado): no hay nada que juntar.
      */
+    private int categoria(int creador, String nombre, boolean archivada) {
+        sql("INSERT INTO categoria (nombre, es_global, orden, creador_id, archivada) "
+                + "VALUES (:n, false, 0, :u, :a)", "n", nombre, "u", creador, "a", archivada);
+        return id("SELECT categoria_id FROM categoria WHERE creador_id = " + creador
+                + " AND nombre = '" + nombre + "' ORDER BY categoria_id DESC");
+    }
+
+    private int habito(int propietario, String nombre, int categoria) {
+        sql("INSERT INTO habito (nombre, frecuencia, meta, fecha_inicio, fecha_creacion, "
+                + "recordatorio_activo, activo, propietario_id, tipo_id) "
+                + "VALUES (:n, 'DIARIO', 1, current_date, now(), true, true, :u, :c)",
+                "n", nombre, "u", propietario, "c", categoria);
+        return id("SELECT habito_id FROM habito WHERE propietario_id = " + propietario
+                + " AND nombre = '" + nombre + "'");
+    }
+
+    /** D-122: las categorías propias del invitado pasan a la cuenta; las del mismo nombre se funden. */
+    @Test
+    void juntar_lasCategoriasDelMismoNombreSeFundenYLasDemasPasan() throws Exception {
+        int cuenta = crearCuenta("10.213.0.9", "luis-categorias@example.com");
+        JsonNode s = crearInvitado("10.213.0.9");
+        int inv = s.get("usuarioId").asInt();
+        em.flush();
+
+        int deLaCuenta = categoria(cuenta, "Lectura", false);
+        int igual = categoria(inv, " lectura ", false);
+        int otra = categoria(inv, "Yoga", false);
+        int archivada = categoria(inv, "Vieja", true);
+        int leer = habito(inv, "Leer", igual);
+        int estirar = habito(inv, "Estirar", otra);
+
+        MvcResult r = juntar("10.213.0.9", s, inv, "luis-categorias@example.com", "secreta");
+        assertEquals(200, r.getResponse().getStatus(), r.getResponse().getContentAsString());
+
+        assertEquals(deLaCuenta, numero("SELECT tipo_id FROM habito WHERE habito_id = :h", "h", leer),
+                "el hábito pasa a la categoría de la cuenta con el mismo nombre");
+        assertEquals(otra, numero("SELECT tipo_id FROM habito WHERE habito_id = :h", "h", estirar));
+        assertEquals(4, numero("SELECT count(*) FROM categoria WHERE creador_id = :u", "u", cuenta),
+                "las tres del invitado, también la archivada, pasan a la cuenta");
+        assertEquals(1, numero("SELECT count(*) FROM categoria WHERE categoria_id = :c AND archivada",
+                "c", igual), "la del mismo nombre queda archivada");
+        assertEquals(1, numero("SELECT count(*) FROM categoria WHERE categoria_id = :c AND NOT archivada",
+                "c", otra));
+        assertEquals(1, numero("SELECT count(*) FROM categoria WHERE categoria_id = :c AND archivada",
+                "c", archivada));
+        assertEquals(1, numero("SELECT count(*) FROM categoria WHERE categoria_id = :c AND NOT archivada",
+                "c", deLaCuenta));
+    }
+
+    /** D-122: la baja borra sus categorías aunque un hábito aún las lleve. */
+    @Test
+    void laBaja_borraSusCategoriasAunqueUnHabitoLasLleve() throws Exception {
+        JsonNode s = crearInvitado("10.213.0.10");
+        int inv = s.get("usuarioId").asInt();
+        em.flush();
+        int c = categoria(inv, "Correr", false);
+        categoria(inv, "Vieja", true);
+        habito(inv, "Correr 5 km", c);
+
+        MvcResult r = mockMvc.perform(delete("/api/usuarios/" + inv)
+                        .header("Authorization", "Bearer " + s.get("token").asText()))
+                .andReturn();
+        assertEquals(200, r.getResponse().getStatus(), r.getResponse().getContentAsString());
+        assertEquals(0, numero("SELECT count(*) FROM categoria WHERE creador_id = :u", "u", inv));
+        assertEquals(0, numero("SELECT count(*) FROM usuario WHERE usuario_id = :u", "u", inv));
+    }
+
     @Test
     void cadaLimpiadorTieneSuFusionador() {
         Set<String> fusionados = fusionadores.stream()

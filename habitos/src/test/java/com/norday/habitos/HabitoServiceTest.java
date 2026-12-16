@@ -2,7 +2,7 @@ package com.norday.habitos;
 
 import com.norday.core.exception.RecursoNoEncontradoException;
 import com.norday.core.model.Usuario;
-import com.norday.habitos.model.Categoria;
+import com.norday.core.model.Categoria;
 import com.norday.habitos.model.Frecuencia;
 import com.norday.habitos.model.Habito;
 import com.norday.habitos.model.ParametrosRitmo;
@@ -11,7 +11,7 @@ import com.norday.habitos.model.Tendencia;
 import com.norday.habitos.model.Registro;
 import com.norday.habitos.model.Ritmo;
 import com.norday.habitos.model.dto.HabitoDetalleDTO;
-import com.norday.habitos.repository.ICategoriaDAO;
+import com.norday.core.repository.ICategoriaDAO;
 import com.norday.habitos.repository.IHabitoDAO;
 import com.norday.habitos.repository.IHabitoObjetivoDAO;
 import com.norday.habitos.repository.IRegistroDAO;

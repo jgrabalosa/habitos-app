@@ -2,7 +2,7 @@ package com.norday.habitos;
 
 import com.norday.core.model.Usuario;
 import com.norday.habitos.repository.IAvisoAppDAO;
-import com.norday.habitos.repository.ICategoriaDAO;
+import com.norday.core.repository.ICategoriaDAO;
 import com.norday.habitos.repository.IHabitoDAO;
 import com.norday.habitos.repository.IHabitoObjetivoDAO;
 import com.norday.habitos.repository.IHitoPagadoDAO;

@@ -5,7 +5,7 @@ import com.norday.core.service.ExportacionDatosService;
 import com.norday.core.service.ExportadorDatosUsuario;
 import com.norday.core.service.ZonaUsuarioService;
 import com.norday.habitos.model.AvisoApp;
-import com.norday.habitos.model.Categoria;
+import com.norday.core.model.Categoria;
 import com.norday.habitos.model.Habito;
 import com.norday.habitos.model.HabitoObjetivo;
 import com.norday.habitos.model.HistorialObjetivos;
@@ -13,7 +13,7 @@ import com.norday.habitos.model.HitoPagado;
 import com.norday.habitos.model.Registro;
 import com.norday.habitos.model.Ritmo;
 import com.norday.habitos.repository.IAvisoAppDAO;
-import com.norday.habitos.repository.ICategoriaDAO;
+import com.norday.core.repository.ICategoriaDAO;
 import com.norday.habitos.repository.IHabitoDAO;
 import com.norday.habitos.repository.IHabitoObjetivoDAO;
 import com.norday.habitos.repository.IHitoPagadoDAO;
@@ -82,7 +82,8 @@ public class ExportadorHabitos implements ExportadorDatosUsuario {
         datos.put("habitos", habitos.stream()
                 .map(h -> datosHabito(h, HistorialObjetivos.de(historiales, h).vistaEl(hoy)))
                 .collect(Collectors.toList()));
-        datos.put("categoriasPropias", categoriaDAO.findByCreador(usuario).stream()
+        // También las archivadas (D-122): siguen siendo datos del usuario.
+        datos.put("categoriasPropias", categoriaDAO.findByCreadorConArchivadas(usuario).stream()
                 .map(this::datosCategoria)
                 .collect(Collectors.toList()));
         datos.put("avisosApp", avisoAppDAO.findByUsuario(usuario.getUsuarioId()).stream()
@@ -179,6 +180,7 @@ public class ExportadorHabitos implements ExportadorDatosUsuario {
         mapa.put("descripcion", categoria.getDescripcion());
         mapa.put("color", categoria.getColor());
         mapa.put("icono", categoria.getIcono());
+        mapa.put("archivada", categoria.isArchivada());
         return mapa;
     }
 }

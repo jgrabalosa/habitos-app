@@ -13,7 +13,7 @@ import com.norday.habitos.model.Registro;
 import com.norday.habitos.model.Ritmo;
 import com.norday.habitos.model.Unidad;
 import com.norday.habitos.model.dto.HoyDTO;
-import com.norday.habitos.service.CategoriaService;
+import com.norday.core.service.CategoriaService;
 import com.norday.habitos.service.HabitoService;
 import com.norday.habitos.service.HoyService;
 import com.norday.habitos.service.LogrosHabitosService;
@@ -211,7 +211,7 @@ class ConcesionesEnUnCompletadoTest {
     @Test
     void logroAlCrearLaPrimeraCategoria() throws Exception {
         conUnPasoAMedias(() -> {
-            categoriaService.crear(usuario(), new com.norday.habitos.model.dto.CategoriaEntradaDTO("Mía", null));
+            categoriaService.crear(usuario(), new com.norday.core.model.dto.CategoriaEntradaDTO("Mía", null));
             return null;
         });
     }
