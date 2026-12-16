@@ -315,7 +315,15 @@ fichero en el nombre, con `@fichero` (un año, inmutables).
   genera en el PC, fuera de los repos, se copia con `scp` a `/root/` y de ahí,
   como `root`, a la carpeta: **primero los `.opus` y después el manifiesto**,
   para que nunca apunte a un fichero que no está. Primero staging y, con el sí
-  de Quim, producción con la misma salida.
+  de Quim, producción con la misma salida. **En staging desde el 12-dic-2026 y
+  en producción desde el 16-dic** (la salida del script, en
+  `/root/musica-focus/`):
+
+  ```bash
+  install -d -m 755 /var/www/norday-arte/sonidos
+  install -m 644 /root/musica-focus/sonidos/*.opus /var/www/norday-arte/sonidos/
+  install -m 644 /root/musica-focus/manifiesto-sonidos-v1.json /var/www/norday-arte/
+  ```
 - **No se enlazan desde ningún sitio** (ni la web ni nada público): la
   licencia de Pixabay deja usarlas dentro de la app, no ofrecer los archivos
   para descargar. La dirección solo la conoce la app, por el manifiesto. Sin
@@ -324,11 +332,14 @@ fichero en el nombre, con `@fichero` (un año, inmutables).
 - Comprobar desde fuera, tras subir:
 
   ```bash
-  curl -sI https://staging-api.norday.app/arte/manifiesto-sonidos-v1.json | grep -i -E "^HTTP|cache-control|content-type"
-  curl -sI https://staging-api.norday.app/arte/sonidos/ | grep -i "^HTTP"
+  curl -sI https://api.norday.app/arte/manifiesto-sonidos-v1.json | grep -i -E "^HTTP|cache-control|content-type"
+  curl -sI https://api.norday.app/arte/sonidos/ | grep -i "^HTTP"
+  curl -sI https://api.norday.app/arte/sonidos/focus_instrumental_piano.d7859885.opus | grep -i -E "^HTTP|cache-control"
   ```
 
-  Esperado: 200 con `max-age=300` y `application/json`; 404.
+  (En staging, lo mismo con `staging-api.norday.app`.) Esperado: 200 con
+  `max-age=300` y `application/json`; 404; 200 con `max-age=31536000,
+  immutable`.
 
 ## Backups
 
