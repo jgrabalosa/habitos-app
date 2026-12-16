@@ -58,16 +58,27 @@ public class UsuarioController extends ControladorAutorizado {
     @Autowired
     private UsoAppService usoAppService;
 
+    /**
+     * La app desde la que se crea una cuenta (cabecera X-Norday-App), para su
+     * correo de bienvenida (T-230): sin cabecera, o con una que no se conoce,
+     * Norday Habits. Un alta nunca se rechaza por la cabecera.
+     */
+    private static String appDelAlta(String cabeceraApp) {
+        String app = AppNorday.deCabecera(cabeceraApp);
+        return app == null ? AppNorday.SIN_CABECERA : app;
+    }
+
     @PostMapping("/registro")
     public ResponseEntity<?> registrar(@Valid @RequestBody Usuario usuario,
-                                       BindingResult result) {
+                                       BindingResult result,
+                                       @RequestHeader(value = "X-Norday-App", required = false) String cabeceraApp) {
         if (result.hasErrors()) {
             String errores = result.getFieldErrors().stream()
                     .map(e -> e.getField() + ": " + e.getDefaultMessage())
                     .collect(java.util.stream.Collectors.joining(", "));
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errores);
         }
-        usuarioService.registrar(usuario);
+        usuarioService.registrar(usuario, appDelAlta(cabeceraApp));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body("Usuario registrado correctamente");
     }
@@ -91,7 +102,8 @@ public class UsuarioController extends ControladorAutorizado {
     }
 
     @PostMapping("/login-google")
-    public ResponseEntity<?> loginGoogle(@RequestBody Map<String, String> body) {
+    public ResponseEntity<?> loginGoogle(@RequestBody Map<String, String> body,
+                                         @RequestHeader(value = "X-Norday-App", required = false) String cabeceraApp) {
         try {
             String idTokenString = body.get("idToken");
 
@@ -104,7 +116,7 @@ public class UsuarioController extends ControladorAutorizado {
             String email = payload.getEmail();
             String nombre = (String) payload.get("name");
 
-            ResultadoLoginGoogle resultado = usuarioService.loginConGoogle(email, nombre);
+            ResultadoLoginGoogle resultado = usuarioService.loginConGoogle(email, nombre, appDelAlta(cabeceraApp));
             Usuario usuario = resultado.usuario();
             // Se llama también para usuarios nuevos: la ventana de gracia de
             // 24h los descarta sola, así no hay que distinguir el caso aquí.
@@ -134,7 +146,8 @@ public class UsuarioController extends ControladorAutorizado {
     @PostMapping("/{id}/convertir")
     public ResponseEntity<?> convertir(@PathVariable int id,
                                        @RequestBody ConvertirInvitadoRequest body,
-                                       Authentication authentication) {
+                                       Authentication authentication,
+                                       @RequestHeader(value = "X-Norday-App", required = false) String cabeceraApp) {
         if (!esElUsuarioAutenticado(id, authentication)) {
             return prohibido();
         }
@@ -151,14 +164,15 @@ public class UsuarioController extends ControladorAutorizado {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(texto);
         }
         Usuario usuario = usuarioService.convertirInvitado(
-                id, limpio.nombre(), limpio.email(), limpio.contrasena());
+                id, limpio.nombre(), limpio.email(), limpio.contrasena(), appDelAlta(cabeceraApp));
         return respuestaConversion(usuario);
     }
 
     @PostMapping("/{id}/convertir-google")
     public ResponseEntity<?> convertirGoogle(@PathVariable int id,
                                              @RequestBody Map<String, String> body,
-                                             Authentication authentication) {
+                                             Authentication authentication,
+                                             @RequestHeader(value = "X-Norday-App", required = false) String cabeceraApp) {
         if (!esElUsuarioAutenticado(id, authentication)) {
             return prohibido();
         }
@@ -178,7 +192,7 @@ public class UsuarioController extends ControladorAutorizado {
         }
         GoogleIdToken.Payload payload = idToken.getPayload();
         Usuario usuario = usuarioService.convertirInvitadoConGoogle(
-                id, payload.getEmail(), (String) payload.get("name"));
+                id, payload.getEmail(), (String) payload.get("name"), appDelAlta(cabeceraApp));
         return respuestaConversion(usuario);
     }
 

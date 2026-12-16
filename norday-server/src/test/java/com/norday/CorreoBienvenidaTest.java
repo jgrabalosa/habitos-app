@@ -42,7 +42,7 @@ class CorreoBienvenidaTest {
     @BeforeEach
     void preparar() {
         ReloadableResourceBundleMessageSource ms = new ReloadableResourceBundleMessageSource();
-        ms.setBasenames("classpath:mensajes/habitos", "classpath:mensajes/core");
+        ms.setBasenames("classpath:mensajes/habitos", "classpath:mensajes/enfoque", "classpath:mensajes/core");
         ms.setDefaultEncoding("UTF-8");
         ms.setFallbackToSystemLocale(false);
         ms.setUseCodeAsDefaultMessage(true);
@@ -256,5 +256,52 @@ class CorreoBienvenidaTest {
         } else {
             hojas.add(p);
         }
+    }
+
+    // ── Cada app, su correo (T-230) ───────────────────────────────
+
+    @Test
+    void desdeFocus_elCorreoDeFocus_enLosTresIdiomas() {
+        String es = servicio.html(usuario("Ana", "es"), "enfoque");
+        assertTrue(es.contains("Hola, Ana. Soy Nori."));
+        assertTrue(es.contains("Te doy la bienvenida a Norday Focus."));
+        assertTrue(es.contains("Abrir Norday Focus"));
+        assertTrue(es.contains("href=\"https://play.google.com/store/apps/details?id=com.norday.enfoque\""));
+        assertFalse(es.contains("Norday Habits"), "nada de Habits en el correo de Focus");
+        assertFalse(es.contains("{{"), "marcador sin resolver");
+
+        String en = servicio.html(usuario("Ana", "en"), "enfoque");
+        assertTrue(en.contains("Hi Ana, I&#39;m Nori."));
+        assertTrue(en.contains("Open Norday Focus"));
+        assertFalse(en.contains("Norday Habits"));
+
+        String pt = servicio.html(usuario("Ana", "pt"), "enfoque");
+        assertTrue(pt.contains("Abrir o Norday Focus"));
+        assertFalse(pt.contains("Norday Habits"));
+
+        String texto = servicio.texto(usuario("Ana", "es"), "enfoque");
+        assertTrue(texto.contains("Abrir Norday Focus: https://play.google.com/store/apps/details?id=com.norday.enfoque"));
+        assertFalse(texto.contains("Norday Habits"));
+    }
+
+    @Test
+    void habitsSinAppYUnaAppSinCorreoPropio_elDeHabits() {
+        String habits = servicio.html(usuario("Ana", "es"));
+        assertEquals(habits, servicio.html(usuario("Ana", "es"), "habitos"));
+        assertEquals(habits, servicio.html(usuario("Ana", "es"), null));
+        // Norday Conocimiento aún no tiene el suyo: el de Habits, como antes de T-230.
+        assertEquals(habits, servicio.html(usuario("Ana", "es"), "conocimiento"));
+        assertTrue(habits.contains("Abrir Norday Habits"));
+    }
+
+    @Test
+    void desdeFocus_elRemitenteYElAsuntoDeFocus() throws Exception {
+        servicio.enviar(usuario("Ana", "es"), "enfoque");
+
+        ArgumentCaptor<MimeMessage> captor = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(mailSender).send(captor.capture());
+        InternetAddress from = (InternetAddress) captor.getValue().getFrom()[0];
+        assertEquals("Nori de Norday Focus", from.getPersonal());
+        assertEquals("Te doy la bienvenida. Soy Nori 🌱", captor.getValue().getSubject());
     }
 }
