@@ -28,13 +28,13 @@
 -- 4. Las sesiones dedicadas a un hábito toman la categoría del hábito (la
 --    que tiene hoy).
 --
--- etiqueta_enfoque y sesion_enfoque.etiqueta_ref se quedan, sin uso, como
--- copia de seguridad; se borran en una migración posterior, cuando la V50
--- esté probada en producción.
+--    Copiadas, etiqueta_enfoque y sesion_enfoque.etiqueta_ref se borran: sin
+--    entidad que las limpie, la baja o el juntar de alguien con etiquetas
+--    fallarían por su clave ajena a usuario. Antes de producción, la copia de
+--    seguridad de siempre.
 --
--- IF NOT EXISTS en lo que crea; la copia de las etiquetas solo toca las
--- sesiones que aún no tienen categoría, y las etiquetas que aún no tienen
--- su categoría apuntada, para poder repetirla.
+-- IF NOT EXISTS en lo que crea, y el paso de las etiquetas solo si la tabla
+-- sigue ahí, para poder repetirla.
 
 ALTER TABLE categoria
     ADD COLUMN IF NOT EXISTS archivada BOOLEAN NOT NULL DEFAULT FALSE;
@@ -55,68 +55,78 @@ ALTER TABLE sesion_enfoque
 
 CREATE INDEX IF NOT EXISTS idx_sesion_enfoque_categoria ON sesion_enfoque (categoria_ref);
 
--- 3. Las etiquetas. Cada etiqueta apunta su categoría en una columna de
--- trabajo, para pasar después las sesiones.
-ALTER TABLE etiqueta_enfoque
-    ADD COLUMN IF NOT EXISTS categoria_ref INTEGER;
+-- 3. Las etiquetas, solo si siguen ahí (para poder repetirla).
+DO $$
+BEGIN
+    IF to_regclass('public.etiqueta_enfoque') IS NOT NULL THEN
+        -- 3. Las etiquetas. Cada etiqueta apunta su categoría en una columna de
+        -- trabajo, para pasar después las sesiones.
+        ALTER TABLE etiqueta_enfoque
+            ADD COLUMN IF NOT EXISTS categoria_ref INTEGER;
 
--- 3a. Con el nombre de una global.
-UPDATE etiqueta_enfoque e
-SET categoria_ref = c.categoria_id
-FROM categoria c
-WHERE e.categoria_ref IS NULL
-  AND NOT e.archivada
-  AND c.es_global
-  AND lower(trim(c.nombre)) = lower(trim(e.nombre));
+        -- 3a. Con el nombre de una global.
+        UPDATE etiqueta_enfoque e
+        SET categoria_ref = c.categoria_id
+        FROM categoria c
+        WHERE e.categoria_ref IS NULL
+          AND NOT e.archivada
+          AND c.es_global
+          AND lower(trim(c.nombre)) = lower(trim(e.nombre));
 
--- 3b. Con el de una propia sin archivar del usuario.
-UPDATE etiqueta_enfoque e
-SET categoria_ref = (
-    SELECT min(c.categoria_id) FROM categoria c
-    WHERE c.creador_id = e.usuario_ref
-      AND NOT c.es_global
-      AND NOT c.archivada
-      AND lower(trim(c.nombre)) = lower(trim(e.nombre)))
-WHERE e.categoria_ref IS NULL
-  AND NOT e.archivada
-  AND EXISTS (
-      SELECT 1 FROM categoria c
-      WHERE c.creador_id = e.usuario_ref
-        AND NOT c.es_global
-        AND NOT c.archivada
-        AND lower(trim(c.nombre)) = lower(trim(e.nombre)));
+        -- 3b. Con el de una propia sin archivar del usuario.
+        UPDATE etiqueta_enfoque e
+        SET categoria_ref = (
+            SELECT min(c.categoria_id) FROM categoria c
+            WHERE c.creador_id = e.usuario_ref
+              AND NOT c.es_global
+              AND NOT c.archivada
+              AND lower(trim(c.nombre)) = lower(trim(e.nombre)))
+        WHERE e.categoria_ref IS NULL
+          AND NOT e.archivada
+          AND EXISTS (
+              SELECT 1 FROM categoria c
+              WHERE c.creador_id = e.usuario_ref
+                AND NOT c.es_global
+                AND NOT c.archivada
+                AND lower(trim(c.nombre)) = lower(trim(e.nombre)));
 
--- 3c. Las demás, una categoría propia nueva por etiqueta. La etiqueta
--- (e.id) viaja en la descripción solo mientras se enlazan, y luego se borra.
-INSERT INTO categoria (codigo, nombre, descripcion, color, icono, es_global, orden, creador_id, archivada)
-SELECT NULL, e.nombre, 'etiqueta_enfoque:' || e.id,
-       CASE e.color
-           WHEN 'lavanda' THEN '#7B63D0'
-           WHEN 'menta'   THEN '#178F5E'
-           WHEN 'coral'   THEN '#E0533F'
-           WHEN 'sol'     THEN '#A87707'
-           WHEN 'cielo'   THEN '#1E88C8'
-           WHEN 'rosa'    THEN '#D63B84'
-           ELSE '#7B63D0'
-       END,
-       NULL, FALSE, e.orden, e.usuario_ref, e.archivada
-FROM etiqueta_enfoque e
-WHERE e.categoria_ref IS NULL;
+        -- 3c. Las demás, una categoría propia nueva por etiqueta. La etiqueta
+        -- (e.id) viaja en la descripción solo mientras se enlazan, y luego se borra.
+        INSERT INTO categoria (codigo, nombre, descripcion, color, icono, es_global, orden, creador_id, archivada)
+        SELECT NULL, e.nombre, 'etiqueta_enfoque:' || e.id,
+               CASE e.color
+                   WHEN 'lavanda' THEN '#7B63D0'
+                   WHEN 'menta'   THEN '#178F5E'
+                   WHEN 'coral'   THEN '#E0533F'
+                   WHEN 'sol'     THEN '#A87707'
+                   WHEN 'cielo'   THEN '#1E88C8'
+                   WHEN 'rosa'    THEN '#D63B84'
+                   ELSE '#7B63D0'
+               END,
+               NULL, FALSE, e.orden, e.usuario_ref, e.archivada
+        FROM etiqueta_enfoque e
+        WHERE e.categoria_ref IS NULL;
 
-UPDATE etiqueta_enfoque e
-SET categoria_ref = c.categoria_id
-FROM categoria c
-WHERE e.categoria_ref IS NULL
-  AND c.descripcion = 'etiqueta_enfoque:' || e.id;
+        UPDATE etiqueta_enfoque e
+        SET categoria_ref = c.categoria_id
+        FROM categoria c
+        WHERE e.categoria_ref IS NULL
+          AND c.descripcion = 'etiqueta_enfoque:' || e.id;
 
-UPDATE categoria SET descripcion = NULL WHERE descripcion LIKE 'etiqueta_enfoque:%';
+        UPDATE categoria SET descripcion = NULL WHERE descripcion LIKE 'etiqueta_enfoque:%';
 
--- 3d. Las sesiones con etiqueta, a su categoría.
-UPDATE sesion_enfoque s
-SET categoria_ref = e.categoria_ref
-FROM etiqueta_enfoque e
-WHERE s.categoria_ref IS NULL
-  AND s.etiqueta_ref = e.id;
+        -- 3d. Las sesiones con etiqueta, a su categoría.
+        UPDATE sesion_enfoque s
+        SET categoria_ref = e.categoria_ref
+        FROM etiqueta_enfoque e
+        WHERE s.categoria_ref IS NULL
+          AND s.etiqueta_ref = e.id;
+
+        -- 3e. Copiadas: fuera la columna y la tabla.
+        ALTER TABLE sesion_enfoque DROP COLUMN IF EXISTS etiqueta_ref;
+        DROP TABLE etiqueta_enfoque;
+    END IF;
+END $$;
 
 -- 4. Las dedicadas a un hábito, a la categoría del hábito.
 UPDATE sesion_enfoque s

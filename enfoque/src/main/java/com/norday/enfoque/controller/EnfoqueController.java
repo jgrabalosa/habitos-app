@@ -1,16 +1,15 @@
 package com.norday.enfoque.controller;
 
 import com.norday.core.exception.RecursoNoEncontradoException;
+import com.norday.core.model.Categoria;
 import com.norday.core.model.Usuario;
 import com.norday.core.security.UsuarioAutenticado;
 import com.norday.core.service.TextosService;
 import com.norday.core.service.UsuarioService;
-import com.norday.enfoque.model.EtiquetaEnfoque;
 import com.norday.enfoque.model.SesionEnfoque;
-import com.norday.enfoque.model.dto.PeticionEtiquetaDTO;
 import com.norday.enfoque.model.dto.PeticionSesionDTO;
+import com.norday.enfoque.model.dto.PeticionValoracionDTO;
 import com.norday.enfoque.service.DestinoNoDisponibleException;
-import com.norday.enfoque.service.EtiquetaEnfoqueService;
 import com.norday.enfoque.service.PremioEnfoqueService.Premio;
 import com.norday.enfoque.service.SesionEnfoqueService;
 import com.norday.enfoque.service.SesionEnfoqueService.Aporte;
@@ -65,8 +64,6 @@ public class EnfoqueController {
     @Autowired
     private SesionEnfoqueService sesionEnfoqueService;
 
-    @Autowired
-    private EtiquetaEnfoqueService etiquetaService;
 
     @Autowired
     private UsuarioService usuarioService;
@@ -105,47 +102,23 @@ public class EnfoqueController {
         return ResponseEntity.status(resultado.nueva() ? HttpStatus.CREATED : HttpStatus.OK).body(respuesta);
     }
 
-    // ── Etiquetas (T-216a) ───────────────────────────────────────
-
-    /** 200 {etiquetas:[{id, nombre, color, orden}]}: las no archivadas, por orden y por id. */
-    @GetMapping("/etiquetas")
-    public ResponseEntity<?> etiquetas(Authentication authentication) {
+    /**
+     * 200 con la sesión: guarda cómo fue (valoración de 1 a 5 y nota, las dos
+     * opcionales; sustituye lo que hubiera). 404 si no es suya; 400 si no
+     * cumple (V50, D-122).
+     */
+    @PutMapping("/sesiones/{clave}/valoracion")
+    public ResponseEntity<?> valorar(@PathVariable String clave,
+                                     @RequestBody(required = false) PeticionValoracionDTO peticion,
+                                     Authentication authentication) {
         Usuario usuario = usuarioAutenticado(authentication);
-        List<Map<String, Object>> etiquetas = etiquetaService.lista(usuario).stream()
-                .map(EnfoqueController::etiqueta)
-                .collect(Collectors.toList());
-        return ResponseEntity.ok(Map.of("etiquetas", etiquetas));
-    }
-
-    /** 201 con la etiqueta; 409 si el nombre ya existe; 400 si no cumple o ya hay doce. */
-    @PostMapping("/etiquetas")
-    public ResponseEntity<?> crearEtiqueta(@RequestBody(required = false) PeticionEtiquetaDTO peticion,
-                                           Authentication authentication) {
-        Usuario usuario = usuarioAutenticado(authentication);
-        EtiquetaEnfoque etiqueta = etiquetaService.crear(usuario, peticion);
-        return ResponseEntity.status(HttpStatus.CREATED).body(etiqueta(etiqueta));
-    }
-
-    /** 200 con la etiqueta; un null es «sin cambio»; 404 si no es suya; 409 si el nombre ya existe. */
-    @PutMapping("/etiquetas/{id}")
-    public ResponseEntity<?> cambiarEtiqueta(@PathVariable int id,
-                                             @RequestBody(required = false) PeticionEtiquetaDTO peticion,
-                                             Authentication authentication) {
-        Usuario usuario = usuarioAutenticado(authentication);
-        return ResponseEntity.ok(etiqueta(etiquetaService.cambiar(usuario, id, peticion)));
-    }
-
-    /** 204: la archiva (las sesiones la conservan); 404 si no es suya. */
-    @DeleteMapping("/etiquetas/{id}")
-    public ResponseEntity<?> archivarEtiqueta(@PathVariable int id, Authentication authentication) {
-        Usuario usuario = usuarioAutenticado(authentication);
-        etiquetaService.archivar(usuario, id);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(sesion(sesionEnfoqueService.valorar(usuario, clave, peticion)));
     }
 
     /**
      * 200 {dias:[{dia, minutos, sesiones}], totalMinutos, totalSesiones, rachaActual,
-     * etiquetas:[{id, nombre, color, minutos, sesiones}], sinEtiqueta:{minutos, sesiones}}.
+     * categorias:[{categoriaId, codigo, nombre, color, icono, esGlobal, archivada, minutos, sesiones}],
+     * sinCategoria:{minutos, sesiones}} (V50, D-122).
      */
     @GetMapping("/resumen")
     public ResponseEntity<?> resumen(@RequestParam(required = false) String desde,
@@ -164,19 +137,16 @@ public class EnfoqueController {
         respuesta.put("totalMinutos", resumen.totalMinutos());
         respuesta.put("totalSesiones", resumen.totalSesiones());
         respuesta.put("rachaActual", resumen.rachaActual());
-        respuesta.put("etiquetas", resumen.etiquetas().stream().map(e -> {
-            Map<String, Object> mapa = new LinkedHashMap<>();
-            mapa.put("id", e.id());
-            mapa.put("nombre", e.nombre());
-            mapa.put("color", e.color());
-            mapa.put("minutos", e.minutos());
-            mapa.put("sesiones", e.sesiones());
+        respuesta.put("categorias", resumen.categorias().stream().map(c -> {
+            Map<String, Object> mapa = categoria(c.categoria());
+            mapa.put("minutos", c.minutos());
+            mapa.put("sesiones", c.sesiones());
             return mapa;
         }).collect(Collectors.toList()));
-        Map<String, Object> sinEtiqueta = new LinkedHashMap<>();
-        sinEtiqueta.put("minutos", resumen.sinEtiquetaMinutos());
-        sinEtiqueta.put("sesiones", resumen.sinEtiquetaSesiones());
-        respuesta.put("sinEtiqueta", sinEtiqueta);
+        Map<String, Object> sinCategoria = new LinkedHashMap<>();
+        sinCategoria.put("minutos", resumen.sinCategoriaMinutos());
+        sinCategoria.put("sesiones", resumen.sinCategoriaSesiones());
+        respuesta.put("sinCategoria", sinCategoria);
         return ResponseEntity.ok(respuesta);
     }
 
@@ -317,26 +287,28 @@ public class EnfoqueController {
         } else {
             mapa.put("destino", null);
         }
-        EtiquetaEnfoque etiqueta = sesion.getEtiqueta();
-        if (etiqueta != null) {
-            Map<String, Object> deLaSesion = new LinkedHashMap<>();
-            deLaSesion.put("id", etiqueta.getId());
-            deLaSesion.put("nombre", etiqueta.getNombre());
-            deLaSesion.put("color", etiqueta.getColor());
-            mapa.put("etiqueta", deLaSesion);
-        } else {
-            mapa.put("etiqueta", null);
-        }
+        mapa.put("categoria", sesion.getCategoria() == null ? null : categoria(sesion.getCategoria()));
+        mapa.put("modo", sesion.getModo().name());
+        mapa.put("valoracion", sesion.getValoracion());
+        mapa.put("nota", sesion.getNota());
         mapa.put("creadoEn", sesion.getCreadoEn().toInstant(ZoneOffset.UTC).toString());
         return mapa;
     }
 
-    private static Map<String, Object> etiqueta(EtiquetaEnfoque etiqueta) {
+    /**
+     * Una categoría en las respuestas de Focus: las claves de CategoriaDTO
+     * (sin descripción ni orden) más {@code archivada}. La app la traduce por
+     * {@code codigo}; sin código (las propias), el nombre tal cual.
+     */
+    private static Map<String, Object> categoria(Categoria categoria) {
         Map<String, Object> mapa = new LinkedHashMap<>();
-        mapa.put("id", etiqueta.getId());
-        mapa.put("nombre", etiqueta.getNombre());
-        mapa.put("color", etiqueta.getColor());
-        mapa.put("orden", etiqueta.getOrden());
+        mapa.put("categoriaId", categoria.getCategoriaId());
+        mapa.put("codigo", categoria.getCodigo());
+        mapa.put("nombre", categoria.getNombre());
+        mapa.put("color", categoria.getColor());
+        mapa.put("icono", categoria.getIcono());
+        mapa.put("esGlobal", categoria.isEsGlobal());
+        mapa.put("archivada", categoria.isArchivada());
         return mapa;
     }
 

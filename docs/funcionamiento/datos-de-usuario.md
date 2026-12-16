@@ -26,10 +26,14 @@ Implementaciones actuales, siete:
   valoraciones y, desde V40, lecturas, repasos y respuestas a los retos.
 - `LimpiadorDispositivos` — los tokens de notificaciones de todas las apps
   (`usuario_dispositivo`).
-- `LimpiadorEnfoque` — las sesiones de Norday Focus (`sesion_enfoque`) y
-  después sus etiquetas (`etiqueta_enfoque`, V49), a las que apuntan las
-  sesiones. Los minutos que llevaron a un hábito son registros del hábito y
-  los borra `LimpiadorHabitos`.
+- `LimpiadorEnfoque` — las sesiones de Norday Focus (`sesion_enfoque`). Los
+  minutos que llevaron a un hábito son registros del hábito y los borra
+  `LimpiadorHabitos`.
+- `LimpiadorCategorias` (motor, D-122) — las categorías propias, también las
+  archivadas. Antes de borrar cada una avisa a las apps
+  (`OyenteCategorias.alBorrar`): Habits deja sus hábitos sin categoría y
+  Focus suelta sus sesiones, así que el orden entre limpiadores sigue dando
+  igual.
 - `LimpiadorUsoApp` — las apps que usa el usuario (`usuario_app`, V47).
 
 **Cada módulo nuevo que guarde datos colgando de `Usuario` debe aportar su
@@ -90,8 +94,9 @@ Spring recolecta sus implementaciones igual que con los limpiadores:
 `ExportadorHabitos` (incluye `avisosApp`, el registro de avisos enviados),
 `ExportadorDispositivos` (en qué apps hay token y desde cuándo; nunca el
 token, como tampoco sale `usuario.fcm_token`) y `ExportadorEnfoque` (sección
-`enfoque`: las sesiones, sin la clave y con el nombre de su etiqueta, y las
-etiquetas, también las archivadas).
+`enfoque`: las sesiones, sin la clave y con el nombre de su categoría, su modo,
+su valoración y su nota). Las categorías propias, también las archivadas,
+salen en `ExportadorHabitos` (`categoriasPropias`, con `archivada`).
 
 `ExportadorUsoApp` (sección `usoApps`: de cada app, `app`, `primerUso` y
 `ultimoUso`).

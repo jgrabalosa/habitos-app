@@ -191,6 +191,7 @@ vuelta a un jar anterior a la V24 están en la historia de git._
 | V47 | `usuario_app` (qué apps usa cada usuario, con relleno) y las series de logros (`serie`, `escalon`, `medalla`) |
 | V48 | **retira la racha**: borra la tabla `racha` y cuatro columnas de `reversion_registro`. **Sin vuelta atrás** |
 | V49 | las etiquetas propias de Norday Focus (`etiqueta_enfoque`, `sesion_enfoque.etiqueta_ref`) |
+| V50 | categorías comunes (D-122): `categoria.archivada`; en `sesion_enfoque`, `categoria_ref`, `modo`, `valoracion` y `nota`; **las etiquetas pasan a categorías y la tabla `etiqueta_enfoque` se borra** (con la copia de seguridad de siempre antes) |
 
 **Cómo se hace** (con el sí de Quim en cada paso; el orden entero, en el
 `ROADMAP` del proyecto, «La salida de la 2.0»):

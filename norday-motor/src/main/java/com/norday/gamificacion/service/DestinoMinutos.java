@@ -58,4 +58,13 @@ public interface DestinoMinutos {
      * progreso actual. null si el destino no existe o no es del usuario.
      */
     ProgresoDestino progreso(Long usuarioId, Long destinoId, LocalDate dia);
+
+    /**
+     * La categoría ({@code categoria_id}) que tiene ahora el destino, para
+     * que lo que se le dedica cuente en ella (D-122); null si no tiene, si no
+     * existe o si no es del usuario. Solo lee.
+     */
+    default Integer categoriaDe(Long usuarioId, Long destinoId) {
+        return null;
+    }
 }

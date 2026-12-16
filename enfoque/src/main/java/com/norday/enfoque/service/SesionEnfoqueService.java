@@ -2,16 +2,19 @@ package com.norday.enfoque.service;
 
 import com.norday.core.exception.ConflictoException;
 import com.norday.core.exception.RecursoNoEncontradoException;
+import com.norday.core.model.Categoria;
 import com.norday.core.model.Usuario;
 import com.norday.core.repository.IUsuarioDAO;
+import com.norday.core.service.CategoriaService;
 import com.norday.core.service.TextosService;
 import com.norday.core.service.ZonaUsuarioService;
 import com.norday.enfoque.model.EstadoAporte;
 import com.norday.enfoque.model.EstadoSesion;
-import com.norday.enfoque.model.EtiquetaEnfoque;
+import com.norday.enfoque.model.ModoSesion;
 import com.norday.enfoque.model.MotivosEnfoque;
 import com.norday.enfoque.model.SesionEnfoque;
 import com.norday.enfoque.model.dto.PeticionSesionDTO;
+import com.norday.enfoque.model.dto.PeticionValoracionDTO;
 import com.norday.enfoque.repository.ISesionEnfoqueDAO;
 import com.norday.enfoque.service.PremioEnfoqueService.Premio;
 import com.norday.gamificacion.model.DestinoDisponible;
@@ -96,6 +99,12 @@ public class SesionEnfoqueService {
     public static final int DURACION_MINIMA_SEG = 10 * 60;
     /** La duración máxima (120 min) más un minuto de margen para el reloj. */
     public static final int DURACION_MAXIMA_SEG = OBJETIVO_MAXIMO * 60 + 60;
+
+    /**
+     * El tope del cronómetro (V50, D-122): su duración objetivo. A los 120
+     * minutos se para solo, como cualquier sesión que llega a su objetivo.
+     */
+    public static final int TOPE_CRONOMETRO_MIN = OBJETIVO_MAXIMO;
     /** Cuánto puede adelantarse el reloj del móvil al del servidor. */
     public static final Duration MARGEN_FUTURO = Duration.ofMinutes(2);
     /** Lo más antigua que puede llegar una sesión (la cola sin conexión). */
@@ -139,11 +148,11 @@ public class SesionEnfoqueService {
     private PremioEnfoqueService premioService;
 
     @Autowired
-    private EtiquetaEnfoqueService etiquetaService;
+    private CategoriaService categoriaService;
 
     /** Una petición ya leída y con sus formatos validados. */
     public record Peticion(UUID clave, Instant inicio, int duracionSeg, int duracionObjetivoMin, EstadoSesion estado,
-                           String destinoTipo, Long destinoId, Long etiquetaId) {}
+                           String destinoTipo, Long destinoId, Long categoriaId, ModoSesion modo) {}
 
     /**
      * Lo que pasó con los minutos de una sesión, para la respuesta.
@@ -165,17 +174,16 @@ public class SesionEnfoqueService {
 
     public record DiaResumen(LocalDate dia, int minutos, int sesiones) {}
 
-    /** Los minutos y las sesiones de una etiqueta en el rango del resumen (T-216a). */
-    public record EtiquetaResumen(int id, String nombre, String color, int minutos, int sesiones) {}
+    /** Los minutos y las sesiones de una categoría en el rango del resumen (V50, D-122). */
+    public record CategoriaResumen(Categoria categoria, int minutos, int sesiones) {}
 
     /**
-     * {@code etiquetas}: las que tienen minutos en el rango, también las
-     * archivadas, de más a menos minutos. {@code sinEtiquetaMinutos} y
-     * {@code sinEtiquetaSesiones}: las sesiones sin etiqueta (con hábito o sin
-     * nada).
+     * {@code categorias}: las que tienen minutos en el rango, también las
+     * archivadas, de más a menos minutos. {@code sinCategoriaMinutos} y
+     * {@code sinCategoriaSesiones}: las sesiones sin categoría.
      */
     public record Resumen(List<DiaResumen> dias, int totalMinutos, int totalSesiones, int rachaActual,
-                          List<EtiquetaResumen> etiquetas, int sinEtiquetaMinutos, int sinEtiquetaSesiones) {}
+                          List<CategoriaResumen> categorias, int sinCategoriaMinutos, int sinCategoriaSesiones) {}
 
     public record Pagina(List<SesionEnfoque> sesiones, int pagina, int tamano, long total, boolean hayMas) {}
 
@@ -269,9 +277,8 @@ public class SesionEnfoqueService {
         sesion.setDia(diaDe(peticion.inicio(), usuario));
         sesion.setDestinoTipo(peticion.destinoTipo());
         sesion.setDestinoRef(peticion.destinoId());
-        // Una etiqueta que no es suya o está archivada: la sesión se guarda sin
-        // ella, como un destino que no vale. Nunca se pierde una sesión por eso.
-        sesion.setEtiqueta(etiquetaService.paraSesion(usuario, peticion.etiquetaId()));
+        sesion.setModo(peticion.modo());
+        sesion.setCategoria(categoriaDe(usuario, peticion));
         sesion.setCreadoEn(LocalDateTime.ofInstant(reloj.ahora(), ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS));
         if (peticion.destinoTipo() == null) {
             sesion.setAporteEstado(EstadoAporte.SIN_DESTINO);
@@ -315,7 +322,8 @@ public class SesionEnfoqueService {
                 && guardada.getEstado() == peticion.estado()
                 && Objects.equals(guardada.getDestinoTipo(), peticion.destinoTipo())
                 && Objects.equals(guardada.getDestinoRef(), peticion.destinoId())
-                && laMismaEtiqueta(guardada, usuario, peticion.etiquetaId());
+                && guardada.getModo() == peticion.modo()
+                && laMismaCategoria(guardada, usuario, peticion);
         if (!misma) {
             throw new ConflictoException(textosService.texto("enfoque.sesion.clave.otra", usuario));
         }
@@ -323,20 +331,41 @@ public class SesionEnfoqueService {
     }
 
     /**
-     * ¿Pidió la misma etiqueta? Con la misma, sí; con otra, no (409). Si se
-     * guardó sin etiqueta porque la pedida no valía (de otro usuario o
+     * La categoría con la que se guarda la sesión (D-122). Con un hábito, la
+     * que tiene el hábito ahora (el destino lo dice; null si no tiene). Sin
+     * destino, la pedida si el usuario la puede poner (una global o una suya
+     * sin archivar); si no, ninguna, como un destino que no vale: nunca se
+     * pierde una sesión por eso.
+     */
+    private Categoria categoriaDe(Usuario usuario, Peticion peticion) {
+        if (peticion.destinoTipo() != null) {
+            DestinoMinutos destino = destinoDe(peticion.destinoTipo());
+            Integer id = destino == null ? null
+                    : destino.categoriaDe((long) usuario.getUsuarioId(), peticion.destinoId());
+            return id == null ? null : categoriaService.buscarPorId(id);
+        }
+        return categoriaService.paraUsuario(usuario, peticion.categoriaId());
+    }
+
+    /**
+     * ¿Pidió la misma categoría? Con un destino no la pide (la pone el
+     * hábito): la misma. Sin destino, con la misma, sí; con otra, no (409).
+     * Si se guardó sin categoría porque la pedida no valía (ajena o
      * archivada), el reintento con esa misma es la misma petición: sigue sin
-     * valer, y la sesión no debe chocar por eso. Una etiqueta que se archiva
+     * valer, y la sesión no debe chocar por eso. Una categoría que se archiva
      * después del alta la sigue llevando la sesión, así que la comparación
      * por id basta.
      */
-    private boolean laMismaEtiqueta(SesionEnfoque guardada, Usuario usuario, Long pedida) {
-        EtiquetaEnfoque etiqueta = guardada.getEtiqueta();
-        Long guardadaId = etiqueta == null ? null : (long) etiqueta.getId();
-        if (Objects.equals(guardadaId, pedida)) {
+    private boolean laMismaCategoria(SesionEnfoque guardada, Usuario usuario, Peticion peticion) {
+        if (peticion.destinoTipo() != null) {
             return true;
         }
-        return guardadaId == null && etiquetaService.paraSesion(usuario, pedida) == null;
+        Categoria categoria = guardada.getCategoria();
+        Long guardadaId = categoria == null ? null : (long) categoria.getCategoriaId();
+        if (Objects.equals(guardadaId, peticion.categoriaId())) {
+            return true;
+        }
+        return guardadaId == null && categoriaService.paraUsuario(usuario, peticion.categoriaId()) == null;
     }
 
     /** El destino que declara ese tipo; null si ninguno. */
@@ -403,6 +432,15 @@ public class SesionEnfoqueService {
         // Postgres guarda microsegundos: así el reintento compara igual.
         inicio = inicio.truncatedTo(ChronoUnit.MICROS);
 
+        ModoSesion modo = ModoSesion.CUENTA_ATRAS;
+        if (dto.modo() != null) {
+            try {
+                modo = ModoSesion.valueOf(dto.modo().trim());
+            } catch (IllegalArgumentException e) {
+                throw invalida("enfoque.peticion.modo", usuario);
+            }
+        }
+
         EstadoSesion estado = null;
         if (dto.estado() != null) {
             try {
@@ -415,7 +453,19 @@ public class SesionEnfoqueService {
             throw invalida("enfoque.peticion.estado", usuario);
         }
 
+        // El cronómetro no elige duración: su objetivo es el tope. Pararlo con
+        // más de diez minutos es completarlo (D-122): una TERMINADA pasa a
+        // COMPLETADA, y así el reintento compara igual.
         Integer objetivo = dto.duracionObjetivoMin();
+        if (modo == ModoSesion.CRONOMETRO) {
+            if (objetivo != null && objetivo != TOPE_CRONOMETRO_MIN) {
+                throw invalida("enfoque.peticion.objetivo.cronometro", usuario, TOPE_CRONOMETRO_MIN);
+            }
+            objetivo = TOPE_CRONOMETRO_MIN;
+            if (estado == EstadoSesion.TERMINADA) {
+                estado = EstadoSesion.COMPLETADA;
+            }
+        }
         if (objetivo == null || objetivo < OBJETIVO_MINIMO || objetivo > OBJETIVO_MAXIMO
                 || objetivo % OBJETIVO_PASO != 0) {
             throw invalida("enfoque.peticion.objetivo", usuario, OBJETIVO_MINIMO, OBJETIVO_MAXIMO, OBJETIVO_PASO);
@@ -448,11 +498,12 @@ public class SesionEnfoqueService {
             destinoTipo = tipo;
             destinoId = id;
         }
-        // Un hábito o una etiqueta, nunca los dos (la misma línea «Para:» de la app).
-        if (destinoTipo != null && dto.etiqueta() != null) {
-            throw invalida("enfoque.peticion.destino.etiqueta", usuario);
+        // Un hábito o una categoría, nunca los dos (la misma línea «Para:» de la
+        // app): con un hábito, la sesión toma la categoría del hábito.
+        if (destinoTipo != null && dto.categoria() != null) {
+            throw invalida("enfoque.peticion.destino.categoria", usuario);
         }
-        return new Peticion(clave, inicio, duracion, objetivo, estado, destinoTipo, destinoId, dto.etiqueta());
+        return new Peticion(clave, inicio, duracion, objetivo, estado, destinoTipo, destinoId, dto.categoria(), modo);
     }
 
     /** Las reglas de tiempo de una sesión nueva, contra el reloj del servidor. */
@@ -469,6 +520,40 @@ public class SesionEnfoqueService {
 
     private SesionInvalidaException invalida(String clave, Usuario usuario, Object... args) {
         return new SesionInvalidaException(textosService.texto(clave, usuario, args));
+    }
+
+    // ── Valoración (V50, D-122) ──────────────────────────────────
+
+    /** Lo más largo de una nota: lo mismo que en Norday Habits. */
+    public static final int NOTA_MAXIMA = SesionEnfoque.LONGITUD_NOTA;
+
+    /**
+     * Guarda cómo fue una sesión del usuario: valoración de 1 a 5 y nota de
+     * hasta 500 caracteres, las dos opcionales; sustituye lo que hubiera (un
+     * null lo quita). Una nota vacía o de solo espacios es null. 404 si la
+     * sesión no existe o no es suya; 400 si no cumple. No paga ni concede
+     * nada.
+     */
+    public SesionEnfoque valorar(Usuario usuario, String claveTexto, PeticionValoracionDTO peticion) {
+        UUID clave = claveTexto == null || !UUID_CANONICO.matcher(claveTexto.trim()).matches()
+                ? null : UUID.fromString(claveTexto.trim());
+        SesionEnfoque sesion = clave == null ? null : sesionDAO.findByClave(clave);
+        if (sesion == null || sesion.getUsuario().getUsuarioId() != usuario.getUsuarioId()) {
+            throw new RecursoNoEncontradoException(textosService.texto("enfoque.sesion.no.encontrada", usuario));
+        }
+        Integer valoracion = peticion == null ? null : peticion.valoracion();
+        if (valoracion != null && (valoracion < 1 || valoracion > 5)) {
+            throw invalida("enfoque.valoracion.rango", usuario);
+        }
+        String nota = peticion == null || peticion.nota() == null ? null : peticion.nota().trim();
+        if (nota != null && nota.isEmpty()) {
+            nota = null;
+        }
+        if (nota != null && nota.codePointCount(0, nota.length()) > NOTA_MAXIMA) {
+            throw invalida("enfoque.valoracion.nota", usuario, NOTA_MAXIMA);
+        }
+        sesionDAO.guardarValoracion(sesion.getId(), valoracion, nota);
+        return sesionDAO.releer(sesion.getId());
     }
 
     // ── Resumen e historial ──────────────────────────────────────
@@ -497,9 +582,9 @@ public class SesionEnfoqueService {
         }
         int totalMinutos = 0;
         int totalSesiones = 0;
-        Map<Integer, EtiquetaEnfoque> etiquetas = new LinkedHashMap<>();
-        Map<Integer, int[]> porEtiqueta = new LinkedHashMap<>();
-        int[] sinEtiqueta = new int[2];
+        Map<Integer, Categoria> categorias = new LinkedHashMap<>();
+        Map<Integer, int[]> porCategoria = new LinkedHashMap<>();
+        int[] sinCategoria = new int[2];
         for (SesionEnfoque sesion : sesionDAO.findByUsuarioEntre(usuario.getUsuarioId(), desde, hasta)) {
             if (!sesion.getEstado().cuenta()) continue;
             int[] cuenta = porDia.get(sesion.getDia());
@@ -508,28 +593,25 @@ public class SesionEnfoqueService {
             cuenta[1]++;
             totalMinutos += sesion.minutos();
             totalSesiones++;
-            EtiquetaEnfoque etiqueta = sesion.getEtiqueta();
-            int[] deLaEtiqueta = sinEtiqueta;
-            if (etiqueta != null) {
-                etiquetas.putIfAbsent(etiqueta.getId(), etiqueta);
-                deLaEtiqueta = porEtiqueta.computeIfAbsent(etiqueta.getId(), id -> new int[2]);
+            Categoria categoria = sesion.getCategoria();
+            int[] deLaCategoria = sinCategoria;
+            if (categoria != null) {
+                categorias.putIfAbsent(categoria.getCategoriaId(), categoria);
+                deLaCategoria = porCategoria.computeIfAbsent(categoria.getCategoriaId(), id -> new int[2]);
             }
-            deLaEtiqueta[0] += sesion.minutos();
-            deLaEtiqueta[1]++;
+            deLaCategoria[0] += sesion.minutos();
+            deLaCategoria[1]++;
         }
         List<DiaResumen> dias = new ArrayList<>();
         porDia.forEach((dia, cuenta) -> dias.add(new DiaResumen(dia, cuenta[0], cuenta[1])));
-        List<EtiquetaResumen> resumenEtiquetas = new ArrayList<>();
-        porEtiqueta.forEach((id, cuenta) -> {
-            EtiquetaEnfoque etiqueta = etiquetas.get(id);
-            resumenEtiquetas.add(new EtiquetaResumen(id, etiqueta.getNombre(), etiqueta.getColor(), cuenta[0],
-                    cuenta[1]));
-        });
+        List<CategoriaResumen> resumenCategorias = new ArrayList<>();
+        porCategoria.forEach((id, cuenta) ->
+                resumenCategorias.add(new CategoriaResumen(categorias.get(id), cuenta[0], cuenta[1])));
         // De más a menos minutos; a igualdad, por id, para que el orden no baile.
-        resumenEtiquetas.sort(java.util.Comparator.comparingInt(EtiquetaResumen::minutos).reversed()
-                .thenComparingInt(EtiquetaResumen::id));
-        return new Resumen(dias, totalMinutos, totalSesiones, rachaActual(usuario), resumenEtiquetas,
-                sinEtiqueta[0], sinEtiqueta[1]);
+        resumenCategorias.sort(java.util.Comparator.comparingInt(CategoriaResumen::minutos).reversed()
+                .thenComparingInt(c -> c.categoria().getCategoriaId()));
+        return new Resumen(dias, totalMinutos, totalSesiones, rachaActual(usuario), resumenCategorias,
+                sinCategoria[0], sinCategoria[1]);
     }
 
     /**

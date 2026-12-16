@@ -106,14 +106,14 @@ ella (Quim, 11-dic: «juntar al guardar»).
 
 | Del invitado | A la cuenta |
 |---|---|
-| Hábitos, con sus registros, ritmos, objetivos, hitos y reversiones; categorías propias; avisos de la app | Pasan tal cual |
+| Hábitos, con sus registros, ritmos, objetivos, hitos y reversiones; avisos de la app | Pasan tal cual |
 | Monedas | Se suman (los movimientos pasan a la cuenta) |
 | Logros | Los que la cuenta no tiene, con su fecha; en los de los dos, la fecha más antigua |
 | Lo comprado | Lo CONSUMIBLE suma cantidades; lo único que la cuenta no tiene pasa sin poner; lo que ya tiene no se duplica |
 | Comidas probadas | Las nuevas pasan; en las de los dos, las veces se suman y la primera vez es la más antigua |
 | Nori | Se queda el de la cuenta (nombre, fase, lo puesto, el cuarto) con la experiencia del invitado sumada; sin Nori en la cuenta, pasa el del invitado |
 | Sesiones de Focus | Pasan, salvo las que se solapan con una de la cuenta |
-| Etiquetas de Focus (V49) | Pasan, detrás de las de la cuenta. Con el mismo nombre que una de la cuenta (sin distinguir mayúsculas), sus sesiones pasan a la de la cuenta y la del invitado queda archivada. Si así pasan de 12 sin archivar, las que sobran del invitado pasan archivadas |
+| Categorías propias (V50, `FusionadorCategorias`) | Pasan todas, también las archivadas. Con el mismo nombre que una sin archivar de la cuenta (recortado, sin distinguir mayúsculas), lo que la llevaba (hábitos y sesiones) pasa a la de la cuenta (`OyenteCategorias.alReasignar`) y la del invitado queda archivada. El tope de 20 no se aplica al juntar |
 | Conocimiento | Lecturas y respuestas pasan; en lo que es uno por píldora, categoría o reto, si los dos tienen, se queda el de la cuenta |
 | Tokens de avisos | Pasan en las apps en que la cuenta no tiene |
 | Apps usadas | Unión (primer uso más antiguo, último más reciente) |

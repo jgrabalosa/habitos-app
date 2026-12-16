@@ -53,11 +53,12 @@ public class SesionEnfoqueDAO implements ISesionEnfoqueDAO {
                         "INSERT INTO sesion_enfoque (usuario_ref, clave, inicio_utc, duracion_seg,"
                                 + " duracion_objetivo_min, estado, dia, destino_tipo, destino_ref,"
                                 + " aporte_estado, aporte_motivo, minutos_aportados, monedas_aportadas,"
-                                + " xp_aportada, logros_aportados, creado_en, etiqueta_ref)"
+                                + " xp_aportada, logros_aportados, creado_en, categoria_ref, modo)"
                                 + " VALUES (:usuario, CAST(:clave AS UUID), :inicio, :duracion, :objetivo,"
                                 + " :estado, :dia, CAST(:destinoTipo AS VARCHAR(20)), CAST(:destinoRef AS BIGINT),"
                                 + " :aporteEstado, CAST(:aporteMotivo AS VARCHAR(40)), :minutosAportados,"
-                                + " :monedas, :xp, CAST(:logros AS VARCHAR(1000)), :creadoEn, CAST(:etiqueta AS INTEGER))"
+                                + " :monedas, :xp, CAST(:logros AS VARCHAR(1000)), :creadoEn, CAST(:categoria AS INTEGER),"
+                                + " :modo)"
                                 + " ON CONFLICT (clave) DO NOTHING"
                                 + " RETURNING id")
                 .setParameter("usuario", sesion.getUsuario().getUsuarioId())
@@ -76,7 +77,9 @@ public class SesionEnfoqueDAO implements ISesionEnfoqueDAO {
                 .setParameter("xp", sesion.getXpAportada())
                 .setParameter("logros", sesion.getLogrosAportados())
                 .setParameter("creadoEn", sesion.getCreadoEn())
-                .setParameter("etiqueta", sesion.getEtiqueta() == null ? null : sesion.getEtiqueta().getId())
+                .setParameter("categoria", sesion.getCategoria() == null ? null
+                        : sesion.getCategoria().getCategoriaId())
+                .setParameter("modo", sesion.getModo().name())
                 .getResultList();
         return ids.isEmpty() ? null : ((Number) ids.get(0)).intValue();
     }
@@ -188,9 +191,19 @@ public class SesionEnfoqueDAO implements ISesionEnfoqueDAO {
     }
 
     @Override
+    public void guardarValoracion(int sesionId, Integer valoracion, String nota) {
+        em.createNativeQuery("UPDATE sesion_enfoque SET valoracion = :v, nota = :n WHERE id = :id")
+                .setParameter("v", valoracion)
+                .setParameter("n", nota)
+                .setParameter("id", sesionId)
+                .executeUpdate();
+    }
+
+    @Override
     public int duracionObjetivoMaxCompletada(int usuarioId) {
         return ((Number) em.createNativeQuery(
-                        "SELECT COALESCE(MAX(duracion_objetivo_min), 0) FROM sesion_enfoque"
+                        "SELECT COALESCE(MAX(CASE WHEN modo = 'CRONOMETRO' THEN duracion_seg / 60"
+                                + " ELSE duracion_objetivo_min END), 0) FROM sesion_enfoque"
                                 + " WHERE usuario_ref = :usuario AND estado = 'COMPLETADA'")
                 .setParameter("usuario", usuarioId)
                 .getSingleResult()).intValue();
@@ -252,7 +265,7 @@ public class SesionEnfoqueDAO implements ISesionEnfoqueDAO {
     @Override
     public List<SesionEnfoque> findByUsuarioEntre(int usuarioId, LocalDate desde, LocalDate hasta) {
         return em.createQuery(
-                        "SELECT s FROM SesionEnfoque s LEFT JOIN FETCH s.etiqueta WHERE s.usuario.usuarioId = :usuario"
+                        "SELECT s FROM SesionEnfoque s LEFT JOIN FETCH s.categoria WHERE s.usuario.usuarioId = :usuario"
                                 + " AND s.dia BETWEEN :desde AND :hasta ORDER BY s.inicioUtc", SesionEnfoque.class)
                 .setParameter("usuario", usuarioId)
                 .setParameter("desde", desde)
@@ -274,7 +287,7 @@ public class SesionEnfoqueDAO implements ISesionEnfoqueDAO {
     @Override
     public List<SesionEnfoque> pagina(int usuarioId, int pagina, int tamano) {
         return em.createQuery(
-                        "SELECT s FROM SesionEnfoque s LEFT JOIN FETCH s.etiqueta WHERE s.usuario.usuarioId = :usuario"
+                        "SELECT s FROM SesionEnfoque s LEFT JOIN FETCH s.categoria WHERE s.usuario.usuarioId = :usuario"
                                 + " ORDER BY s.inicioUtc DESC, s.id DESC", SesionEnfoque.class)
                 .setParameter("usuario", usuarioId)
                 // En long y con toIntExact: si algún día crecen los límites,
@@ -294,7 +307,7 @@ public class SesionEnfoqueDAO implements ISesionEnfoqueDAO {
     @Override
     public List<SesionEnfoque> findByUsuario(int usuarioId) {
         return em.createQuery(
-                        "SELECT s FROM SesionEnfoque s LEFT JOIN FETCH s.etiqueta WHERE s.usuario.usuarioId = :usuario"
+                        "SELECT s FROM SesionEnfoque s LEFT JOIN FETCH s.categoria WHERE s.usuario.usuarioId = :usuario"
                                 + " ORDER BY s.inicioUtc, s.id", SesionEnfoque.class)
                 .setParameter("usuario", usuarioId)
                 .getResultList();

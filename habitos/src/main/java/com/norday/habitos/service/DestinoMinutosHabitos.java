@@ -175,6 +175,17 @@ public class DestinoMinutosHabitos implements DestinoMinutos {
         });
     }
 
+    /**
+     * La categoría que tiene ahora el hábito (D-122): una sesión dedicada a
+     * él cuenta en ella. Se llama dentro de la transacción del alta de la
+     * sesión; solo lee. null si el hábito no tiene, no existe o no es suyo.
+     */
+    @Override
+    public Integer categoriaDe(Long usuarioId, Long destinoId) {
+        Habito habito = delUsuario(usuarioId, destinoId);
+        return habito == null || habito.getTipo() == null ? null : habito.getTipo().getCategoriaId();
+    }
+
     /** El hábito si existe y es del usuario; null si no (lo mismo en los dos casos). */
     private Habito delUsuario(Long usuarioId, Long destinoId) {
         Habito habito = destinoId == null || destinoId <= 0 || destinoId > Integer.MAX_VALUE

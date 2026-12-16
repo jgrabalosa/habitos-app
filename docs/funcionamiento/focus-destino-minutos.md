@@ -71,44 +71,52 @@ todos los destinos como `List<DestinoMinutos>` y elige por `tipo()`.
   app en uso (12-dic-2026). Con una sola, el ánimo es el suyo, sin cambios. Una app
   nueva que mueva el ánimo aporta su implementación.
 
-## Etiquetas (T-216a, V49)
+## Categorías, cronómetro y valoración (V50, D-122)
 
-Sin Norday Habits, una sesión de Focus no se podía clasificar. Cada usuario
-tiene sus etiquetas («Estudio», «Trabajo»…) en el servidor (se ven en otro
-móvil y entran en exportar, borrar y juntar). Decidido por Quim el 12-dic.
+Desde el 16-dic-2026 Focus clasifica con **las categorías de Norday**, las
+mismas de Norday Habits (del motor; ver `categorias.md`), en lugar de sus
+etiquetas (T-216a, V49): la V50 las pasó a categorías propias y borró su
+tabla. Los endpoints `/api/enfoque/etiquetas` ya no existen.
 
-- **Una sesión lleva un hábito o una etiqueta, nunca las dos.**
-  `PeticionSesionDTO` gana `etiqueta` (un id, opcional; la APK que no lo manda
-  sigue igual). Con `destino` y `etiqueta` a la vez, 400
-  (`enfoque.peticion.destino.etiqueta`). La etiqueta no es un destino: no
-  pasa por `DestinoMinutos` y no paga nada aparte.
-- **Una etiqueta que no vale no hace perder la sesión.** Si no es del usuario
-  o está archivada, la sesión se guarda sin etiqueta y la respuesta lo dice
-  (`sesion.etiqueta` = `null`), como un destino que no vale.
-- **Idempotencia:** el mismo cuerpo con la misma etiqueta, 200; con otra, 409,
-  como cualquier otro campo. Si se guardó sin etiqueta porque la pedida no
-  valía, el reintento con esa misma es la misma petición (200). Una etiqueta
-  archivada después del alta la sigue llevando la sesión, y el reintento con
-  ella también es 200.
-- **API** (`EnfoqueController`, el usuario sale del token):
-  `GET /api/enfoque/etiquetas` → `{etiquetas:[{id, nombre, color, orden}]}`
-  (las no archivadas, por `orden` y `id`); `POST` `{nombre, color}` → 201;
-  `PUT /{id}` `{nombre?, color?, orden?}` (un `null` es «sin cambio») → 200;
-  `DELETE /{id}` → 204 (archiva). 404 si no es suya o está archivada; 409 si
-  el nombre ya existe; 400 si no cumple.
-- **Reglas** (`EtiquetaEnfoqueService`, con el usuario bloqueado al escribir):
-  nombre de 1 a 24 caracteres sin los espacios de los lados, único entre las
-  no archivadas sin distinguir mayúsculas (y el índice único parcial de la
-  V49 en la base); `color` de la paleta (`lavanda`, `menta`, `coral`, `sol`,
-  `cielo`, `rosa`); como mucho **12 sin archivar**. **Borrar = archivar:** sale
-  de la lista, las sesiones la conservan, y el nombre se puede volver a crear.
-- **Las sesiones en las respuestas** (alta e historial) llevan
-  `etiqueta: {id, nombre, color}` o `null`.
-- **El resumen** gana `etiquetas: [{id, nombre, color, minutos, sesiones}]`
-  (solo las sesiones que cuentan del rango, también de las archivadas, de más
-  a menos minutos y, a igualdad, por id) y `sinEtiqueta: {minutos, sesiones}`
-  (con hábito o sin nada).
-- **Datos del usuario:** `LimpiadorEnfoque` borra las sesiones y después las
-  etiquetas; `ExportadorEnfoque` las exporta (y cada sesión con el nombre de
-  la suya); `FusionadorEnfoque` las junta (`cuenta-invitado.md`, «Juntar»).
-
+- **Una sesión lleva un hábito o una categoría, nunca los dos.**
+  `PeticionSesionDTO` trae `categoria` (un id, opcional). Con `destino` y
+  `categoria` a la vez, 400 (`enfoque.peticion.destino.categoria`). **Con un
+  hábito, la sesión toma la categoría del hábito** al guardarla
+  (`DestinoMinutos.categoriaDe`, que implementa `DestinoMinutosHabitos`).
+- **Una categoría que no vale no hace perder la sesión.** Si no es global ni
+  del usuario, o está archivada (`CategoriaService.paraUsuario`), la sesión se
+  guarda sin categoría y la respuesta lo dice (`sesion.categoria` = `null`).
+- **Idempotencia:** el mismo cuerpo con la misma categoría, 200; con otra, 409.
+  Si se guardó sin categoría porque la pedida no valía, el reintento con esa
+  misma es la misma petición (200). Una categoría archivada después del alta
+  la sigue llevando la sesión, y el reintento con ella también es 200. Con un
+  hábito no se compara (la pone el hábito).
+- **El cronómetro:** `modo` = `CRONOMETRO` (o `CUENTA_ATRAS`, o nada). Su
+  `duracionObjetivoMin` es el tope, 120 (`TOPE_CRONOMETRO_MIN`): se puede no
+  mandar; otro valor, 400 (`enfoque.peticion.objetivo.cronometro`). **Pararlo
+  con más de diez minutos es completarlo:** una `TERMINADA` se guarda como
+  `COMPLETADA` (paga el remate de 5 monedas y cuenta para «cuatro completadas»).
+  Un modo que no existe, 400. **Los logros de 60 y 120 minutos y la serie
+  `ENFOQUE_SESION` miran los minutos reales del cronómetro**
+  (`SesionEnfoque.minutosDeLaSesionLarga`), no su objetivo.
+- **La valoración:** `PUT /api/enfoque/sesiones/{clave}/valoracion`
+  `{valoracion?, nota?}` → 200 con la sesión. De 1 a 5 y hasta 500 caracteres
+  (como Norday Habits); sustituye lo que hubiera y un null lo quita; una nota
+  vacía o de espacios es null. 404 si la sesión no es suya; 400 si no cumple.
+  No paga ni concede nada.
+- **Las sesiones en las respuestas** (alta, historial y valorar) llevan
+  `categoria: {categoriaId, codigo, nombre, color, icono, esGlobal, archivada}`
+  o `null`, `modo`, `valoracion` y `nota`. La app traduce las de serie por
+  `codigo`.
+- **El resumen** trae `categorias: [{categoriaId, codigo, nombre, color, icono,
+  esGlobal, archivada, minutos, sesiones}]` (solo las sesiones que cuentan del
+  rango, también de las archivadas, de más a menos minutos y, a igualdad, por
+  id) y `sinCategoria: {minutos, sesiones}`.
+- **Datos del usuario:** `LimpiadorEnfoque` borra las sesiones; las categorías,
+  el motor (`LimpiadorCategorias`), que antes avisa (`OyenteCategoriasEnfoque`
+  suelta las sesiones). `ExportadorEnfoque` exporta cada sesión con el nombre
+  de su categoría, su modo, su valoración y su nota. Al juntar, las categorías
+  las pasa el motor (`FusionadorCategorias`) y, si una se funde con la de la
+  cuenta, `OyenteCategoriasEnfoque` cambia las sesiones de categoría.
+- **Tests:** `CategoriasEnfoqueTest`, `V50MigracionTest` y, para la categoría
+  del hábito (sin transacción), `SesionEnfoqueTest`.

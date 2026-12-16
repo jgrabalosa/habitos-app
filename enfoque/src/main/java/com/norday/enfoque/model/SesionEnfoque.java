@@ -1,5 +1,6 @@
 package com.norday.enfoque.model;
 
+import com.norday.core.model.Categoria;
 import com.norday.core.model.Usuario;
 import jakarta.persistence.*;
 import org.hibernate.annotations.ColumnDefault;
@@ -36,6 +37,9 @@ public class SesionEnfoque {
 
     /** Lo que cabe en logros_aportados. */
     public static final int LONGITUD_LOGROS = 1000;
+
+    /** Lo que cabe en la nota: lo mismo que en la de Norday Habits. */
+    public static final int LONGITUD_NOTA = 500;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -124,14 +128,28 @@ public class SesionEnfoque {
     private boolean premioTope = false;
 
     /**
-     * La etiqueta propia de Focus (V49, T-216a); null si no lleva. Una sesión
-     * lleva un destino o una etiqueta, nunca los dos. Si la etiqueta se
-     * archiva, la sesión la conserva.
+     * La categoría de Norday de la sesión (V50, D-122); null si no lleva. Sin
+     * destino, la elige el usuario; con un hábito, es la del hábito al
+     * guardarla. Si la categoría se archiva, la sesión la conserva.
      */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "etiqueta_ref",
-            foreignKey = @ForeignKey(name = "FK_sesion_enfoque_etiqueta"))
-    private EtiquetaEnfoque etiqueta;
+    @JoinColumn(name = "categoria_ref",
+            foreignKey = @ForeignKey(name = "FK_sesion_enfoque_categoria"))
+    private Categoria categoria;
+
+    /** Cuenta atrás o cronómetro (V50). */
+    @Enumerated(EnumType.STRING)
+    @ColumnDefault("'CUENTA_ATRAS'")
+    @Column(name = "modo", nullable = false, length = 16)
+    private ModoSesion modo = ModoSesion.CUENTA_ATRAS;
+
+    /** Cómo fue, de 1 a 5, si el usuario lo dice al acabar (V50); null si no. */
+    @Column(name = "valoracion")
+    private Integer valoracion;
+
+    /** La nota que deja con la valoración (V50); null si no. */
+    @Column(name = "nota", length = LONGITUD_NOTA)
+    private String nota;
 
     // Constructor vacío — obligatorio para JPA
     public SesionEnfoque() {}
@@ -142,6 +160,15 @@ public class SesionEnfoque {
      */
     public int minutos() {
         return estado != null && estado.cuenta() ? duracionSeg / 60 : 0;
+    }
+
+    /**
+     * La duración que miran los logros de sesión larga (60 y 120 min, D-122):
+     * la elegida en cuenta atrás; en el cronómetro, cuya duración objetivo es
+     * siempre el tope, los minutos que de verdad duró.
+     */
+    public int minutosDeLaSesionLarga() {
+        return modo == ModoSesion.CRONOMETRO ? duracionSeg / 60 : duracionObjetivoMin;
     }
 
     public int getId() { return id; }
@@ -237,8 +264,17 @@ public class SesionEnfoque {
     public String getPremioLogros() { return premioLogros; }
     public void setPremioLogros(String premioLogros) { this.premioLogros = premioLogros; }
 
-    public EtiquetaEnfoque getEtiqueta() { return etiqueta; }
-    public void setEtiqueta(EtiquetaEnfoque etiqueta) { this.etiqueta = etiqueta; }
+    public Categoria getCategoria() { return categoria; }
+    public void setCategoria(Categoria categoria) { this.categoria = categoria; }
+
+    public ModoSesion getModo() { return modo; }
+    public void setModo(ModoSesion modo) { this.modo = modo; }
+
+    public Integer getValoracion() { return valoracion; }
+    public void setValoracion(Integer valoracion) { this.valoracion = valoracion; }
+
+    public String getNota() { return nota; }
+    public void setNota(String nota) { this.nota = nota; }
 
     public boolean isPremioTope() { return premioTope; }
     public void setPremioTope(boolean premioTope) { this.premioTope = premioTope; }

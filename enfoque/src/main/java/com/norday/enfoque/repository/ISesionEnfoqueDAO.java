@@ -59,7 +59,11 @@ public interface ISesionEnfoqueDAO {
     /** Cuántos días distintos tiene el usuario con alguna sesión que cuenta. */
     int diasConSesion(int usuarioId);
 
-    /** La duración objetivo, en minutos, más alta entre las sesiones COMPLETADA del usuario; 0 si ninguna. */
+    /**
+     * La duración, en minutos, de la sesión COMPLETADA más larga del usuario;
+     * 0 si ninguna. La objetivo en cuenta atrás; en el cronómetro, la real
+     * (D-122: su objetivo es siempre el tope).
+     */
     int duracionObjetivoMaxCompletada(int usuarioId);
 
     /** Los minutos de todas las sesiones que cuentan del usuario. */
@@ -92,4 +96,7 @@ public interface ISesionEnfoqueDAO {
     List<SesionEnfoque> findByUsuario(int usuarioId);
 
     void deleteByUsuario(int usuarioId);
+
+    /** Guarda la valoración y la nota de la sesión (V50). */
+    void guardarValoracion(int sesionId, Integer valoracion, String nota);
 }

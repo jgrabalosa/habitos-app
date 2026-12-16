@@ -99,6 +99,24 @@ public class CategoriaService {
         categoriaDAO.update(existente);
     }
 
+    /**
+     * La categoría {@code id} si el usuario la puede poner: una global o una
+     * suya sin archivar. Si no (ajena, archivada, inexistente o null), null:
+     * quien la pide decide (una sesión se guarda sin ella).
+     */
+    public Categoria paraUsuario(Usuario usuario, Long id) {
+        if (id == null || id <= 0 || id > Integer.MAX_VALUE) {
+            return null;
+        }
+        Categoria categoria = categoriaDAO.findById(id.intValue());
+        boolean vale = categoria != null
+                && !categoria.isArchivada()
+                && (categoria.isEsGlobal()
+                    || (categoria.getCreador() != null
+                        && categoria.getCreador().getUsuarioId() == usuario.getUsuarioId()));
+        return vale ? categoria : null;
+    }
+
     public Categoria buscarPorId(int id) {
         return categoriaDAO.findById(id);
     }
