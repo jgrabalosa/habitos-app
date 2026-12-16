@@ -2,9 +2,9 @@ package com.norday.habitos;
 
 import com.norday.core.model.Usuario;
 import com.norday.habitos.config.CategoriasInitializer;
-import com.norday.habitos.model.Categoria;
-import com.norday.habitos.repository.ICategoriaDAO;
-import com.norday.habitos.service.CategoriaService;
+import com.norday.core.model.Categoria;
+import com.norday.core.repository.ICategoriaDAO;
+import com.norday.core.service.CategoriaService;
 import com.norday.habitos.service.LogrosHabitosService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

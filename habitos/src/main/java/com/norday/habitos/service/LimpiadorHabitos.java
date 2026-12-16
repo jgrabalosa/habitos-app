@@ -2,10 +2,8 @@ package com.norday.habitos.service;
 
 import com.norday.core.model.Usuario;
 import com.norday.core.service.LimpiadorDatosUsuario;
-import com.norday.habitos.model.Categoria;
 import com.norday.habitos.model.Habito;
 import com.norday.habitos.repository.IAvisoAppDAO;
-import com.norday.habitos.repository.ICategoriaDAO;
 import com.norday.habitos.repository.IHabitoDAO;
 import com.norday.habitos.repository.IHabitoObjetivoDAO;
 import com.norday.habitos.repository.IHitoPagadoDAO;
@@ -36,8 +34,6 @@ public class LimpiadorHabitos implements LimpiadorDatosUsuario {
     @Autowired
     private IRitmoDAO ritmoDAO;
 
-    @Autowired
-    private ICategoriaDAO categoriaDAO;
 
     @Autowired
     private IReversionRegistroDAO reversionRegistroDAO;
@@ -72,10 +68,6 @@ public class LimpiadorHabitos implements LimpiadorDatosUsuario {
             habitoDAO.delete(habito.getHabitoId());
         }
 
-        // 3. Borrar categorías personalizadas del usuario
-        List<Categoria> categorias = categoriaDAO.findByCreador(usuario);
-        for (Categoria categoria : categorias) {
-            categoriaDAO.delete(categoria.getCategoriaId());
-        }
+        // Las categorías propias las borra el motor (LimpiadorCategorias, D-122).
     }
 }

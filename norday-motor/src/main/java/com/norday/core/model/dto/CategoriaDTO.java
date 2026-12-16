@@ -1,6 +1,6 @@
-package com.norday.habitos.model.dto;
+package com.norday.core.model.dto;
 
-import com.norday.habitos.model.Categoria;
+import com.norday.core.model.Categoria;
 
 /**
  * Lo que sale de /api/categorias. Las mismas claves que salían con la entidad

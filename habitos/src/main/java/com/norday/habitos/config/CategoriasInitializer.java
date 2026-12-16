@@ -1,7 +1,7 @@
 package com.norday.habitos.config;
 
-import com.norday.habitos.model.Categoria;
-import com.norday.habitos.repository.ICategoriaDAO;
+import com.norday.core.model.Categoria;
+import com.norday.core.repository.ICategoriaDAO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;

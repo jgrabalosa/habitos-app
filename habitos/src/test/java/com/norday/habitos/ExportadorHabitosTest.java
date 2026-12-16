@@ -11,7 +11,7 @@ import com.norday.habitos.model.Ritmo;
 import com.norday.habitos.model.AvisoApp;
 import com.norday.habitos.model.TipoAviso;
 import com.norday.habitos.repository.IAvisoAppDAO;
-import com.norday.habitos.repository.ICategoriaDAO;
+import com.norday.core.repository.ICategoriaDAO;
 import com.norday.habitos.repository.IHabitoDAO;
 import com.norday.habitos.repository.IHabitoObjetivoDAO;
 import com.norday.habitos.repository.IHitoPagadoDAO;
@@ -100,7 +100,7 @@ class ExportadorHabitosTest {
         when(objetivoService.historiales(List.of(habito))).thenReturn(Map.of(5,
                 com.norday.habitos.model.HistorialObjetivos.de(habito, List.of(primera, llegada))));
         when(registroDAO.findByHabito(habito)).thenReturn(List.of(registro));
-        when(categoriaDAO.findByCreador(usuario)).thenReturn(List.of());
+        when(categoriaDAO.findByCreadorConArchivadas(usuario)).thenReturn(List.of());
 
         Map<String, Object> datos = exportador.exportar(usuario);
 
@@ -133,7 +133,7 @@ class ExportadorHabitosTest {
 
         when(habitoDAO.findByPropietario(usuario)).thenReturn(List.of(habito));
         when(registroDAO.findByHabito(habito)).thenReturn(List.of(registro));
-        when(categoriaDAO.findByCreador(usuario)).thenReturn(List.of());
+        when(categoriaDAO.findByCreadorConArchivadas(usuario)).thenReturn(List.of());
 
         Map<String, Object> datos = exportador.exportar(usuario);
 
@@ -169,7 +169,7 @@ class ExportadorHabitosTest {
         when(habitoDAO.findByPropietario(usuario)).thenReturn(List.of(habito));
         when(ritmoDAO.findByHabito(habito)).thenReturn(ritmo);
         when(registroDAO.findByHabito(habito)).thenReturn(List.of());
-        when(categoriaDAO.findByCreador(usuario)).thenReturn(List.of());
+        when(categoriaDAO.findByCreadorConArchivadas(usuario)).thenReturn(List.of());
 
         Map<String, Object> datos = exportador.exportar(usuario);
 
@@ -202,7 +202,7 @@ class ExportadorHabitosTest {
         when(objetivoDAO.findByHabito(habito)).thenReturn(List.of(primera, programada));
         when(hitoPagadoDAO.findByHabito(habito)).thenReturn(List.of(hito));
         when(registroDAO.findByHabito(habito)).thenReturn(List.of());
-        when(categoriaDAO.findByCreador(usuario)).thenReturn(List.of());
+        when(categoriaDAO.findByCreadorConArchivadas(usuario)).thenReturn(List.of());
 
         Map<String, Object> datos = exportador.exportar(usuario);
 
@@ -233,7 +233,7 @@ class ExportadorHabitosTest {
         aviso.setEnviadoEn(LocalDateTime.of(2026, 11, 3, 18, 30, 0));
 
         when(habitoDAO.findByPropietario(usuario)).thenReturn(List.of());
-        when(categoriaDAO.findByCreador(usuario)).thenReturn(List.of());
+        when(categoriaDAO.findByCreadorConArchivadas(usuario)).thenReturn(List.of());
         when(avisoAppDAO.findByUsuario(7)).thenReturn(List.of(aviso));
 
         Map<String, Object> datos = exportador.exportar(usuario);
@@ -249,7 +249,7 @@ class ExportadorHabitosTest {
         Usuario usuario = new Usuario();
         usuario.setUsuarioId(7);
         when(habitoDAO.findByPropietario(usuario)).thenReturn(List.of());
-        when(categoriaDAO.findByCreador(usuario)).thenReturn(List.of());
+        when(categoriaDAO.findByCreadorConArchivadas(usuario)).thenReturn(List.of());
 
         Map<String, Object> datos = exportador.exportar(usuario);
 

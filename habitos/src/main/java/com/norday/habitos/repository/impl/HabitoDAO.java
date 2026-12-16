@@ -60,6 +60,14 @@ public class HabitoDAO implements IHabitoDAO {
     }
 
     @Override
+    public int cambiarCategoria(int de, int a) {
+        return em.createNativeQuery("UPDATE habito SET tipo_id = :a WHERE tipo_id = :de")
+                .setParameter("de", de)
+                .setParameter("a", a)
+                .executeUpdate();
+    }
+
+    @Override
     public int quitarCategoria(int categoriaId) {
         return em.createQuery("UPDATE Habito h SET h.tipo = null WHERE h.tipo.categoriaId = :categoriaId")
                 .setParameter("categoriaId", categoriaId)

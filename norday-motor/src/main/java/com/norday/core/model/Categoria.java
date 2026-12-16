@@ -1,8 +1,19 @@
-package com.norday.habitos.model;
+package com.norday.core.model;
 
 import com.norday.core.model.Usuario;
 import jakarta.persistence.*;
+import org.hibernate.annotations.ColumnDefault;
 
+/**
+ * Una categoría de Norday: las de serie (globales, con {@code codigo}) y las
+ * propias de cada usuario. La comparten las apps (D-122, 16-dic-2026): lo que
+ * clasifica cada una puede llevar la misma. El motor no sabe quién la usa: lo
+ * avisa por
+ * {@link com.norday.core.service.OyenteCategorias}.
+ *
+ * Borrar es archivar ({@link #archivada}): sale de las listas y no se puede
+ * elegir, pero la fila se queda para lo que ya la llevaba.
+ */
 @Entity
 @Table(name = "categoria")
 public class Categoria {
@@ -39,6 +50,15 @@ public class Categoria {
 
     @Column(name = "orden")
     private int orden;
+
+    /**
+     * Archivada: el usuario la borró. Ya no sale ni se elige; lo que la
+     * llevaba decide, por {@link com.norday.core.service.OyenteCategorias},
+     * si la suelta o la conserva. Las globales nunca se archivan.
+     */
+    @ColumnDefault("false")
+    @Column(name = "archivada", nullable = false)
+    private boolean archivada;
 
     @ManyToOne
     @JoinColumn(name = "creador_id", foreignKey = @ForeignKey(name = "FK_categoria_usuario"))
@@ -82,6 +102,9 @@ public class Categoria {
 
     public int getOrden() { return orden; }
     public void setOrden(int orden) { this.orden = orden; }
+
+    public boolean isArchivada() { return archivada; }
+    public void setArchivada(boolean archivada) { this.archivada = archivada; }
 
     public Usuario getCreador() { return creador; }
     public void setCreador(Usuario creador) { this.creador = creador; }

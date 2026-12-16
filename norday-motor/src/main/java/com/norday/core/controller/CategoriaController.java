@@ -1,13 +1,13 @@
-package com.norday.habitos.controller;
+package com.norday.core.controller;
 
 import com.norday.core.model.Usuario;
 import com.norday.core.security.ControladorAutorizado;
 import com.norday.core.security.UsuarioAutenticado;
 import com.norday.core.service.UsuarioService;
-import com.norday.habitos.model.Categoria;
-import com.norday.habitos.model.dto.CategoriaDTO;
-import com.norday.habitos.model.dto.CategoriaEntradaDTO;
-import com.norday.habitos.service.CategoriaService;
+import com.norday.core.model.Categoria;
+import com.norday.core.model.dto.CategoriaDTO;
+import com.norday.core.model.dto.CategoriaEntradaDTO;
+import com.norday.core.service.CategoriaService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -56,7 +56,8 @@ public class CategoriaController extends ControladorAutorizado {
                                         @RequestBody CategoriaEntradaDTO entrada,
                                         Authentication authentication) {
         Categoria existente = categoriaService.buscarPorId(id);
-        if (existente == null) {
+        // Una archivada (D-122: el usuario la borró) ya no existe para él.
+        if (existente == null || existente.isArchivada()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body("Categoría no encontrada");
         }
@@ -70,7 +71,8 @@ public class CategoriaController extends ControladorAutorizado {
     @DeleteMapping("/{id}")
     public ResponseEntity<?> eliminar(@PathVariable int id, Authentication authentication) {
         Categoria existente = categoriaService.buscarPorId(id);
-        if (existente == null) {
+        // Una archivada (D-122: el usuario la borró) ya no existe para él.
+        if (existente == null || existente.isArchivada()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body("Categoría no encontrada");
         }

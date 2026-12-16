@@ -1,8 +1,8 @@
-package com.norday.habitos.repository.impl;
+package com.norday.core.repository.impl;
 
 import com.norday.core.model.Usuario;
-import com.norday.habitos.model.Categoria;
-import com.norday.habitos.repository.ICategoriaDAO;
+import com.norday.core.model.Categoria;
+import com.norday.core.repository.ICategoriaDAO;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Repository;
@@ -37,6 +37,15 @@ public class CategoriaDAO implements ICategoriaDAO {
     @Override
     public List<Categoria> findByCreador(Usuario creador) {
         return em.createQuery(
+                        "SELECT c FROM Categoria c WHERE c.creador = :creador AND c.archivada = false ORDER BY c.nombre",
+                        Categoria.class)
+                .setParameter("creador", creador)
+                .getResultList();
+    }
+
+    @Override
+    public List<Categoria> findByCreadorConArchivadas(Usuario creador) {
+        return em.createQuery(
                         "SELECT c FROM Categoria c WHERE c.creador = :creador ORDER BY c.nombre", Categoria.class)
                 .setParameter("creador", creador)
                 .getResultList();
@@ -45,7 +54,8 @@ public class CategoriaDAO implements ICategoriaDAO {
     @Override
     public List<Categoria> findAll(Usuario creador) {
         return em.createQuery(
-                        "SELECT c FROM Categoria c WHERE c.esGlobal = true OR c.creador = :creador ORDER BY c.orden, c.nombre", Categoria.class)
+                        "SELECT c FROM Categoria c WHERE c.esGlobal = true OR (c.creador = :creador AND c.archivada = false) "
+                                + "ORDER BY c.orden, c.nombre", Categoria.class)
                 .setParameter("creador", creador)
                 .getResultList();
     }
@@ -53,7 +63,8 @@ public class CategoriaDAO implements ICategoriaDAO {
     @Override
     public long contarPropias(Usuario creador) {
         return em.createQuery(
-                        "SELECT COUNT(c) FROM Categoria c WHERE c.creador = :creador AND c.esGlobal = false", Long.class)
+                        "SELECT COUNT(c) FROM Categoria c WHERE c.creador = :creador AND c.esGlobal = false "
+                                + "AND c.archivada = false", Long.class)
                 .setParameter("creador", creador)
                 .getSingleResult();
     }
@@ -61,7 +72,7 @@ public class CategoriaDAO implements ICategoriaDAO {
     @Override
     public boolean existeNombre(Usuario creador, String nombre, int excluirId) {
         Long coincidencias = em.createQuery(
-                        "SELECT COUNT(c) FROM Categoria c WHERE (c.esGlobal = true OR c.creador = :creador) "
+                        "SELECT COUNT(c) FROM Categoria c WHERE (c.esGlobal = true OR (c.creador = :creador AND c.archivada = false)) "
                                 + "AND lower(trim(c.nombre)) = :nombre AND c.categoriaId <> :excluirId", Long.class)
                 .setParameter("creador", creador)
                 .setParameter("nombre", nombre.trim().toLowerCase(java.util.Locale.ROOT))

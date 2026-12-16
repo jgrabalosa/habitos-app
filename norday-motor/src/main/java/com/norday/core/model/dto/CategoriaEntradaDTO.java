@@ -1,4 +1,4 @@
-package com.norday.habitos.model.dto;
+package com.norday.core.model.dto;
 
 /**
  * El cuerpo de POST /api/categorias y PUT /api/categorias/{id}.

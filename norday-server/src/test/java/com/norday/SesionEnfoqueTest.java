@@ -260,6 +260,26 @@ class SesionEnfoqueTest {
 
     // ── Aporte a un hábito de minutos ────────────────────────────
 
+    /** D-122: una sesión dedicada a un hábito cuenta en la categoría del hábito. */
+    @Test
+    void conHabito_laSesionTomaLaCategoriaDelHabito() throws Exception {
+        int a = usuario();
+        int meditar = habito(a, "Meditar", minutosDiario(30), true);
+        int sinCategoria = habito(a, "Leer", minutosDiario(30), true);
+        tx.executeWithoutResult(estado -> em.createNativeQuery(
+                        "UPDATE habito SET tipo_id = (SELECT categoria_id FROM categoria WHERE codigo = 'CAT_MENTE') "
+                                + "WHERE habito_id = :h")
+                .setParameter("h", meditar).executeUpdate());
+
+        enviar(a, sesion25(UUID.randomUUID().toString(), meditar))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.sesion.categoria.codigo").value("CAT_MENTE"));
+        enviar(a, cuerpo(UUID.randomUUID().toString(), AHORA.minusSeconds(600 + 1500 + 3600), 1500, 25,
+                        "COMPLETADA", sinCategoria))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.sesion.categoria").value(org.hamcrest.Matchers.nullValue()));
+    }
+
     @Test
     void conHabitoDeMinutos_sumaLosMinutos_yPagaLoMismoQueElPanel() throws Exception {
         // A: la sesión de Norday Focus. B: el mismo hábito y los mismos

@@ -12,11 +12,12 @@ tiene dentro su propia estructura por capas (`config`, `controller`,
 - **`com.norday`** — solo `NordayApplication`. Vive en la raíz, fuera de
   los demás paquetes, para que el component scan los alcance a todos.
 - **`com.norday.core`** — motor de cuenta: auth/JWT y security, usuarios,
-  recuperación de contraseña, email, FCM, Firebase.
+  recuperación de contraseña, email, FCM, Firebase y las categorías de
+  Norday (`Categoria`, `/api/categorias`; desde la V50, D-122).
 - **`com.norday.gamificacion`** — motor de juego: puntos (UsuarioMoneda),
   logros, tienda (Producto/UsuarioProducto), mascota.
-- **`com.norday.habitos`** — dominio: Habito, Registro, Ritmo, Categoria,
-  Frecuencia, sus schedulers, controllers y logros de dominio.
+- **`com.norday.habitos`** — dominio: Habito, Registro, Ritmo,
+  Frecuencia, la siembra de las categorías de serie (`CategoriasInitializer`), sus schedulers, controllers y logros de dominio.
 - **`com.norday.conocimiento`** — dominio de la segunda app: píldoras de
   microaprendizaje, preferencias de categoría y valoraciones. Hermano de
   `habitos`, no descendiente suyo.
@@ -57,18 +58,25 @@ tiene dentro su propia estructura por capas (`config`, `controller`,
   compara con los escalones de `logro`. El motor no sabe qué mide cada serie.
   Cada app saca la cuenta a un método que usan por igual el otorgado y el
   puerto. Detalle y JSON en `catalogos.md` («Progreso de las series»).
+- `OyenteCategorias` (D-122) — lo que pasa con una categoría y que las apps
+  que la usan tienen que saber: `alCrear` (Habits da `PRIMERA_CATEGORIA`),
+  `alArchivar` (Habits deja sus hábitos sin categoría; Focus conserva sus
+  sesiones), `alBorrar` (la baja: todos la sueltan antes del borrado) y
+  `alReasignar` (juntar un invitado: lo de su categoría pasa a la de la cuenta
+  con el mismo nombre). Lo llaman `CategoriaService`, `LimpiadorCategorias` y
+  `FusionadorCategorias`, del motor. Ver `categorias.md`.
 
 Desde el Nivel 2 esta regla ya no depende solo de la disciplina: Maven la
 impone. `norday-motor` no declara ninguna dependencia hacia `habitos`, así
 que una importación prohibida ni siquiera compila.
 
 Ningún archivo de `core` ni de `gamificacion` puede contener las palabras
-`Habito`, `Registro`, `Racha` o `Categoria` — ni siquiera en comentarios o
-texto de logs. Se verifica con dos greps que deben dar cero resultados:
+`Habito`, `Registro` o `Racha` — ni siquiera en comentarios o texto de logs.
+(`Categoria` salió de la lista con la V50: la categoría pasó al motor, D-122.) Se verifica con dos greps que deben dar cero resultados:
 
 ```bash
 grep -rn "com\.norday\.habitos" norday-motor/src/main/java
-grep -rnE "\b(Habito|Registro|Racha|Categoria)\w*" norday-motor/src/main/java
+grep -rnE "\b(Habito|Registro|Racha)\w*" norday-motor/src/main/java
 ```
 
 ## Estructura de módulos Maven (Nivel 2, ya aplicada)

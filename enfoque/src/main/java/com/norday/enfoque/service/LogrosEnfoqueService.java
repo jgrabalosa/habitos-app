@@ -72,8 +72,9 @@ public class LogrosEnfoqueService {
         dar(usuario, TOPE, topeAlcanzado);
 
         boolean completada = sesion.getEstado() == EstadoSesion.COMPLETADA;
-        dar(usuario, SESION_60, completada && sesion.getDuracionObjetivoMin() >= 60);
-        dar(usuario, SESION_120, completada && sesion.getDuracionObjetivoMin() >= 120);
+        // En el cronómetro, los minutos reales: su objetivo es siempre el tope (D-122).
+        dar(usuario, SESION_60, completada && sesion.minutosDeLaSesionLarga() >= 60);
+        dar(usuario, SESION_120, completada && sesion.minutosDeLaSesionLarga() >= 120);
         dar(usuario, CUATRO, completada && sesionDAO.completadasDelDia(usuarioId, dia) >= CUATRO_SESIONES);
 
         List<EstadoSesion> ultimas = sesionDAO.ultimosEstados(usuarioId, SIN_RENDIRSE_SESIONES);

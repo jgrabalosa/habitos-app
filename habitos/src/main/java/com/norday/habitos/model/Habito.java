@@ -1,6 +1,7 @@
 package com.norday.habitos.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.norday.core.model.Categoria;
 import com.norday.core.model.Usuario;
 import jakarta.persistence.*;
 import org.hibernate.annotations.ColumnDefault;

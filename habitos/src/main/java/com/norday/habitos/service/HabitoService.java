@@ -5,7 +5,7 @@ import com.norday.core.exception.RecursoNoEncontradoException;
 import com.norday.core.service.TextosService;
 import com.norday.core.model.Usuario;
 import com.norday.habitos.model.CalculoObjetivo;
-import com.norday.habitos.model.Categoria;
+import com.norday.core.model.Categoria;
 import com.norday.habitos.model.Frecuencia;
 import com.norday.habitos.model.Habito;
 import com.norday.habitos.model.HabitoObjetivo;
@@ -23,7 +23,7 @@ import com.norday.habitos.model.dto.HabitoResumenDTO;
 import com.norday.habitos.model.dto.ObjetivoProgramadoDTO;
 import com.norday.habitos.model.dto.RegistroDiaDTO;
 import com.norday.habitos.model.dto.RegistroResumenDTO;
-import com.norday.habitos.repository.ICategoriaDAO;
+import com.norday.core.repository.ICategoriaDAO;
 import com.norday.habitos.repository.IHabitoDAO;
 import com.norday.habitos.repository.IHabitoObjetivoDAO;
 import com.norday.habitos.repository.IHitoPagadoDAO;
@@ -129,8 +129,9 @@ public class HabitoService {
 
     /**
      * Resuelve la categoría que pide el cliente. Solo valen las globales y
-     * las del propio propietario. Una ajena responde lo mismo que una que no
-     * existe, para no revelar qué ids hay.
+     * las del propio propietario, sin archivar (D-122: una archivada ya no se
+     * elige). Una ajena o archivada responde lo mismo que una que no existe,
+     * para no revelar qué ids hay.
      */
     private Categoria resolverCategoria(Integer categoriaId, Usuario propietario) {
         if (categoriaId == null) {
@@ -138,6 +139,7 @@ public class HabitoService {
         }
         Categoria categoria = categoriaDAO.findById(categoriaId);
         boolean permitida = categoria != null
+                && !categoria.isArchivada()
                 && (categoria.isEsGlobal()
                     || (categoria.getCreador() != null
                         && propietario != null

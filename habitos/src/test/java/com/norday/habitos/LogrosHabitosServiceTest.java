@@ -83,7 +83,7 @@ class LogrosHabitosServiceTest {
         List<Habito> cuatro = new ArrayList<>();
         for (int i = 1; i <= 4; i++) {
             Habito h = crearHabitoSimple(i);
-            com.norday.habitos.model.Categoria categoria = new com.norday.habitos.model.Categoria();
+            com.norday.core.model.Categoria categoria = new com.norday.core.model.Categoria();
             categoria.setCategoriaId(100 + i);
             h.setTipo(categoria);
             cuatro.add(h);
@@ -102,8 +102,8 @@ class LogrosHabitosServiceTest {
     @Test
     void primeraCategoria_conMasDeUnaCreada_tambienLaConcede() {
         Usuario creador = usuario;
-        List<com.norday.habitos.model.Categoria> dos = List.of(
-                new com.norday.habitos.model.Categoria(), new com.norday.habitos.model.Categoria());
+        List<com.norday.core.model.Categoria> dos = List.of(
+                new com.norday.core.model.Categoria(), new com.norday.core.model.Categoria());
         logrosHabitosService.evaluarTrasCrearCategoria(creador, dos);
         verify(logroService).otorgarSiNoTiene(creador, "PRIMERA_CATEGORIA");
     }

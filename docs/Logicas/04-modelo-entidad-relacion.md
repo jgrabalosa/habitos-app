@@ -72,9 +72,9 @@ Su campo `activo` dice si el hábito está en pausa: un hábito con `activo = fa
 
 ### Categoría
 
-Agrupa hábitos.
+Agrupa hábitos y, desde la V50 (D-122), también sesiones de Norday Focus: es del motor (`com.norday.core`) y la comparten las apps.
 
-Las categorías pueden ser del catálogo existente o creadas por el usuario. La creación y uso de categorías interviene también en los logros relacionados con variedad.
+Las categorías pueden ser del catálogo existente o creadas por el usuario. La creación y uso de categorías interviene también en los logros relacionados con variedad. Borrar una propia es archivarla (`archivada`, V50): sale de las listas y no se elige; los hábitos que la llevaban pasan a «sin categoría» y las sesiones la conservan. Ver `docs/funcionamiento/categorias.md`.
 
 ### Registro
 
@@ -244,16 +244,13 @@ Tabla `sesion_enfoque`, del módulo `enfoque` (migración V26). Una fila por ses
 - `monedas_aportadas` y `xp_aportada`: obligatorios, por defecto 0. Lo que pagó el destino al recibir los minutos; un reintento lo devuelve tal cual.
 - `logros_aportados`: admite nulo, hasta 1000 caracteres. Los códigos de los logros que desbloqueó el aporte, separados por comas; nulo si ninguno.
 - `creado_en`: obligatoria, en UTC.
-- `etiqueta_ref` (V49, T-216a): admite nulo, clave ajena a `etiqueta_enfoque` (`FK_sesion_enfoque_etiqueta`), sin `ON DELETE`. La etiqueta propia de Focus; nula, sin etiqueta. Una sesión lleva destino o etiqueta, nunca los dos (lo comprueba el servicio).
+- `categoria_ref` (V50, D-122): admite nulo, clave ajena a `categoria` (`FK_sesion_enfoque_categoria`), sin `ON DELETE`; índice `idx_sesion_enfoque_categoria`. Sin destino, la elige el usuario; con un hábito, la del hábito al guardarla. Si la categoría se archiva, la sesión la conserva; en la baja, `OyenteCategoriasEnfoque` la suelta antes de borrarla.
+- `modo` (V50): obligatorio, hasta 16 caracteres, por defecto `CUENTA_ATRAS`; o `CRONOMETRO` (su `duracion_objetivo_min` es el tope, 120).
+- `valoracion` (V50): admite nulo, de 1 a 5 (`CK_sesion_enfoque_valoracion`). `nota` (V50): admite nulo, hasta 500 caracteres.
 
 Índices: (`usuario_ref`, `dia`) para el resumen y la racha; (`usuario_ref`, `inicio_utc`) para el historial y el solape.
 
-**`etiqueta_enfoque`** (V49, T-216a). Las etiquetas propias de Norday Focus («Estudio», «Trabajo»…), para clasificar sesiones sin Norday Habits.
-
-- `id`: clave primaria. `usuario_ref`: obligatoria, clave ajena a `usuario` (`FK_etiqueta_enfoque_usuario`), sin cascada; índice `idx_etiqueta_enfoque_usuario`.
-- `nombre`: obligatorio, de 1 a 24 caracteres. `color`: obligatorio, hasta 12: `lavanda`, `menta`, `coral`, `sol`, `cielo` o `rosa` (la app lo pinta con la identidad).
-- `orden`: obligatorio, por defecto 0. `archivada`: obligatoria, por defecto falso; borrar es archivar, y las sesiones la conservan. `creada_en`: obligatoria, en UTC.
-- Único por usuario entre las no archivadas, sin distinguir mayúsculas: índice único parcial `uk_etiqueta_enfoque_nombre_activa` sobre (`usuario_ref`, `lower(nombre)`) `WHERE NOT archivada`. La tabla que genera Hibernate en los tests no lo tiene (lo prueba `EtiquetasEnfoqueMigracionTest`). Como mucho 12 sin archivar por usuario (en el servicio).
+La V49 tenía la tabla `etiqueta_enfoque` (las etiquetas propias de Focus); la V50 las pasó a categorías propias y la borró, con `sesion_enfoque.etiqueta_ref`.
 
 El resultado del aporte se apunta con precedencia: `PENDIENTE` lo acepta todo; después `ACEPTADO` gana a `REPETIDO` y a `RECHAZADO`, y `REPETIDO` gana a `RECHAZADO`. Si dos reintentos simultáneos responden distinto, queda el que pagó.
 
@@ -500,7 +497,7 @@ Los logros de hábitos se identifican mediante su origen de aplicación.
 
 La eliminación de una cuenta sigue el patrón de limpieza por responsabilidades utilizado en el backend. Cada módulo aporta su propio limpiador.
 
-El limpiador de hábitos (`LimpiadorHabitos`) recorre los hábitos del usuario y borra, en este orden, el libro de hitos, las reversiones, los registros, el ritmo y el historial de objetivos de cada uno. Después borra los hábitos y, por último, las categorías personalizadas del usuario. El ritmo y el historial se borran antes que su hábito porque sus claves ajenas (`FK_ritmo_habito`, `FK_habito_objetivo_habito`) no tienen borrado en cascada; el libro de hitos, antes que los registros, porque también apunta a ellos. Eliminar un hábito suelto (`HabitoService.eliminar`) sigue el mismo orden.
+El limpiador de hábitos (`LimpiadorHabitos`) recorre los hábitos del usuario y borra, en este orden, el libro de hitos, las reversiones, los registros, el ritmo y el historial de objetivos de cada uno. Después borra los hábitos. Las categorías propias las borra el motor (`LimpiadorCategorias`, D-122), que antes avisa a las apps para que las suelten. El ritmo y el historial se borran antes que su hábito porque sus claves ajenas (`FK_ritmo_habito`, `FK_habito_objetivo_habito`) no tienen borrado en cascada; el libro de hitos, antes que los registros, porque también apunta a ellos. Eliminar un hábito suelto (`HabitoService.eliminar`) sigue el mismo orden.
 
 `LimpiadorHabitos` borra también el registro de avisos de la app (`aviso_app`), que solo cuelga del usuario, antes que nada del resto.
 

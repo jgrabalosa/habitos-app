@@ -11,7 +11,7 @@ import com.norday.enfoque.service.LogrosEnfoqueService;
 import com.norday.gamificacion.model.Logro;
 import com.norday.gamificacion.model.UsuarioLogro;
 import com.norday.gamificacion.repository.ILogroDAO;
-import com.norday.habitos.model.Categoria;
+import com.norday.core.model.Categoria;
 import com.norday.habitos.model.Frecuencia;
 import com.norday.habitos.model.Habito;
 import com.norday.habitos.model.Registro;
