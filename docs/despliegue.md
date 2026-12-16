@@ -65,9 +65,9 @@ Staging primero, siempre. Tres reglas sin excepción:
 - **Se anota el commit** que se va a compilar, con `git --no-pager log -1`.
 
 Staging compila una rama concreta sin rama local, con el HEAD suelto en el
-commit del remoto. **Desde el 1-dic-2026 es la rama de prueba de la 2.0,
-`wip-prueba-1dic`** (el 12-dic, `5e08df1`, V49; la rama ya lleva `b48f682`, que
-no cambia el esquema); antes fue `main`. Tras la salida, otra vez `main`:
+commit del remoto. **Compila `main`** (desde el 15-dic-2026, tras la salida
+de la 2.0; del 1 al 15-dic compiló la rama de prueba `wip-prueba-1dic`). Para
+probar otra rama, la misma receta con su nombre, y después de vuelta a `main`:
 
 ```bash
 cd /opt/norday-backend-staging

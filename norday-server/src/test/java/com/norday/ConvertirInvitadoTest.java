@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -213,10 +214,36 @@ class ConvertirInvitadoTest {
     }
 
     @Test
-    void convertir_mandaElCorreoDeBienvenida() throws Exception {
+    void convertir_mandaElCorreoDeBienvenida_deHabitsSinCabecera() throws Exception {
         JsonNode sesion = crearInvitado("10.108.0.7");
         convertir("10.108.0.7", sesion, "bienvenida-conv@example.com", "secreta");
-        verify(correoBienvenida).enviar(any());
+        verify(correoBienvenida).enviar(any(), eq("habitos"));
+    }
+
+    @Test
+    void convertir_desdeFocus_mandaElCorreoDeFocus_yConUnaCabeceraRaraElDeHabits() throws Exception {
+        JsonNode sesion = crearInvitado("10.108.0.17");
+        MvcResult r = mockMvc.perform(post("/api/usuarios/" + sesion.get("usuarioId").asInt() + "/convertir")
+                        .header("X-Forwarded-For", "10.108.0.17")
+                        .header("X-Norday-App", "enfoque")
+                        .header("Authorization", "Bearer " + sesion.get("token").asText())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"Ana\",\"email\":\"focus-conv@example.com\",\"contrasena\":\"secreta\"}"))
+                .andReturn();
+        assertEquals(200, r.getResponse().getStatus());
+        verify(correoBienvenida).enviar(any(), eq("enfoque"));
+
+        // Una cabecera que no se conoce no rechaza el alta: el correo de Habits.
+        JsonNode otra = crearInvitado("10.108.0.18");
+        MvcResult r2 = mockMvc.perform(post("/api/usuarios/" + otra.get("usuarioId").asInt() + "/convertir")
+                        .header("X-Forwarded-For", "10.108.0.18")
+                        .header("X-Norday-App", "otra-app")
+                        .header("Authorization", "Bearer " + otra.get("token").asText())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"Ana\",\"email\":\"rara-conv@example.com\",\"contrasena\":\"secreta\"}"))
+                .andReturn();
+        assertEquals(200, r2.getResponse().getStatus());
+        verify(correoBienvenida).enviar(any(), eq("habitos"));
     }
 
     @Test
@@ -235,7 +262,7 @@ class ConvertirInvitadoTest {
         assertEquals("Gabi Google", despues[4]);
         assertEquals(1, contar("SELECT count(*) FROM usuario_logro ul JOIN logro l ON l.logro_id = ul.logro_id "
                 + "WHERE ul.usuario_id = :id AND l.codigo = 'LOGIN_GOOGLE'", id));
-        verify(correoBienvenida).enviar(any());
+        verify(correoBienvenida).enviar(any(), eq("habitos"));
     }
 
     @Test

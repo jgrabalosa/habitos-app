@@ -71,6 +71,9 @@ public interface ISesionEnfoqueDAO {
     /** El último día anterior a {@code dia} con una sesión que cuenta; null si ninguno. */
     LocalDate ultimoDiaQueCuentaAntesDe(int usuarioId, LocalDate dia);
 
+    /** Cuántos días distintos tiene el usuario con alguna sesión que cuenta, con día en {@code desde} o después. */
+    int diasQueCuentanDesde(int usuarioId, LocalDate desde);
+
     /** ¿Tiene el usuario alguna sesión que cuenta con día en {@code desde} o después? */
     boolean hayQueCuentaDesde(int usuarioId, LocalDate desde);
 

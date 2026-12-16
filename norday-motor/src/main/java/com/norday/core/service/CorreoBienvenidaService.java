@@ -1,5 +1,6 @@
 package com.norday.core.service;
 
+import com.norday.core.model.AppNorday;
 import com.norday.core.model.Usuario;
 import jakarta.mail.MessagingException;
 import org.springframework.core.io.ClassPathResource;
@@ -21,6 +22,12 @@ import java.util.regex.Pattern;
  * ({@code correo/bienvenida.html}) con sus marcadores {@code {{...}}}
  * resueltos con las claves {@code email.bienvenida.*} del bundle, en el idioma
  * del usuario.
+ *
+ * <b>Cada app, su correo</b> (T-230): Norday Habits usa
+ * {@code email.bienvenida.*} (su bundle); cualquier otra app, las suyas con su
+ * appId delante ({@code enfoque.email.bienvenida.*}, en el bundle de enfoque).
+ * Una app sin correo propio (ninguna clave {@code <app>.email.bienvenida.asunto})
+ * manda el de Habits, como antes de T-230.
  *
  * Motor: no contiene ni una frase. Textos, enlaces e imágenes viven en el
  * bundle y en los recursos del classpath.
@@ -49,37 +56,65 @@ public class CorreoBienvenidaService {
         this.textosService = textosService;
     }
 
+    /** El de Norday Habits: quien no dice desde qué app se registra. */
     public void enviar(Usuario usuario) throws MessagingException, UnsupportedEncodingException {
+        enviar(usuario, AppNorday.HABITOS);
+    }
+
+    /** El de la app desde la que se ha creado la cuenta ({@link AppNorday}). */
+    public void enviar(Usuario usuario, String app) throws MessagingException, UnsupportedEncodingException {
         Locale locale = textosService.localeDe(usuario);
+        String prefijo = prefijo(app, locale);
         Map<String, Resource> imagenes = new LinkedHashMap<>();
         IMAGENES.forEach((cid, ruta) -> imagenes.put(cid, new ClassPathResource(ruta)));
         emailService.enviarHtml(
                 usuario.getEmail(),
-                textosService.texto("email.bienvenida.asunto", locale),
-                html(usuario),
-                texto(usuario),
-                textosService.texto("email.bienvenida.remitente", locale),
+                textosService.texto(prefijo + "asunto", locale),
+                html(usuario, app),
+                texto(usuario, app),
+                textosService.texto(prefijo + "remitente", locale),
                 imagenes);
     }
 
+    /**
+     * Las claves de esa app: {@code email.bienvenida.} para Habits (y para
+     * quien no dice app), {@code <app>.email.bienvenida.} si la app tiene las
+     * suyas, y las de Habits si no.
+     */
+    String prefijo(String app, Locale locale) {
+        if (app == null || AppNorday.HABITOS.equals(app)) {
+            return PREFIJO_HABITOS;
+        }
+        String propio = app + "." + PREFIJO_HABITOS;
+        return textosService.existe(propio + "asunto", locale) ? propio : PREFIJO_HABITOS;
+    }
+
+    private static final String PREFIJO_HABITOS = "email.bienvenida.";
+
     public String html(Usuario usuario) {
+        return html(usuario, AppNorday.HABITOS);
+    }
+
+    public String html(Usuario usuario, String app) {
         Locale locale = textosService.localeDe(usuario);
+        String p = prefijo(app, locale);
         Map<String, String> valores = new LinkedHashMap<>();
         valores.put("idioma", etiquetaIdioma(locale));
-        valores.put("asunto", t("asunto", locale));
-        valores.put("vistaPrevia", t("vistaPrevia", locale));
-        valores.put("altNori", t("altNori", locale));
-        valores.put("titular", titular(usuario, locale));
-        valores.put("parrafo1", t("parrafo1", locale));
-        valores.put("parrafo2", t("parrafo2", locale));
-        valores.put("parrafo3", t("parrafo3", locale));
-        valores.put("boton", t("boton", locale));
-        valores.put("firma", t("firma", locale));
-        valores.put("redes", t("redes", locale));
-        valores.put("pie", t("pie", locale));
-        valores.put("enlacePlay", t("enlace.play", locale));
-        valores.put("enlaceInstagram", t("enlace.instagram", locale));
-        valores.put("enlaceTikTok", t("enlace.tiktok", locale));
+        valores.put("marca", t(p, "marca", locale));
+        valores.put("asunto", t(p, "asunto", locale));
+        valores.put("vistaPrevia", t(p, "vistaPrevia", locale));
+        valores.put("altNori", t(p, "altNori", locale));
+        valores.put("titular", titular(usuario, p, locale));
+        valores.put("parrafo1", t(p, "parrafo1", locale));
+        valores.put("parrafo2", t(p, "parrafo2", locale));
+        valores.put("parrafo3", t(p, "parrafo3", locale));
+        valores.put("boton", t(p, "boton", locale));
+        valores.put("firma", t(p, "firma", locale));
+        valores.put("redes", t(p, "redes", locale));
+        valores.put("pie", t(p, "pie", locale));
+        valores.put("enlacePlay", t(p, "enlace.play", locale));
+        valores.put("enlaceInstagram", t(p, "enlace.instagram", locale));
+        valores.put("enlaceTikTok", t(p, "enlace.tiktok", locale));
 
         String plantilla = leerPlantilla();
         StringBuilder salida = new StringBuilder(plantilla.length() + 1024);
@@ -96,32 +131,37 @@ public class CorreoBienvenidaService {
     }
 
     public String texto(Usuario usuario) {
-        Locale locale = textosService.localeDe(usuario);
-        return String.join("\n\n",
-                titular(usuario, locale),
-                t("parrafo1", locale),
-                t("parrafo2", locale),
-                t("parrafo3", locale),
-                t("boton", locale) + ": " + t("enlace.play", locale),
-                t("firma", locale),
-                t("redes", locale) + "\nInstagram: " + t("enlace.instagram", locale)
-                        + "\nTikTok: " + t("enlace.tiktok", locale),
-                t("pie", locale)) + "\n";
+        return texto(usuario, AppNorday.HABITOS);
     }
 
-    private String t(String clave, Locale locale) {
+    public String texto(Usuario usuario, String app) {
+        Locale locale = textosService.localeDe(usuario);
+        String p = prefijo(app, locale);
+        return String.join("\n\n",
+                titular(usuario, p, locale),
+                t(p, "parrafo1", locale),
+                t(p, "parrafo2", locale),
+                t(p, "parrafo3", locale),
+                t(p, "boton", locale) + ": " + t(p, "enlace.play", locale),
+                t(p, "firma", locale),
+                t(p, "redes", locale) + "\nInstagram: " + t(p, "enlace.instagram", locale)
+                        + "\nTikTok: " + t(p, "enlace.tiktok", locale),
+                t(p, "pie", locale)) + "\n";
+    }
+
+    private String t(String prefijo, String clave, Locale locale) {
         // Sin argumentos: Spring no pasa el texto por MessageFormat y el
         // apóstrofo simple sale tal cual.
-        return textosService.texto("email.bienvenida." + clave, locale);
+        return textosService.texto(prefijo + clave, locale);
     }
 
-    private String titular(Usuario usuario, Locale locale) {
+    private String titular(Usuario usuario, String prefijo, Locale locale) {
         String nombre = primerNombre(usuario.getNombre());
         if (nombre.isEmpty()) {
-            return t("titularSinNombre", locale);
+            return t(prefijo, "titularSinNombre", locale);
         }
         // Con argumento sí pasa por MessageFormat: ahí el apóstrofo va doblado.
-        return textosService.texto("email.bienvenida.titular", locale, nombre);
+        return textosService.texto(prefijo + "titular", locale, nombre);
     }
 
     /** Primera palabra del nombre, sin espacios alrededor; vacía si no hay. */

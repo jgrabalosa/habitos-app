@@ -19,7 +19,19 @@ plantillas ni dependencias nuevas. Lo manda `EmailService.enviarHtml`:
 con el HTML y las imágenes dentro del correo por `Content-ID` (`cid:nori`,
 `cid:instagram`, `cid:tiktok`), sin nombre de fichero (si lo llevan, Gmail las
 lista además como adjuntos), nunca en base64 ni por URL. Los enlaces (Play,
-Instagram, TikTok) son claves del bundle, no constantes del motor. Un texto
+Instagram, TikTok) son claves del bundle, no constantes del motor.
+
+**Cada app, su correo de bienvenida** (T-230, 12-dic-2026). Los cuatro altas
+(`/registro`, `/login-google` con cuenta nueva, `/{id}/convertir` y
+`/{id}/convertir-google`) leen la cabecera `X-Norday-App` (`AppNorday.deCabecera`;
+sin cabecera o con una desconocida, `habitos`: un alta nunca se rechaza por
+ella) y `CorreoBienvenidaService.enviar(usuario, app)` elige las claves:
+`email.bienvenida.*` para Habits (bundle `habitos`) y `<app>.email.bienvenida.*`
+para las demás (`enfoque.email.bienvenida.*`, bundle `enfoque`). Una app sin
+correo propio (sin `<app>.email.bienvenida.asunto`; hoy, Conocimiento) manda el
+de Habits. El nombre de la app de la cabecera de la plantilla es la clave
+`marca` (antes iba «Norday Habits» fijo en el HTML). `TextosService.existe`
+dice si hay una clave (el `MessageSource` devuelve la propia clave si no). Un texto
 nuevo de la plantilla es un marcador nuevo y una clave en los tres idiomas.
 **Apóstrofos:** solo el titular lleva argumentos (`{0}`) y pasa por
 `MessageFormat`, donde el apóstrofo se dobla (`I''m`); las demás claves se leen
