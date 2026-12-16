@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import static com.norday.enfoque.model.ParametrosPremioEnfoque.DIAS_CON_SESION_PARA_EN_USO;
 import static com.norday.enfoque.model.ParametrosPremioEnfoque.DIAS_EN_USO;
 import static com.norday.enfoque.model.ParametrosPremioEnfoque.DIAS_SIN_SESION_PARA_AUSENTE;
 
@@ -28,7 +29,10 @@ import static com.norday.enfoque.model.ParametrosPremioEnfoque.DIAS_SIN_SESION_P
  * y TERMINADA).
  *
  * <ul>
- *   <li>En uso: alguna sesión en los últimos 14 días.</li>
+ *   <li>En uso: sesiones en 3 días distintos de los últimos 14 (12-dic-2026).</li>
+ *   <li>Uso reciente: alguna sesión en los últimos 14 días. Solo cuenta si
+ *       no hay ninguna app en uso (CumplimientoCombinado): quien solo usa
+ *       Focus ve a Nori moverse desde la primera sesión.</li>
  *   <li>COMPLETO: un «día de enfoque», 50 minutos o más hoy.</li>
  *   <li>EMPEZADO: alguna sesión hoy.</li>
  *   <li>AUSENTE: 3 días seguidos o más sin ninguna antes de hoy, contando
@@ -59,6 +63,14 @@ public class CumplimientoDiarioEnfoque implements CumplimientoDiarioPort {
 
     @Override
     public boolean enUso(int usuarioId) {
+        Usuario usuario = usuarioDAO.findById(usuarioId);
+        if (usuario == null) return false;
+        return sesionDAO.diasQueCuentanDesde(usuarioId, hoy(usuario).minusDays(DIAS_EN_USO - 1))
+                >= DIAS_CON_SESION_PARA_EN_USO;
+    }
+
+    @Override
+    public boolean usoReciente(int usuarioId) {
         Usuario usuario = usuarioDAO.findById(usuarioId);
         if (usuario == null) return false;
         return sesionDAO.hayQueCuentaDesde(usuarioId, hoy(usuario).minusDays(DIAS_EN_USO - 1));

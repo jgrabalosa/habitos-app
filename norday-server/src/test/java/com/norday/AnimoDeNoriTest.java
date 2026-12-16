@@ -131,7 +131,18 @@ class AnimoDeNoriTest {
 
     /** Una sesión completada sin destino que empieza a esa hora de Madrid de hoy. */
     private void sesionHoy(int usuarioId, int hora, int minutos) throws Exception {
-        Instant inicio = hoy.atTime(hora, 0).atZone(MADRID).toInstant();
+        sesionEl(usuarioId, hoy, hora, minutos);
+    }
+
+    /** Focus en uso: una sesión anteayer y otra ayer (con la de hoy, tres días distintos). */
+    private void focusDeAntes(int usuarioId) throws Exception {
+        sesionEl(usuarioId, hoy.minusDays(2), 9, 25);
+        sesionEl(usuarioId, hoy.minusDays(1), 9, 25);
+    }
+
+    /** Una sesión completada sin destino que empieza a esa hora de Madrid de ese día. */
+    private void sesionEl(int usuarioId, LocalDate dia, int hora, int minutos) throws Exception {
+        Instant inicio = dia.atTime(hora, 0).atZone(MADRID).toInstant();
         String cuerpo = "{\"clave\":\"" + UUID.randomUUID() + "\",\"inicioUtc\":\"" + inicio + "\",\"duracionSeg\":"
                 + minutos * 60 + ",\"duracionObjetivoMin\":" + minutos + ",\"estado\":\"COMPLETADA\",\"destino\":null}";
         mockMvc.perform(post("/api/enfoque/sesiones")
@@ -171,6 +182,7 @@ class AnimoDeNoriTest {
     void animosSiguientes_conLasDosApps_salenCombinadosDiaADia() throws Exception {
         int a = usuario(60);
         habitoDeVecesDiario(a);
+        focusDeAntes(a);
         sesionHoy(a, 9, 25);
         assertTrue(cumplimientoHabitos.enUso(a));
         assertTrue(cumplimientoEnfoque.enUso(a));
@@ -219,7 +231,8 @@ class AnimoDeNoriTest {
         assertEquals("triste", animo(a), "antes de nada, como hoy");
 
         sesionHoy(a, 9, 25);
-        assertTrue(cumplimientoEnfoque.enUso(a));
+        assertFalse(cumplimientoEnfoque.enUso(a), "una sola sesión aún no es usar Focus");
+        assertTrue(cumplimientoEnfoque.usoReciente(a));
         assertFalse(cumplimientoHabitos.enUso(a), "sin hábitos, Habits no cuenta");
         assertEquals("feliz", animo(a), "antes, triste para siempre: Habits no sabía de Focus");
 
@@ -233,8 +246,10 @@ class AnimoDeNoriTest {
     void lasDos_exultante_soloConLasDosCumplidas() throws Exception {
         int a = usuario(60);
         int agua = habitoDeVecesDiario(a);
+        focusDeAntes(a);
 
         sesionHoy(a, 9, 25);
+        assertTrue(cumplimientoEnfoque.enUso(a), "sesiones en tres días distintos");
         assertEquals("feliz", animo(a), "algo hecho en Focus, nada en Habits");
 
         completarHoy(agua);
@@ -242,5 +257,29 @@ class AnimoDeNoriTest {
 
         sesionHoy(a, 10, 25);
         assertEquals("exultante", animo(a));
+    }
+
+    // ── Probar Focus no castiga a quien usa Habits (12-dic-2026) ──
+
+    @Test
+    void habitsEnUso_yUnaSesionDeFocus_FocusNoBajaElAnimo() throws Exception {
+        int a = usuario(60);
+        int agua = habitoDeVecesDiario(a);
+        sesionHoy(a, 9, 25);
+        assertFalse(cumplimientoEnfoque.enUso(a));
+
+        completarHoy(agua);
+        assertEquals("exultante", animo(a), "Habits completo; Focus probado una vez no cuenta");
+    }
+
+    @Test
+    void habitsEnUso_yFocusEnTresDias_FocusYaCuenta() throws Exception {
+        int a = usuario(60);
+        int agua = habitoDeVecesDiario(a);
+        sesionEl(a, hoy.minusDays(3), 9, 25);
+        focusDeAntes(a);
+        completarHoy(agua);
+        assertTrue(cumplimientoEnfoque.enUso(a), "tres días distintos, sin sesión hoy");
+        assertEquals("feliz", animo(a), "Habits completo, Focus sin hacer hoy: ya cuentan las dos, no es exultante");
     }
 }

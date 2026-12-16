@@ -29,6 +29,18 @@ public interface CumplimientoDiarioPort {
     boolean enUso(int usuarioId);
 
     /**
+     * Si el usuario ha tocado esta app hace poco, aunque todavía no cuente
+     * como en uso. Solo se mira si ninguna app está en uso
+     * ({@link CumplimientoCombinado}): así quien prueba una app nueva no le
+     * baja el ánimo a la mascota de la que ya usa, y quien solo usa la nueva
+     * la ve moverse desde el primer día. Por defecto, lo mismo que
+     * {@link #enUso}.
+     */
+    default boolean usoReciente(int usuarioId) {
+        return enUso(usuarioId);
+    }
+
+    /**
      * Cómo va hoy el usuario con lo suyo, en cuatro escalones: de llevar un
      * tiempo sin aparecer a tenerlo todo completo. De aquí sale el ánimo de
      * la mascota. Igual que arriba, se pregunta en el momento y no se guarda.

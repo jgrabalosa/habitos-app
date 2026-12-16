@@ -442,7 +442,7 @@ Como mucho `MascotaService.COMIDAS_POR_DIA` = 3 comidas al día (3 × 15 XP = 45
 
 ### Ánimo con varias apps
 
-El ánimo (y el estado antiguo) sale de `CumplimientoCombinado` (motor), que junta los `CumplimientoDiarioPort` de cada app: `CumplimientoDiarioHabitos` y `CumplimientoDiarioEnfoque` (16-nov-2026). Solo cuentan las apps **en uso** (`enUso`): Habits, si el usuario tiene algún hábito, activo o en pausa; Focus, si tiene alguna sesión que cuenta en los últimos 14 días. Si no usa ninguna, cuentan todas.
+El ánimo (y el estado antiguo) sale de `CumplimientoCombinado` (motor), que junta los `CumplimientoDiarioPort` de cada app: `CumplimientoDiarioHabitos` y `CumplimientoDiarioEnfoque` (16-nov-2026). Solo cuentan las apps **en uso** (`enUso`): Habits, si el usuario tiene algún hábito, activo o en pausa; Focus, si tiene sesiones que cuentan en **3 días distintos** de los últimos 14 (12-dic-2026: probar Focus una vez no debe bajarle el ánimo a quien usa Habits). Si no usa ninguna, cuentan las de **uso reciente** (`usoReciente`; por defecto, lo mismo que `enUso`; Focus, alguna sesión que cuenta en los últimos 14 días): quien solo usa Focus ve a Nori moverse desde la primera sesión. Y si tampoco hay ninguna, cuentan todas.
 
 | Ánimo | Cuando |
 |---|---|
@@ -459,7 +459,7 @@ Con una sola app, el ánimo es el suyo, sin cambios: quien solo usa Habits ve a 
 
 Sirve para el widget de Nori (T-009), que pinta a la mascota sin abrir la app, también al cambiar de día, y no calcula nada: cada día lo da el backend. Más allá del séptimo día, el widget se queda con el último.
 
-Usa la misma regla que el ánimo de hoy, con las apps juntas: cada app contesta cómo irá cada día (`CumplimientoDiarioPort.comoVaLosProximosDias`, con los datos de ahora) y `CumplimientoCombinado.comoVaLosProximosDias` las junta día a día con `combinar`. Las apps que cuentan (`enUso`) se miran una sola vez, hoy, para los 7 días: no se adivina si alguien dejará de usar una app. Con una sola app en uso, el resultado es el de esa app. La traducción de `AvanceDeHoy` a código sale del mismo sitio que la de `animo` (`MascotaService.codigoDeAnimo`).
+Usa la misma regla que el ánimo de hoy, con las apps juntas: cada app contesta cómo irá cada día (`CumplimientoDiarioPort.comoVaLosProximosDias`, con los datos de ahora) y `CumplimientoCombinado.comoVaLosProximosDias` las junta día a día con `combinar`. Las apps que cuentan (`enUso`, o `usoReciente` si no hay ninguna en uso) se miran una sola vez, hoy, para los 7 días: no se adivina si alguien dejará de usar una app. Con una sola app en uso, el resultado es el de esa app. La traducción de `AvanceDeHoy` a código sale del mismo sitio que la de `animo` (`MascotaService.codigoDeAnimo`).
 
 Poner nombre a la mascota y elegir la fase que se ve escriben solo su columna (`IMascotaDAO.actualizarNombre`, `actualizarFaseElegida`): no bloquean al usuario, y guardar la mascota entera pisaba la XP que se sumaba a la vez.
 
