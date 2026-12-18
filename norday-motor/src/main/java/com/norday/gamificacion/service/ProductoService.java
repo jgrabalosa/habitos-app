@@ -36,7 +36,8 @@ public class ProductoService {
             org.slf4j.LoggerFactory.getLogger(ProductoService.class);
 
     /** Las cuatro identidades comparten esta categoría en el catálogo. */
-    private static final String CATEGORIA_IDENTIDAD = "Tema";
+    /** La categoría de las identidades; también la usa FusionadorGamificacion. */
+    static final String CATEGORIA_IDENTIDAD = "Tema";
 
     /** XP que da consumir una comida. El cliente lo recibe en la respuesta
      *  de `usarProducto`, no lo cablea: ver `xpGanada`. */

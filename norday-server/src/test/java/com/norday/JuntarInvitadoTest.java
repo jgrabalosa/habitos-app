@@ -223,6 +223,146 @@ class JuntarInvitadoTest {
         assertEquals(0, numero("SELECT count(*) FROM usuario_producto WHERE usuario_id = :u", "u", inv));
     }
 
+    // ── Los regalos (D-125, F12) ─────────────────────────────────
+
+    private int producto(String codigo) {
+        return ((Number) em.createNativeQuery("SELECT producto_id FROM producto WHERE codigo = :c")
+                .setParameter("c", codigo).getSingleResult()).intValue();
+    }
+
+    /** Elige identidad como en el onboarding, con un core que recibe la alfombra. */
+    private void elegirIdentidad(String ip, JsonNode sesion, String codigo) throws Exception {
+        int id = sesion.get("usuarioId").asInt();
+        MvcResult r = mockMvc.perform(post("/api/gamificacion/identidad/elegir/" + id + "/" + producto(codigo))
+                        .header("X-Forwarded-For", ip)
+                        .header("X-Norday-Core", "0.69.0")
+                        .header("Authorization", "Bearer " + sesion.get("token").asText()))
+                .andReturn();
+        assertEquals(200, r.getResponse().getStatus(), r.getResponse().getContentAsString());
+        em.flush();
+    }
+
+    /** Una cuenta que al empezar eligió {@code identidad} (null: no eligió ninguna). */
+    private int crearCuentaConIdentidad(String ip, String email, String identidad) throws Exception {
+        JsonNode s = crearInvitado(ip);
+        if (identidad != null) {
+            elegirIdentidad(ip, s, identidad);
+        }
+        int id = s.get("usuarioId").asInt();
+        MvcResult r = mockMvc.perform(post("/api/usuarios/" + id + "/convertir")
+                        .header("X-Forwarded-For", ip)
+                        .header("Authorization", "Bearer " + s.get("token").asText())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"contrasena\":\"secreta\"}"))
+                .andReturn();
+        assertEquals(200, r.getResponse().getStatus());
+        return id;
+    }
+
+    private long saldo(int usuario) {
+        return numero("SELECT COALESCE(sum(cantidad), 0) FROM usuario_moneda WHERE usuario_id = :u", "u", usuario);
+    }
+
+    private long cuantos(int usuario, String codigoProducto) {
+        return numero("SELECT COALESCE(sum(up.cantidad), 0) FROM usuario_producto up JOIN producto p "
+                + "ON p.producto_id = up.producto_id WHERE up.usuario_id = :u AND p.codigo = :c",
+                "u", usuario, "c", codigoProducto);
+    }
+
+    private boolean tieneProducto(int usuario, String codigoProducto) {
+        return numero("SELECT count(*) FROM usuario_producto up JOIN producto p ON p.producto_id = up.producto_id "
+                + "WHERE up.usuario_id = :u AND p.codigo = :c", "u", usuario, "c", codigoProducto) > 0;
+    }
+
+    private boolean tieneLogro(int usuario, String codigoLogro) {
+        return numero("SELECT count(*) FROM usuario_logro ul JOIN logro l ON l.logro_id = ul.logro_id "
+                + "WHERE ul.usuario_id = :u AND l.codigo = :c", "u", usuario, "c", codigoLogro) > 0;
+    }
+
+    @Test
+    void juntar_losRegalosQueLaCuentaYaTuvoNoPasan_yLoCompradoSi() throws Exception {
+        String ip = "10.213.0.20";
+        int cuenta = crearCuentaConIdentidad(ip, "dulce-juntar@example.com", "TEMA_DULCE");
+        JsonNode s = crearInvitado(ip);
+        int inv = s.get("usuarioId").asInt();
+        elegirIdentidad(ip, s, "TEMA_NEOTOKYO_PLUS");
+        // El invitado, además, compra Profundidad (con su logro) y dos comidas
+        // más de las de regalo; y gana 40 monedas.
+        int profundidad = producto("TEMA_PROFUNDIDAD");
+        int comida = producto("COMIDA_BASICA");
+        producto(inv, profundidad, 1, false);
+        sql("INSERT INTO usuario_moneda (usuario_id, cantidad, origen, referencia_id, fecha) "
+                + "VALUES (:u, -1250, 'COMPRA', :p, now())", "u", inv, "p", profundidad);
+        sql("UPDATE usuario_producto SET cantidad = cantidad + 2 WHERE usuario_id = :u AND producto_id = :p",
+                "u", inv, "p", comida);
+        sql("INSERT INTO usuario_moneda (usuario_id, cantidad, origen, referencia_id, fecha) "
+                + "VALUES (:u, -20, 'COMPRA', :p, now())", "u", inv, "p", comida);
+        sql("INSERT INTO usuario_moneda (usuario_id, cantidad, origen, fecha) VALUES (:u, 1290, 'PRUEBA', now())",
+                "u", inv);
+        int logroProfundidad = ((Number) em.createNativeQuery(
+                "SELECT logro_id FROM logro WHERE codigo = 'IDENTIDAD_PROFUNDIDAD'").getSingleResult()).intValue();
+        sql("INSERT INTO usuario_logro (usuario_id, logro_id, fecha_conseguido) VALUES (:u, :l, now())",
+                "u", inv, "l", logroProfundidad);
+        sql("INSERT INTO usuario_moneda (usuario_id, cantidad, origen, referencia_id, fecha) "
+                + "VALUES (:u, 250, 'LOGRO', :l, now())", "u", inv, "l", logroProfundidad);
+        long saldoCuenta = saldo(cuenta);
+        long comidaCuenta = cuantos(cuenta, "COMIDA_BASICA");
+        assertTrue(tieneLogro(inv, "IDENTIDAD_NEOTOKYO_PLUS"));
+        assertEquals(3, cuantos(inv, "COMIDA_BASICA"));
+        assertTrue(tieneProducto(inv, "OBJETO_ALFOMBRA_REDONDA"));
+
+        // Lo que elegir identidad dejó en la sesión de Hibernate apunta al
+        // invitado, que juntar borra: fuera antes.
+        em.flush();
+        em.clear();
+        MvcResult r = juntar(ip, s, inv, "dulce-juntar@example.com", "secreta");
+        assertEquals(200, r.getResponse().getStatus(), r.getResponse().getContentAsString());
+
+        assertFalse(tieneProducto(cuenta, "TEMA_NEOTOKYO_PLUS"), "la identidad regalada no pasa");
+        assertFalse(tieneLogro(cuenta, "IDENTIDAD_NEOTOKYO_PLUS"), "ni su logro");
+        assertTrue(tieneProducto(cuenta, "TEMA_PROFUNDIDAD"), "la comprada, sí");
+        assertTrue(tieneLogro(cuenta, "IDENTIDAD_PROFUNDIDAD"), "con su logro");
+        assertEquals(1, numero("SELECT count(*) FROM usuario_producto up JOIN producto p "
+                + "ON p.producto_id = up.producto_id WHERE up.usuario_id = :u AND p.categoria = 'Tema' "
+                + "AND up.equipado = true", "u", cuenta), "la cuenta sigue con su identidad puesta");
+        assertTrue(numero("SELECT count(*) FROM usuario_equipado ue JOIN usuario_producto up "
+                + "ON up.usuario_producto_id = ue.usuario_producto_id JOIN producto p ON p.producto_id = up.producto_id "
+                + "WHERE ue.usuario_id = :u AND p.codigo = 'TEMA_DULCE'", "u", cuenta) == 1, "Dulce, puesta");
+        assertEquals(comidaCuenta + 2, cuantos(cuenta, "COMIDA_BASICA"),
+                "la comida de regalo no pasa (la cuenta tuvo la suya); las compradas, sí");
+        assertEquals(1, cuantos(cuenta, "OBJETO_ALFOMBRA_REDONDA"), "la alfombra no se duplica");
+        assertEquals(saldoCuenta + 1290 - 1250 - 20 + 250, saldo(cuenta),
+                "pasan las monedas del invitado salvo las 250 del logro de la identidad regalada");
+        assertEquals(0, numero("SELECT count(*) FROM usuario_moneda m WHERE m.usuario_id = :u "
+                + "AND m.origen = 'REGALO' AND m.referencia_id = :p", "u", cuenta,
+                "p", producto("TEMA_NEOTOKYO_PLUS")), "ni el movimiento del regalo");
+        assertEquals(0, numero("SELECT count(*) FROM usuario WHERE usuario_id = :u", "u", inv));
+    }
+
+    @Test
+    void juntar_losRegalosQueLaCuentaNoTuvoPasan_peroLaIdentidadRegaladaNunca() throws Exception {
+        String ip = "10.213.0.21";
+        int cuenta = crearCuentaConIdentidad(ip, "sinregalo-juntar@example.com", null);
+        JsonNode s = crearInvitado(ip);
+        int inv = s.get("usuarioId").asInt();
+        elegirIdentidad(ip, s, "TEMA_NEOTOKYO_PLUS");
+        long saldoCuenta = saldo(cuenta);
+        assertEquals(0, cuantos(cuenta, "COMIDA_BASICA"));
+
+        // Lo que elegir identidad dejó en la sesión de Hibernate apunta al
+        // invitado, que juntar borra: fuera antes.
+        em.flush();
+        em.clear();
+        MvcResult r = juntar(ip, s, inv, "sinregalo-juntar@example.com", "secreta");
+        assertEquals(200, r.getResponse().getStatus(), r.getResponse().getContentAsString());
+
+        assertFalse(tieneProducto(cuenta, "TEMA_NEOTOKYO_PLUS"));
+        assertFalse(tieneLogro(cuenta, "IDENTIDAD_NEOTOKYO_PLUS"));
+        assertEquals(saldoCuenta, saldo(cuenta), "las 250 del logro no pasan");
+        assertEquals(1, cuantos(cuenta, "COMIDA_BASICA"), "la comida de regalo pasa: la cuenta no tuvo la suya");
+        assertTrue(tieneProducto(cuenta, "OBJETO_ALFOMBRA_REDONDA"), "la alfombra también");
+    }
+
     @Test
     void juntar_conLaContrasenaMal_da400YNoMueveNada() throws Exception {
         crearCuenta("10.213.0.2", "mal-juntar@example.com");

@@ -110,6 +110,7 @@ ella (Quim, 11-dic: «juntar al guardar»).
 | Monedas | Se suman (los movimientos pasan a la cuenta) |
 | Logros | Los que la cuenta no tiene, con su fecha; en los de los dos, la fecha más antigua |
 | Lo comprado | Lo CONSUMIBLE suma cantidades; lo único que la cuenta no tiene pasa sin poner; lo que ya tiene no se duplica |
+| Los regalos (D-125, F12; un movimiento `REGALO`: la identidad, la comida y la alfombra de bienvenida, lo que cuesta 0, lo que se otorga) | **La identidad regalada no pasa nunca**, ni su logro (`IDENTIDAD_…`) ni las monedas de ese logro: la cuenta se queda con la suya, puesta. **Cualquier otro regalo que la cuenta ya recibió** (un `REGALO` suyo del mismo producto) **no pasa**: lo único no pasa y, de lo que se gasta, se descuentan las unidades regaladas (nunca por debajo de cero). Los que la cuenta no recibió pasan como lo demás. Lo comprado pasa siempre, con sus monedas (`FusionadorGamificacion.quitarRegalosQueNoPasan`) |
 | Comidas probadas | Las nuevas pasan; en las de los dos, las veces se suman y la primera vez es la más antigua |
 | Nori | Se queda el de la cuenta (nombre, fase, lo puesto, el cuarto) con la experiencia del invitado sumada; sin Nori en la cuenta, pasa el del invitado |
 | Sesiones de Focus | Pasan, salvo las que se solapan con una de la cuenta |
