@@ -119,6 +119,12 @@ tabla. Los endpoints `/api/enfoque/etiquetas` ya no existen.
   `categoria: {categoriaId, codigo, nombre, color, icono, esGlobal, archivada}`
   o `null`, `modo`, `valoracion` y `nota`. La app traduce las de serie por
   `codigo`.
+- **El historial lleva lo ganado** (Quim, 18-dic): cada fila, además del
+  `aporte` (`estado`, `motivo`, `motivoTexto`, `minutos`) con `monedas`, `xp`
+  y `logros` (lo que pagó el hábito), y un `premio` como el del alta
+  (`monedas`, `xp`, `logros`, `topeAlcanzado`: lo que pagó la sesión). Los
+  logros, como lista de códigos. Sale de lo guardado al registrar
+  (`premio_*`, `*_aportad*`): no se recalcula.
 - **El resumen** trae `categorias: [{categoriaId, codigo, nombre, color, icono,
   esGlobal, archivada, minutos, sesiones}]` (solo las sesiones que cuentan del
   rango, también de las archivadas, de más a menos minutos y, a igualdad, por

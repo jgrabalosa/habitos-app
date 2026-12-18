@@ -165,7 +165,13 @@ public class EnfoqueController {
         return ResponseEntity.ok(respuesta);
     }
 
-    /** 200 {sesiones:[{…sesion, aporte:{estado, motivo, motivoTexto, minutos}}], pagina, tamano, total, hayMas}. */
+    /**
+     * 200 {sesiones:[{…sesion, aporte:{estado, motivo, motivoTexto, minutos,
+     * monedas, xp, logros}, premio:{monedas, xp, logros, topeAlcanzado}}],
+     * pagina, tamano, total, hayMas}. {@code aporte} es lo que pagó el hábito
+     * y {@code premio}, la sesión, como en el alta: lo ganado, para el
+     * historial (Quim, 18-dic). Los logros, como lista de códigos.
+     */
     @GetMapping("/sesiones")
     public ResponseEntity<?> historial(@RequestParam(defaultValue = "0") int pagina,
                                        @RequestParam(defaultValue = "20") int tamano,
@@ -180,7 +186,16 @@ public class EnfoqueController {
             aporte.put("motivo", s.getAporteMotivo());
             aporte.put("motivoTexto", motivoTexto(s.getAporteMotivo(), usuario));
             aporte.put("minutos", s.getMinutosAportados());
+            aporte.put("monedas", s.getMonedasAportadas());
+            aporte.put("xp", s.getXpAportada());
+            aporte.put("logros", s.logros());
             mapa.put("aporte", aporte);
+            Map<String, Object> premio = new LinkedHashMap<>();
+            premio.put("monedas", s.getPremioMonedas());
+            premio.put("xp", s.getPremioXp());
+            premio.put("logros", s.logrosDelPremio());
+            premio.put("topeAlcanzado", s.isPremioTope());
+            mapa.put("premio", premio);
             return mapa;
         }).collect(Collectors.toList()));
         respuesta.put("pagina", resultado.pagina());

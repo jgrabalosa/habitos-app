@@ -391,6 +391,35 @@ class CategoriasEnfoqueTest {
         valorar(u, UUID.randomUUID().toString(), "{\"valoracion\":3}").andExpect(status().isNotFound());
     }
 
+    // ── Lo ganado, en el historial (Quim, 18-dic) ────────────────
+
+    @Test
+    void elHistorial_llevaLoGanado_lasMonedasLaXpYLosLogrosDeLaSesion_yDelAporte() throws Exception {
+        int u = usuario();
+        String clave = UUID.randomUUID().toString();
+        JsonNode alta = leer(enviar(u, sesion(clave, 40, 25, "COMPLETADA", null, null))
+                .andExpect(status().isCreated()).andReturn());
+        JsonNode premio = alta.get("premio");
+        assertTrue(premio.get("monedas").asInt() > 0, "una sesión de 25 min paga monedas");
+        assertEquals(premio.get("monedas").asInt(), numero(
+                "SELECT premio_monedas FROM sesion_enfoque WHERE clave = CAST(:c AS UUID)", "c", clave));
+        // El premio se escribe por SQL: la sesión de Hibernate del test no lo ve.
+        em.clear();
+
+        JsonNode fila = leer(mockMvc.perform(get("/api/enfoque/sesiones")
+                        .header("Authorization", "Bearer " + token(u)))
+                .andExpect(status().isOk()).andReturn()).get("sesiones").get(0);
+        assertEquals(clave, fila.get("clave").asText());
+        assertEquals(premio.get("monedas").asInt(), fila.get("premio").get("monedas").asInt());
+        assertEquals(premio.get("xp").asInt(), fila.get("premio").get("xp").asInt());
+        assertEquals(premio.get("logros"), fila.get("premio").get("logros"), "los mismos logros, como lista");
+        assertEquals(premio.get("topeAlcanzado").asBoolean(), fila.get("premio").get("topeAlcanzado").asBoolean());
+        // Sin hábito, el aporte no paga nada, pero lleva sus campos.
+        assertEquals(0, fila.get("aporte").get("monedas").asInt());
+        assertEquals(0, fila.get("aporte").get("xp").asInt());
+        assertTrue(fila.get("aporte").get("logros").isArray());
+    }
+
     // ── Cambiar la categoría (D-125, F15) ────────────────────────
 
     private ResultActions cambiarCategoria(int usuarioId, String clave, String cuerpo) throws Exception {
