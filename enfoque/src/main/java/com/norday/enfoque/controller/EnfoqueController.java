@@ -171,16 +171,21 @@ public class EnfoqueController {
     /**
      * 200 {sesiones:[{…sesion, aporte:{estado, motivo, motivoTexto, minutos,
      * monedas, xp, logros}, premio:{monedas, xp, logros, topeAlcanzado}}],
-     * pagina, tamano, total, hayMas}. {@code aporte} es lo que pagó el hábito
+     * pagina, tamano, total, hayMas, categorias:[{categoría}],
+     * conSinCategoria}. Sin las perdidas, que no suman nada. {@code
+     * categoria} (opcional) filtra: 0, las que no llevan; otra, esa.
+     * {@code categorias} y {@code conSinCategoria}: lo que ofrece el filtro
+     * (las que tienen sesiones), no cambia con él. {@code aporte} es lo que pagó el hábito
      * y {@code premio}, la sesión, como en el alta: lo ganado, para el
      * historial (Quim, 18-dic). Los logros, como lista de códigos.
      */
     @GetMapping("/sesiones")
     public ResponseEntity<?> historial(@RequestParam(defaultValue = "0") int pagina,
                                        @RequestParam(defaultValue = "20") int tamano,
+                                       @RequestParam(required = false) Integer categoria,
                                        Authentication authentication) {
         Usuario usuario = usuarioAutenticado(authentication);
-        Pagina resultado = sesionEnfoqueService.historial(usuario, pagina, tamano);
+        Pagina resultado = sesionEnfoqueService.historial(usuario, pagina, tamano, categoria);
         Map<String, Object> respuesta = new LinkedHashMap<>();
         respuesta.put("sesiones", resultado.sesiones().stream()
                 .map(s -> filaHistorial(s, usuario))
@@ -189,6 +194,13 @@ public class EnfoqueController {
         respuesta.put("tamano", resultado.tamano());
         respuesta.put("total", resultado.total());
         respuesta.put("hayMas", resultado.hayMas());
+        // El filtro (Quim, 18-dic): las categorías con sesiones en el
+        // historial, sea cual sea el filtro puesto, y si hay alguna sin.
+        var filtros = sesionEnfoqueService.filtrosHistorial(usuario);
+        respuesta.put("categorias", filtros.categorias().stream()
+                .map(EnfoqueController::categoria)
+                .collect(Collectors.toList()));
+        respuesta.put("conSinCategoria", filtros.conSinCategoria());
         return ResponseEntity.ok(respuesta);
     }
 

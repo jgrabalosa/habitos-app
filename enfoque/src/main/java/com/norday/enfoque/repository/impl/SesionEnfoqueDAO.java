@@ -1,5 +1,6 @@
 package com.norday.enfoque.repository.impl;
 
+import com.norday.core.model.Categoria;
 import com.norday.enfoque.model.EstadoAporte;
 import com.norday.enfoque.model.EstadoSesion;
 import com.norday.enfoque.model.SesionEnfoque;
@@ -293,11 +294,17 @@ public class SesionEnfoqueDAO implements ISesionEnfoqueDAO {
     }
 
     @Override
-    public List<SesionEnfoque> pagina(int usuarioId, int pagina, int tamano) {
-        return em.createQuery(
+    public List<SesionEnfoque> pagina(int usuarioId, int pagina, int tamano, Integer categoria) {
+        var consulta = em.createQuery(
                         "SELECT s FROM SesionEnfoque s LEFT JOIN FETCH s.categoria WHERE s.usuario.usuarioId = :usuario"
+                                + DEL_HISTORIAL + filtroCategoria(categoria)
                                 + " ORDER BY s.inicioUtc DESC, s.id DESC", SesionEnfoque.class)
                 .setParameter("usuario", usuarioId)
+                .setParameter("perdida", EstadoSesion.PERDIDA);
+        if (categoria != null && categoria > 0) {
+            consulta.setParameter("categoria", categoria);
+        }
+        return consulta
                 // En long y con toIntExact: si algún día crecen los límites,
                 // un desbordamiento lanza en vez de servir otra página.
                 .setFirstResult(Math.toIntExact((long) pagina * tamano))
@@ -306,10 +313,42 @@ public class SesionEnfoqueDAO implements ISesionEnfoqueDAO {
     }
 
     @Override
-    public long contar(int usuarioId) {
-        return em.createQuery("SELECT COUNT(s) FROM SesionEnfoque s WHERE s.usuario.usuarioId = :usuario", Long.class)
+    public long contar(int usuarioId, Integer categoria) {
+        var consulta = em.createQuery("SELECT COUNT(s) FROM SesionEnfoque s WHERE s.usuario.usuarioId = :usuario"
+                        + DEL_HISTORIAL + filtroCategoria(categoria), Long.class)
                 .setParameter("usuario", usuarioId)
-                .getSingleResult();
+                .setParameter("perdida", EstadoSesion.PERDIDA);
+        if (categoria != null && categoria > 0) {
+            consulta.setParameter("categoria", categoria);
+        }
+        return consulta.getSingleResult();
+    }
+
+    @Override
+    public List<Categoria> categoriasDelHistorial(int usuarioId) {
+        return em.createQuery("SELECT DISTINCT c FROM SesionEnfoque s JOIN s.categoria c"
+                        + " WHERE s.usuario.usuarioId = :usuario" + DEL_HISTORIAL, Categoria.class)
+                .setParameter("usuario", usuarioId)
+                .setParameter("perdida", EstadoSesion.PERDIDA)
+                .getResultList();
+    }
+
+    @Override
+    public boolean hayHistorialSinCategoria(int usuarioId) {
+        return em.createQuery("SELECT COUNT(s) FROM SesionEnfoque s WHERE s.usuario.usuarioId = :usuario"
+                        + DEL_HISTORIAL + " AND s.categoria IS NULL", Long.class)
+                .setParameter("usuario", usuarioId)
+                .setParameter("perdida", EstadoSesion.PERDIDA)
+                .getSingleResult() > 0;
+    }
+
+    /** Lo que sale en el historial: todo menos las perdidas (Quim, 18-dic). */
+    private static final String DEL_HISTORIAL = " AND s.estado <> :perdida";
+
+    /** El filtro de categoría del historial: null, ninguno; 0, sin categoría; otra, esa. */
+    private static String filtroCategoria(Integer categoria) {
+        if (categoria == null) return "";
+        return categoria == 0 ? " AND s.categoria IS NULL" : " AND s.categoria.categoriaId = :categoria";
     }
 
     @Override

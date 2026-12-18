@@ -675,11 +675,38 @@ public class SesionEnfoqueService {
 
     /** Una página del historial, de la más reciente a la más antigua. */
     public Pagina historial(Usuario usuario, int pagina, int tamano) {
+        return historial(usuario, pagina, tamano, null);
+    }
+
+    /**
+     * Una página del historial, sin las perdidas (no suman nada; Quim,
+     * 18-dic). {@code categoria}: null, todas; 0, las que no llevan; otra, las
+     * de esa categoría (de otro usuario o que no existe: ninguna). Negativa,
+     * 400.
+     */
+    public Pagina historial(Usuario usuario, int pagina, int tamano, Integer categoria) {
         if (pagina < 0 || pagina > PAGINA_MAXIMA || tamano < 1 || tamano > TAMANO_MAXIMO_PAGINA) {
             throw invalida("enfoque.historial.pagina", usuario, PAGINA_MAXIMA, TAMANO_MAXIMO_PAGINA);
         }
-        List<SesionEnfoque> sesiones = sesionDAO.pagina(usuario.getUsuarioId(), pagina, tamano);
-        long total = sesionDAO.contar(usuario.getUsuarioId());
+        if (categoria != null && categoria < 0) {
+            throw invalida("enfoque.peticion.mal_formada", usuario);
+        }
+        List<SesionEnfoque> sesiones = sesionDAO.pagina(usuario.getUsuarioId(), pagina, tamano, categoria);
+        long total = sesionDAO.contar(usuario.getUsuarioId(), categoria);
         return new Pagina(sesiones, pagina, tamano, total, ((long) pagina + 1) * tamano < total);
+    }
+
+    /** Lo que ofrece el filtro del historial: las categorías con sesiones y si hay alguna sin. */
+    public record FiltrosHistorial(List<Categoria> categorias, boolean conSinCategoria) {}
+
+    /**
+     * Las categorías que llevan las sesiones del historial (sin perdidas), por
+     * nombre, y si alguna no lleva: lo que ofrece el filtro (Quim, 18-dic).
+     */
+    public FiltrosHistorial filtrosHistorial(Usuario usuario) {
+        List<Categoria> categorias = new ArrayList<>(sesionDAO.categoriasDelHistorial(usuario.getUsuarioId()));
+        categorias.sort(java.util.Comparator.comparing(Categoria::getNombre, String.CASE_INSENSITIVE_ORDER)
+                .thenComparingInt(Categoria::getCategoriaId));
+        return new FiltrosHistorial(categorias, sesionDAO.hayHistorialSinCategoria(usuario.getUsuarioId()));
     }
 }

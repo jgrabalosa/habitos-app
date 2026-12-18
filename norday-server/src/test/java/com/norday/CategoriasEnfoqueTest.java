@@ -420,6 +420,60 @@ class CategoriasEnfoqueTest {
         assertTrue(fila.get("aporte").get("logros").isArray());
     }
 
+    // ── El historial: sin perdidas y con filtro (Quim, 18-dic) ───
+
+    private JsonNode historial(int usuarioId, String categoria) throws Exception {
+        var peticion = get("/api/enfoque/sesiones").header("Authorization", "Bearer " + token(usuarioId));
+        if (categoria != null) {
+            peticion = peticion.param("categoria", categoria);
+        }
+        return leer(mockMvc.perform(peticion).andExpect(status().isOk()).andReturn());
+    }
+
+    private List<String> claves(JsonNode respuesta) {
+        List<String> claves = new ArrayList<>();
+        respuesta.get("sesiones").forEach(s -> claves.add(s.get("clave").asText()));
+        return claves;
+    }
+
+    @Test
+    void elHistorial_sinPerdidas_conFiltroPorCategoria_yLaListaDeLasQueTienenSesiones() throws Exception {
+        int u = usuario();
+        int piano = categoria(u, "Piano");
+        int soloPerdida = categoria(u, "Solo perdidas");
+        int salud = global("CAT_SALUD");
+        String conPiano = UUID.randomUUID().toString();
+        String conSalud = UUID.randomUUID().toString();
+        String sinNada = UUID.randomUUID().toString();
+        String perdida = UUID.randomUUID().toString();
+        enviar(u, sesion(conPiano, 40, 25, "COMPLETADA", piano, null)).andExpect(status().isCreated());
+        enviar(u, sesion(conSalud, 90, 25, "COMPLETADA", salud, null)).andExpect(status().isCreated());
+        enviar(u, sesion(sinNada, 140, 15, "TERMINADA", null, null)).andExpect(status().isCreated());
+        enviar(u, sesion(perdida, 200, 5, "PERDIDA", soloPerdida, null)).andExpect(status().isCreated());
+        em.clear();
+
+        JsonNode todas = historial(u, null);
+        assertEquals(List.of(conPiano, conSalud, sinNada), claves(todas), "las perdidas no salen");
+        assertEquals(3, todas.get("total").asInt());
+        List<Integer> ids = new ArrayList<>();
+        todas.get("categorias").forEach(c -> ids.add(c.get("categoriaId").asInt()));
+        assertEquals(2, ids.size(), "solo las que tienen sesiones que salen: " + ids);
+        assertTrue(ids.containsAll(List.of(piano, salud)));
+        assertFalse(ids.contains(soloPerdida), "una categoría con solo perdidas no sale");
+        assertTrue(todas.get("conSinCategoria").asBoolean());
+
+        JsonNode dePiano = historial(u, String.valueOf(piano));
+        assertEquals(List.of(conPiano), claves(dePiano));
+        assertEquals(1, dePiano.get("total").asInt());
+        assertEquals(2, dePiano.get("categorias").size(), "la lista del filtro no se filtra");
+
+        assertEquals(List.of(sinNada), claves(historial(u, "0")), "0: sin categoría");
+        assertEquals(List.of(), claves(historial(u, String.valueOf(soloPerdida))));
+        mockMvc.perform(get("/api/enfoque/sesiones").param("categoria", "-3")
+                        .header("Authorization", "Bearer " + token(u)))
+                .andExpect(status().isBadRequest());
+    }
+
     // ── Cambiar la categoría (D-125, F15) ────────────────────────
 
     private ResultActions cambiarCategoria(int usuarioId, String clave, String cuerpo) throws Exception {

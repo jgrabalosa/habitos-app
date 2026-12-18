@@ -119,6 +119,13 @@ tabla. Los endpoints `/api/enfoque/etiquetas` ya no existen.
   `categoria: {categoriaId, codigo, nombre, color, icono, esGlobal, archivada}`
   o `null`, `modo`, `valoracion` y `nota`. La app traduce las de serie por
   `codigo`.
+- **El historial no lleva las perdidas** (Quim, 18-dic: no suman minutos, monedas
+  ni nada), ni en las páginas ni en `total`; siguen en la base (resumen,
+  exportación, logros). **Filtro:** `?categoria=<id>` (las de esa categoría) o
+  `?categoria=0` (las que no llevan); negativa, 400. La respuesta trae siempre
+  `categorias` (las que llevan sus sesiones, por nombre, como en las demás
+  respuestas de Focus) y `conSinCategoria`: lo que ofrece el filtro, que no
+  cambia con él.
 - **El historial lleva lo ganado** (Quim, 18-dic): cada fila, además del
   `aporte` (`estado`, `motivo`, `motivoTexto`, `minutos`) con `monedas`, `xp`
   y `logros` (lo que pagó el hábito), y un `premio` como el del alta
