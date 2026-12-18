@@ -440,6 +440,10 @@ class CategoriasEnfoqueTest {
         cambiarCategoria(u, clave, "{\"categoriaId\":" + piano + "}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.clave").value(clave))
+                // La forma de una fila del historial: la app sustituye la fila
+                // por esta respuesta y no debe perder lo ganado.
+                .andExpect(jsonPath("$.premio.monedas").isNumber())
+                .andExpect(jsonPath("$.aporte.estado").value("SIN_DESTINO"))
                 .andExpect(jsonPath("$.categoria.categoriaId").value(piano))
                 .andExpect(jsonPath("$.categoria.nombre").value("Piano"));
         assertEquals(piano, categoriaDeLaSesion(clave));

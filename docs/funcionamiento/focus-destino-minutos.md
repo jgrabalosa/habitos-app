@@ -124,7 +124,8 @@ tabla. Los endpoints `/api/enfoque/etiquetas` ya no existen.
   y `logros` (lo que pagó el hábito), y un `premio` como el del alta
   (`monedas`, `xp`, `logros`, `topeAlcanzado`: lo que pagó la sesión). Los
   logros, como lista de códigos. Sale de lo guardado al registrar
-  (`premio_*`, `*_aportad*`): no se recalcula.
+  (`premio_*`, `*_aportad*`): no se recalcula. **Cambiar la categoría responde
+  con esa misma fila** (`filaHistorial`): la app la pone en lugar de la de antes.
 - **El resumen** trae `categorias: [{categoriaId, codigo, nombre, color, icono,
   esGlobal, archivada, minutos, sesiones}]` (solo las sesiones que cuentan del
   rango, también de las archivadas, de más a menos minutos y, a igualdad, por
