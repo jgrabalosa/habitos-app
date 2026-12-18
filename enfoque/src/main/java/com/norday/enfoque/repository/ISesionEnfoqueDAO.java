@@ -99,4 +99,7 @@ public interface ISesionEnfoqueDAO {
 
     /** Guarda la valoración y la nota de la sesión (V50). */
     void guardarValoracion(int sesionId, Integer valoracion, String nota);
+
+    /** Cambia la categoría de la sesión; null la deja sin categoría (D-125). */
+    void guardarCategoria(int sesionId, Integer categoriaId);
 }

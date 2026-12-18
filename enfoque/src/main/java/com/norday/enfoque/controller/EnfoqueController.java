@@ -8,6 +8,7 @@ import com.norday.core.service.TextosService;
 import com.norday.core.service.UsuarioService;
 import com.norday.enfoque.model.SesionEnfoque;
 import com.norday.enfoque.model.dto.PeticionSesionDTO;
+import com.norday.enfoque.model.dto.PeticionCategoriaDTO;
 import com.norday.enfoque.model.dto.PeticionValoracionDTO;
 import com.norday.enfoque.service.DestinoNoDisponibleException;
 import com.norday.enfoque.service.PremioEnfoqueService.Premio;
@@ -113,6 +114,20 @@ public class EnfoqueController {
                                      Authentication authentication) {
         Usuario usuario = usuarioAutenticado(authentication);
         return ResponseEntity.ok(sesion(sesionEnfoqueService.valorar(usuario, clave, peticion)));
+    }
+
+    /**
+     * 200 con la sesión: le cambia la categoría ({@code {"categoriaId": 12}},
+     * o {@code null} para «Sin categoría»). 404 si no es suya; 409 si fue a
+     * un hábito; 400 sin cuerpo o con una categoría que no es global ni suya
+     * sin archivar (D-125, F15).
+     */
+    @PutMapping("/sesiones/{clave}/categoria")
+    public ResponseEntity<?> cambiarCategoria(@PathVariable String clave,
+                                              @RequestBody(required = false) PeticionCategoriaDTO peticion,
+                                              Authentication authentication) {
+        Usuario usuario = usuarioAutenticado(authentication);
+        return ResponseEntity.ok(sesion(sesionEnfoqueService.cambiarCategoria(usuario, clave, peticion)));
     }
 
     /**

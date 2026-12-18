@@ -104,7 +104,18 @@ tabla. Los endpoints `/api/enfoque/etiquetas` ya no existen.
   (como Norday Habits); sustituye lo que hubiera y un null lo quita; una nota
   vacía o de espacios es null. 404 si la sesión no es suya; 400 si no cumple.
   No paga ni concede nada.
-- **Las sesiones en las respuestas** (alta, historial y valorar) llevan
+- **Cambiar la categoría** (D-125, F15; desde Estadísticas):
+  `PUT /api/enfoque/sesiones/{clave}/categoria` `{"categoriaId": 12}` o
+  `{"categoriaId": null}` («Sin categoría»; aquí el null no es «sin cambio») →
+  200 con la sesión. La nueva tiene que valer ahora (`paraUsuario`: global o
+  propia sin archivar); si no, 400 (`enfoque.categoria.no.vale`). Sin cuerpo,
+  400. 404 si la sesión no es suya; **409 si fue a un hábito**
+  (`enfoque.categoria.con.habito`: su categoría es la del hábito). Vale para
+  cualquier estado, también `PERDIDA`. No paga ni concede nada; el resumen la
+  sigue al momento. **Ojo con la idempotencia:** tras cambiarla, reenviar el
+  alta con la categoría de antes da 409 (`enfoque.sesion.clave.otra`); la app
+  solo deja cambiar las sesiones que ya vienen del servidor, así que no pasa.
+- **Las sesiones en las respuestas** (alta, historial, valorar y cambiar la categoría) llevan
   `categoria: {categoriaId, codigo, nombre, color, icono, esGlobal, archivada}`
   o `null`, `modo`, `valoracion` y `nota`. La app traduce las de serie por
   `codigo`.

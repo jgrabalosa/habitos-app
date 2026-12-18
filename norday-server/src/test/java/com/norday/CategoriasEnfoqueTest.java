@@ -391,6 +391,85 @@ class CategoriasEnfoqueTest {
         valorar(u, UUID.randomUUID().toString(), "{\"valoracion\":3}").andExpect(status().isNotFound());
     }
 
+    // ── Cambiar la categoría (D-125, F15) ────────────────────────
+
+    private ResultActions cambiarCategoria(int usuarioId, String clave, String cuerpo) throws Exception {
+        var peticion = put("/api/enfoque/sesiones/" + clave + "/categoria")
+                .header("Authorization", "Bearer " + token(usuarioId))
+                .contentType(MediaType.APPLICATION_JSON);
+        return mockMvc.perform(cuerpo == null ? peticion : peticion.content(cuerpo));
+    }
+
+    @Test
+    void cambiarCategoria_aUnaPropia_aUnaGlobal_yANull_laGuarda_yElResumenLaSigue() throws Exception {
+        int u = usuario();
+        int piano = categoria(u, "Piano");
+        int salud = global("CAT_SALUD");
+        String clave = UUID.randomUUID().toString();
+        enviar(u, sesion(clave, 40, 25, "COMPLETADA", null, null)).andExpect(status().isCreated());
+
+        cambiarCategoria(u, clave, "{\"categoriaId\":" + piano + "}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.clave").value(clave))
+                .andExpect(jsonPath("$.categoria.categoriaId").value(piano))
+                .andExpect(jsonPath("$.categoria.nombre").value("Piano"));
+        assertEquals(piano, categoriaDeLaSesion(clave));
+
+        cambiarCategoria(u, clave, "{\"categoriaId\":" + salud + "}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.categoria.codigo").value("CAT_SALUD"));
+        assertEquals(salud, categoriaDeLaSesion(clave));
+        em.clear();
+        mockMvc.perform(get("/api/enfoque/resumen").param("desde", VIERNES.toString())
+                        .param("hasta", VIERNES.toString()).header("Authorization", "Bearer " + token(u)))
+                .andExpect(jsonPath("$.categorias", hasSize(1)))
+                .andExpect(jsonPath("$.categorias[0].codigo").value("CAT_SALUD"))
+                .andExpect(jsonPath("$.categorias[0].minutos").value(25))
+                .andExpect(jsonPath("$.sinCategoria.sesiones").value(0));
+
+        cambiarCategoria(u, clave, "{\"categoriaId\":null}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.categoria").value(nullValue()));
+        assertEquals(0, categoriaDeLaSesion(clave));
+        mockMvc.perform(get("/api/enfoque/sesiones").header("Authorization", "Bearer " + token(u)))
+                .andExpect(jsonPath("$.sesiones[0].categoria").value(nullValue()));
+    }
+
+    @Test
+    void cambiarCategoria_conHabito409_ajenaOArchivada400_deOtro404_ySinCuerpo400() throws Exception {
+        int u = usuario();
+        int otro = usuario();
+        int propia = categoria(u, "Lectura");
+        int archivada = categoria(u, "Vieja");
+        archivar(u, archivada);
+        int ajena = categoria(otro, "Suya");
+        String clave = UUID.randomUUID().toString();
+        enviar(u, sesion(clave, 40, 25, "COMPLETADA", propia, null)).andExpect(status().isCreated());
+
+        cambiarCategoria(u, clave, "{\"categoriaId\":" + ajena + "}").andExpect(status().isBadRequest());
+        cambiarCategoria(u, clave, "{\"categoriaId\":" + archivada + "}").andExpect(status().isBadRequest());
+        cambiarCategoria(u, clave, "{\"categoriaId\":999999999}").andExpect(status().isBadRequest());
+        cambiarCategoria(u, clave, null).andExpect(status().isBadRequest());
+        cambiarCategoria(otro, clave, "{\"categoriaId\":null}").andExpect(status().isNotFound());
+        cambiarCategoria(u, UUID.randomUUID().toString(), "{\"categoriaId\":null}")
+                .andExpect(status().isNotFound());
+        cambiarCategoria(u, "no-es-una-clave", "{\"categoriaId\":null}").andExpect(status().isNotFound());
+        assertEquals(propia, categoriaDeLaSesion(clave));
+
+        // Una sesión que fue a un hábito: su categoría es la del hábito (el
+        // alta con hábito no cabe en una transacción abierta; se marca a mano).
+        String conHabito = UUID.randomUUID().toString();
+        enviar(u, sesion(conHabito, 100, 25, "COMPLETADA", null, null)).andExpect(status().isCreated());
+        em.createNativeQuery("UPDATE sesion_enfoque SET destino_tipo = 'habito', destino_ref = 1 "
+                + "WHERE clave = CAST(:c AS UUID)").setParameter("c", conHabito).executeUpdate();
+        em.flush();
+        em.clear();
+        cambiarCategoria(u, conHabito, "{\"categoriaId\":" + propia + "}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.mensaje").isNotEmpty());
+        assertEquals(0, categoriaDeLaSesion(conHabito));
+    }
+
     // ── Los datos del usuario ────────────────────────────────────
 
     @Test

@@ -200,6 +200,14 @@ public class SesionEnfoqueDAO implements ISesionEnfoqueDAO {
     }
 
     @Override
+    public void guardarCategoria(int sesionId, Integer categoriaId) {
+        em.createNativeQuery("UPDATE sesion_enfoque SET categoria_ref = :c WHERE id = :id")
+                .setParameter("c", categoriaId)
+                .setParameter("id", sesionId)
+                .executeUpdate();
+    }
+
+    @Override
     public int duracionObjetivoMaxCompletada(int usuarioId) {
         return ((Number) em.createNativeQuery(
                         "SELECT COALESCE(MAX(CASE WHEN modo = 'CRONOMETRO' THEN duracion_seg / 60"

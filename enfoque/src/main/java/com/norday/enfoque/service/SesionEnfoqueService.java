@@ -14,6 +14,7 @@ import com.norday.enfoque.model.ModoSesion;
 import com.norday.enfoque.model.MotivosEnfoque;
 import com.norday.enfoque.model.SesionEnfoque;
 import com.norday.enfoque.model.dto.PeticionSesionDTO;
+import com.norday.enfoque.model.dto.PeticionCategoriaDTO;
 import com.norday.enfoque.model.dto.PeticionValoracionDTO;
 import com.norday.enfoque.repository.ISesionEnfoqueDAO;
 import com.norday.enfoque.service.PremioEnfoqueService.Premio;
@@ -535,12 +536,7 @@ public class SesionEnfoqueService {
      * nada.
      */
     public SesionEnfoque valorar(Usuario usuario, String claveTexto, PeticionValoracionDTO peticion) {
-        UUID clave = claveTexto == null || !UUID_CANONICO.matcher(claveTexto.trim()).matches()
-                ? null : UUID.fromString(claveTexto.trim());
-        SesionEnfoque sesion = clave == null ? null : sesionDAO.findByClave(clave);
-        if (sesion == null || sesion.getUsuario().getUsuarioId() != usuario.getUsuarioId()) {
-            throw new RecursoNoEncontradoException(textosService.texto("enfoque.sesion.no.encontrada", usuario));
-        }
+        SesionEnfoque sesion = sesionDelUsuario(usuario, claveTexto);
         Integer valoracion = peticion == null ? null : peticion.valoracion();
         if (valoracion != null && (valoracion < 1 || valoracion > 5)) {
             throw invalida("enfoque.valoracion.rango", usuario);
@@ -554,6 +550,48 @@ public class SesionEnfoqueService {
         }
         sesionDAO.guardarValoracion(sesion.getId(), valoracion, nota);
         return sesionDAO.releer(sesion.getId());
+    }
+
+    // ── Cambiar la categoría (D-125, F15) ────────────────────────
+
+    /**
+     * Cambia la categoría de una sesión del usuario que no fue a un hábito.
+     * {@code categoriaId} null la deja sin categoría; si no, tiene que ser
+     * una que el usuario pueda poner ahora (global, o suya sin archivar:
+     * {@link CategoriaService#paraUsuario}). 404 si la sesión no existe o no
+     * es suya; 409 si fue a un hábito (su categoría es la del hábito); 400 sin
+     * cuerpo o con una categoría que no vale. No paga ni concede nada: la
+     * categoría solo cuenta para el resumen.
+     */
+    public SesionEnfoque cambiarCategoria(Usuario usuario, String claveTexto, PeticionCategoriaDTO peticion) {
+        SesionEnfoque sesion = sesionDelUsuario(usuario, claveTexto);
+        if (sesion.getDestinoTipo() != null) {
+            throw new ConflictoException(textosService.texto("enfoque.categoria.con.habito", usuario));
+        }
+        if (peticion == null) {
+            throw invalida("enfoque.peticion.mal_formada", usuario);
+        }
+        Integer categoriaId = null;
+        if (peticion.categoriaId() != null) {
+            Categoria categoria = categoriaService.paraUsuario(usuario, peticion.categoriaId());
+            if (categoria == null) {
+                throw invalida("enfoque.categoria.no.vale", usuario);
+            }
+            categoriaId = categoria.getCategoriaId();
+        }
+        sesionDAO.guardarCategoria(sesion.getId(), categoriaId);
+        return sesionDAO.releer(sesion.getId());
+    }
+
+    /** La sesión del usuario con esa clave; 404 si no existe, no es suya o la clave no es un UUID. */
+    private SesionEnfoque sesionDelUsuario(Usuario usuario, String claveTexto) {
+        UUID clave = claveTexto == null || !UUID_CANONICO.matcher(claveTexto.trim()).matches()
+                ? null : UUID.fromString(claveTexto.trim());
+        SesionEnfoque sesion = clave == null ? null : sesionDAO.findByClave(clave);
+        if (sesion == null || sesion.getUsuario().getUsuarioId() != usuario.getUsuarioId()) {
+            throw new RecursoNoEncontradoException(textosService.texto("enfoque.sesion.no.encontrada", usuario));
+        }
+        return sesion;
     }
 
     // ── Resumen e historial ──────────────────────────────────────
