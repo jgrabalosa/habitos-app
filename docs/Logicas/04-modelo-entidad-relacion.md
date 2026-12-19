@@ -212,6 +212,17 @@ Tabla `usuario_app`, del módulo `norday-motor` (paquete `core`, migración V47)
 
 La clave primaria es (`usuario_id`, `app`). La anota `UsoAppService` desde `JwtFilter`, una vez al día por usuario y app. La V47 la rellena con `habitos` para todos, `enfoque` para quien tiene sesiones y `conocimiento` para quien tiene lecturas. Ver `docs/funcionamiento/datos-de-usuario.md`.
 
+### RespuestaComoConocio
+
+Tabla `respuesta_como_conocio`, del módulo `norday-motor` (paquete `core`, migración V51, D-132). Las respuestas a «¿Cómo nos conociste?», **sueltas: sin el usuario**.
+
+- `id`: `bigserial`, clave primaria.
+- `opcion`: obligatoria, hasta 20 caracteres; una de `OpcionComoConocio` (`CHECK` con la misma lista), `SALTADO` incluida.
+- `app`: obligatoria, hasta 30 caracteres; la de `X-Norday-App` (`AppNorday`).
+- `fecha`: obligatoria, en UTC; índice `idx_respuesta_como_conocio_fecha`.
+
+Sin clave ajena a `usuario`: no se borra con la cuenta ni se exporta. Ver `docs/funcionamiento/datos-de-usuario.md`.
+
 ### AvisoApp
 
 Tabla `aviso_app`, del módulo `habitos` (migración V32). El registro de los avisos que la app ha mandado a un usuario: una fila por aviso enviado. Servirá al barrido de avisos para respetar el tope semanal y no repetir texto; esta tabla todavía no la escribe nadie en producción.
