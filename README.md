@@ -22,8 +22,8 @@ Firebase Cloud Messaging. Textos en español, inglés y portugués.
 
 | Módulo | Qué contiene |
 |---|---|
-| `norday-motor/` | El motor común: cuenta, auth, email, notificaciones (`com.norday.core`) y monedas, logros, tienda, mascota, el cuarto y las comidas (`com.norday.gamificacion`) |
-| `habitos/` | El dominio de Norday Habits: hábitos, registros, ritmo, categorías y sus logros |
+| `norday-motor/` | El motor común: cuenta, auth, email, notificaciones, las categorías (`com.norday.core`) y monedas, logros, tienda, mascota, el cuarto y las comidas (`com.norday.gamificacion`) |
+| `habitos/` | El dominio de Norday Habits: hábitos, registros, ritmo, la siembra de las categorías de serie y sus logros |
 | `conocimiento/` | El dominio de Norday Conocimiento: píldoras, preferencias y valoraciones |
 | `enfoque/` | El dominio de Norday Focus: sesiones de concentración, su resumen y su historial |
 | `norday-server/` | El ejecutable: arranque, configuración, textos, estáticos y migraciones |
@@ -58,9 +58,11 @@ porque no declara dependencias hacia ellos.
 ## Documentación
 
 - [`CLAUDE.md`](CLAUDE.md) — arquitectura, reglas obligatorias y lecciones aprendidas
-- [`docs/Logicas/03-calculos-y-logica.md`](docs/Logicas/03-calculos-y-logica.md) — ritmo, puntos, experiencia, logros y catálogo de la tienda
+- [`docs/funcionamiento/`](docs/funcionamiento/) — un tema por fichero; cuál leer antes de tocar cada parte, en el `CLAUDE.md`
+- [`docs/Logicas/03-calculos-y-logica.md`](docs/Logicas/03-calculos-y-logica.md) — ritmo, puntos, experiencia, logros, catálogo de la tienda y «Bloqueos»
 - [`docs/Logicas/04-modelo-entidad-relacion.md`](docs/Logicas/04-modelo-entidad-relacion.md) — modelo de datos
 - [`docs/Logicas/05-diagramas-uml.md`](docs/Logicas/05-diagramas-uml.md) — diagramas de clases y flujos
 - [`docs/despliegue.md`](docs/despliegue.md) — producción y staging
 - [`docs/backups.md`](docs/backups.md) — copias de la base de datos y restauración
 - [`docs/ordenador-servidor.md`](docs/ordenador-servidor.md) — las máquinas de trabajo y el agente Hermes
+- [`docs/decisiones/`](docs/decisiones/) — decisiones con alternativas descartadas

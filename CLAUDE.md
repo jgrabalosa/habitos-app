@@ -113,8 +113,9 @@ por fichero):
   `docs/funcionamiento/paquetes-y-modulos.md`.
 - Antes de tocar el registro, el login o `proveedor_auth`, lee
   `docs/funcionamiento/cuenta-invitado.md`.
-- Antes de tocar `UsuarioService.eliminarCuenta`, `ExportacionDatosService` o
-  cualquier `Limpiador*` / `Exportador*`, lee `docs/funcionamiento/datos-de-usuario.md`.
+- Antes de tocar `UsuarioService.eliminarCuenta`, `ExportacionDatosService`,
+  cualquier `Limpiador*` / `Exportador*` o `ComoNosConociste*` (la respuesta va
+  sin usuario), lee `docs/funcionamiento/datos-de-usuario.md`.
 - Antes de tocar `DispositivoService`, `AppNorday`, `fcm-token` o cualquier envío
   push, lee `docs/funcionamiento/notificaciones.md`.
 - Antes de tocar `enfoque`, `SesionEnfoqueService`, `DestinoMinutos*`,
@@ -142,16 +143,7 @@ por fichero):
 - Antes de desplegar, verificar contra staging o trabajar con otros agentes, lee
   `docs/funcionamiento/lecciones-operacion.md`.
 
-Otros documentos:
-
-- [`README.md`](README.md) — qué es este repo, módulos y cómo compilar
-- [`docs/Logicas/03-calculos-y-logica.md`](docs/Logicas/03-calculos-y-logica.md) — ritmo, puntos, experiencia, logros, catálogo de la tienda y «Bloqueos»
-- [`docs/Logicas/04-modelo-entidad-relacion.md`](docs/Logicas/04-modelo-entidad-relacion.md) — modelo de datos
-- [`docs/Logicas/05-diagramas-uml.md`](docs/Logicas/05-diagramas-uml.md) — diagramas de clases y flujos
-- [`docs/despliegue.md`](docs/despliegue.md) — producción y staging
-- [`docs/backups.md`](docs/backups.md) — copias de la base de datos y restauración
-- [`docs/ordenador-servidor.md`](docs/ordenador-servidor.md) — las máquinas de trabajo y el agente Hermes
-- `docs/decisiones/` — decisiones con alternativas descartadas
+La lista de los demás documentos, en el [`README.md`](README.md).
 
 ## Estilo de trabajo con el usuario
 

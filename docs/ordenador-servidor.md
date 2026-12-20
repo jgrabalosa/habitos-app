@@ -189,7 +189,7 @@ Antes de trabajar en un repositorio:
 ```bash
 git status
 git fetch origin
-git switch wip          # o la rama del tema: wip-<tema>, p. ej. wip-enfoque
+git switch wip-<tema>   # una rama nueva: git switch -c wip-<tema> origin/main
 git pull
 ```
 
@@ -198,11 +198,10 @@ Reglas:
 - Comprobar siempre el estado del repositorio antes de empezar.
 - Evitar trabajar simultáneamente sobre la misma rama desde las dos máquinas.
 - No mezclar `main` dentro de una rama de trabajo mediante un `git pull origin main` ejecutado accidentalmente desde esa rama.
-- Las ramas de trabajo son `wip` y, para un tema largo, `wip-<tema>` (hoy
-  `wip-enfoque`, que es además la línea de publicación de hábitos en minutos
-  y Norday Focus).
-- Nadie trabaja en `main`. **Quim mergea a `main`** cuando ha revisado el
-  diff en el remoto, y es quien pone los tags.
+- Las ramas de trabajo son `wip-<tema>`, cada una desde `main`.
+- Nadie trabaja en `main`: se llega **por PR, con el sí de Quim**, después de
+  revisar el diff en el remoto; los tags, también con su sí. Staging compila
+  `main` (`docs/despliegue.md`).
 
 Las reglas concretas de trabajo de Hermes deben prevalecer sobre las antiguas instrucciones específicas de programación que existían en este documento.
 
