@@ -88,20 +88,26 @@ eso el script comprueba además la antigüedad de la última copia.
 
 Una vez al mes, y después de cada migración de Flyway que cambie el esquema.
 
-**Última: 24-nov-2026**, con el dump `habitos_db_2026-11-24_0300.dump` de la
-copia descargada en Windows (el primero de producción con V31–V33), así que
-prueba la cadena entera. Salió bien: `pg_restore` sin error, 30 tablas en el
-índice del dump y 30 en la base restaurada, Flyway en la versión 33 con
-`success = t`, 28 usuarios, 95 hábitos, 828 registros y 0 sesiones de Focus
-(Focus aún no está en producción). Los usuarios se compararon por ID con
-producción: los 28, con la misma fecha de alta, idénticos (ninguna alta ni
-baja desde el 20-nov). Cubre el despliegue conjunto (V21–V30, seis tablas
-nuevas) y la 1.4.0 (V31–V33), que dejaron la prueba pendiente desde el
-24-oct-2026. Siguiente, hacia el 24-dic-2026 o antes si entra una migración
-que cambie el esquema. Anotar aquí cada una con su fecha y sus cifras: sin
-eso no se sabe si toca.
+**Última: 20-dic-2026**, en el VPS, sobre una base desechable
+(`habitos_restore_prueba`, creada y borrada en el mismo PostgreSQL 18 de
+producción, sin tocar `habitos_db`). Dos dumps:
+- `habitos_db_2026-12-20_2035.dump`, el de justo antes de la V50 y la V51:
+  `pg_restore --no-owner --no-acl --exit-on-error` sin error, 42 tablas en el
+  dump y 42 en la base, Flyway en la 49 con `success = t`, y los 30 usuarios
+  dados de alta antes del dump, idénticos por ID y fecha de alta (mismo
+  `md5` de `string_agg(usuario_id||'/'||fecha_registro)` en las dos bases).
+- `habitos_db_2026-12-20_2258.dump`, el primero con la V51: sin error, 42
+  tablas, Flyway en la 51 con `t`, 31 usuarios con el mismo `md5` que
+  producción, 1.009 registros y 3 respuestas de «¿Cómo nos conociste?», igual
+  que producción.
 
-Anteriores: 24-sep-2026, `habitos_db_2026-09-24_0300.dump`, 21 tablas,
+Siguiente, hacia el 20-ene-2027 o antes si entra una migración que cambie el
+esquema. Anotar aquí cada una con su fecha y sus cifras: sin eso no se sabe si
+toca.
+
+Anterior: 24-nov-2026, con `habitos_db_2026-11-24_0300.dump` en Windows (30
+tablas, Flyway 33, 28 usuarios idénticos por ID, 95 hábitos, 828 registros).
+Más antiguas: 24-sep-2026, `habitos_db_2026-09-24_0300.dump`, 21 tablas,
 Flyway 13, 6 usuarios, 10 hábitos y 11 registros (el único usuario que
 faltaba en producción se borró después del dump); 11-sep-2026, `habitos_db_2026-09-11_0300.dump`, 21 tablas, 6
 usuarios, 10 hábitos y 38 registros.
@@ -115,6 +121,13 @@ La contraseña del `postgres` local se pide en su propio pegado, con
 `Read-Host -AsSecureString` y pasada a `PGPASSWORD`, nunca con `Read-Host`
 a secas: enseña lo que se escribe (24-nov-2026: salió en el chat y hubo que
 cambiarla). Al terminar, `Remove-Item Env:PGPASSWORD`.
+
+**O en el VPS** (como el 20-dic), como `root`: `sudo -u postgres createdb
+habitos_restore_prueba`, `sudo -u postgres pg_restore --no-owner --no-acl
+--exit-on-error -d habitos_restore_prueba < <dump>` (el dump entra por la
+redirección de `root`: `postgres` no puede leer `/root/backups/`), las
+comprobaciones contra `habitos_db` y `dropdb habitos_restore_prueba` al
+acabar. Sin contraseñas ni descargas, pero no prueba la copia de Windows.
 
 **Los datos se comparan por ID, no por recuento.** Contar en producción los
 usuarios dados de alta antes de la hora del dump no cuadra si alguno se ha
