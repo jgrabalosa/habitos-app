@@ -1,13 +1,11 @@
 # Norday — Diagramas UML de clases y flujos (backend)
 
-*Última actualización: noviembre de 2026*
-
 Los diagramas se separan por responsabilidad para mantener la legibilidad:
 **Núcleo de hábitos**, **Gamificación**, **Cuenta y dispositivos**,
 **Norday Focus y los puertos del motor**, la **arquitectura de módulos** y los
 **flujos** de un completado, de una sesión de Focus y de deshacer.
 
-> Los diagramas representan clases que existen en el código de `wip-enfoque`.
+> Los diagramas representan clases que existen en el código de `main`.
 > No incluyen estructuras futuras ni clases retiradas. Los atributos son los
 > campos de cada entidad; se omiten algunos que no aportan a la lectura
 > (UTM, contraseña, recordatorio).
@@ -34,6 +32,7 @@ classDiagram
         -String icono
         -boolean esGlobal
         -int orden
+        -boolean archivada
         -Usuario creador
     }
 
@@ -388,6 +387,10 @@ classDiagram
         -int monedasAportadas
         -int xpAportada
         -String logrosAportados
+        -Categoria categoria
+        -ModoSesion modo
+        -Integer valoracion
+        -String nota
         -LocalDateTime creadoEn
     }
 
@@ -584,6 +587,9 @@ un registro que vino de una sesión de Focus no toca la sesión: sus
   hábito lo da `DiaUsuario.hoyDe`, en la zona de su dueño. El único
   barrido programado de `habitos` es `NotificacionScheduler` (recordatorios,
   cada 5 minutos).
+- `Categoria` vive en el motor (`com.norday.core`) desde la V50 (D-122); se
+  dibuja con el núcleo de hábitos por su relación con `Habito`. Las globales
+  las siembra `CategoriasInitializer`, en `habitos`.
 - El modelo de gamificación es compartido por el ecosistema; los eventos que
   generan logros de hábitos pertenecen al módulo `habitos`.
 - No se representan aquí clases retiradas ni estructuras marcadas únicamente

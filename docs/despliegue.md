@@ -104,8 +104,8 @@ Los tests **no** son solo mocks: los `@SpringBootTest` de `norday-server`
 Postgres de verdad, en `habitos_db_test`. Para que el `package` pase en el
 VPS hacen falta dos cosas:
 
-- **`habitos_db_test`**, con `norday_test` como dueño (ver `CLAUDE.md`,
-  «Tests»).
+- **`habitos_db_test`**, con `norday_test` como dueño (cómo se crea, en
+  `docs/funcionamiento/tests.md`).
 - **Conexiones libres en Postgres.** Cada contexto de test guarda su pool
   (hasta 5) y la suite levanta varios; con el servicio que se despliega
   todavía vivo, sus conexiones también cuentan. Si salta «remaining connection
@@ -169,52 +169,41 @@ un estado HTTP distinto; las claves nuevas solo se listan. Para staging:
 `LB_BASE=/opt/norday-backend-staging LB_API=https://staging-api.norday.app/api
 LB_BD=habitos_db_staging`. Al acabar, `rm -r /root/linea-base`.
 
-## La salida de la 2.0 de Habits: producción de la V33 a la V49
+## Dónde está cada uno y la próxima salida: V50 y V51
 
-_Al día el 12-dic-2026. Producción está en la **V33** (`39d184b`, la 1.4.0 y
-T-110); staging, en la **V49** desde el 12-dic. La 2.0 lleva **dieciséis
-migraciones** de golpe. El despliegue conjunto anterior (1.3.0, V21 a V30) y la
-vuelta a un jar anterior a la V24 están en la historia de git._
+_Al día el 20-dic-2026._
 
-| Migración | Qué hace |
+| | Commit | Migración | Desde |
+|---|---|---|---|
+| Producción | `2d4d0e6` | V49 | 16-dic-2026 (la 2.0 de Habits y lo de Focus hasta la V49) |
+| Staging | `bf1f9d6` (`main`) | V51 | 20-dic-2026, 19:01 |
+
+Lo que está en `main` y en staging pero no en producción:
+
+| Qué | Para quién |
 |---|---|
-| V34 | los precios nuevos de la tienda (rebalanceo, con la condición del precio viejo) |
-| V35 | `comidas_dia`: como mucho tres comidas al día |
-| V36 | `producto.fecha_alta` (las novedades de la tienda) |
-| V37 | las bayas del bosque (`COMIDA_BASICA`) |
-| V38 a V41 | Norday Conocimiento (temario, tarjetas y retos, repaso y su fila de `version_app`) |
-| V42 | el tope de monedas de Norday Focus |
-| V43 | los sitios de la casa |
-| V44 | el secreto del invitado (la cuenta de invitado) |
-| V45 | `comida_probada` (el libro de comidas), con las bayas marcadas a quien ya dio de comer |
-| V46 | las casillas del cuarto (los 22 objetos de la casa: 9 básicos a 0 y 13 de Brote) |
-| V47 | `usuario_app` (qué apps usa cada usuario, con relleno) y las series de logros (`serie`, `escalon`, `medalla`) |
-| V48 | **retira la racha**: borra la tabla `racha` y cuatro columnas de `reversion_registro`. **Sin vuelta atrás** |
-| V49 | las etiquetas propias de Norday Focus (`etiqueta_enfoque`, `sesion_enfoque.etiqueta_ref`) |
-| V50 | categorías comunes (D-122): `categoria.archivada`; en `sesion_enfoque`, `categoria_ref`, `modo`, `valoracion` y `nota`; **las etiquetas pasan a categorías y la tabla `etiqueta_enfoque` se borra** (con la copia de seguridad de siempre antes) |
+| V50: categorías comunes (D-122): `categoria.archivada`; en `sesion_enfoque`, `categoria_ref`, `modo` (el cronómetro), `valoracion` y `nota`. **Las etiquetas pasan a categorías y se borran `etiqueta_enfoque` y `sesion_enfoque.etiqueta_ref`: sin vuelta atrás** | Norday Focus |
+| V51: `respuesta_como_conocio` y `POST /api/como-nos-conociste` (D-132) | Habits 2.1 y Focus |
+| Lo ganado en cada registro del detalle (`GET /api/habitos/{id}/detalle`, D-126; sin migración) | Habits 2.1 |
+| Lo ganado y el filtro por categoría en el historial de Focus y cambiar la categoría de una sesión (D-125); sin migración | Norday Focus |
+| Juntar un invitado con una cuenta sin los regalos que la cuenta ya tuvo (D-125); sin migración | Las dos |
 
-**Cómo se hace** (con el sí de Quim en cada paso; el orden entero, en el
-`ROADMAP` del proyecto, «La salida de la 2.0»):
+**Cómo se hace** (con el sí de Quim en cada paso):
 
-1. Los PR del backend a `main`, en orden de migración (las ramas y PR, en el
-   `ROADMAP`), y `mvn clean test` verde sobre `main` en un clon limpio.
-2. **Antes de tocar producción:** `/root/backup_bd.sh`, y un volcado aparte de
-   la tabla `racha` (la V48 la borra):
-   `sudo -u postgres pg_dump -d habitos_db -t racha -Fc -f /root/backups/racha_antes_v48.dump`.
-3. La línea base de contrato (abajo) contra producción, antes y después.
-4. El procedimiento de producción de arriba. Al arrancar, en el log: las
-   dieciséis migraciones («Migrating schema … to version 49») y «Started
-   NordayApplication»; después, `flyway_schema_history` con la 49 y un `curl`
+1. `mvn clean test` verde sobre `main` en un clon limpio.
+2. **Antes de tocar producción:** `/root/backup_bd.sh` (la V50 borra
+   `etiqueta_enfoque`).
+3. La línea base de contrato (arriba) contra producción, antes y después.
+4. El procedimiento de producción de arriba. Al arrancar, en el log: las dos
+   migraciones («Migrating schema … to version 51») y «Started
+   NordayApplication»; después, `flyway_schema_history` con la 51 y un `curl`
    (401).
-5. El arte de producción (el cuarto y las comidas) **antes** de publicar en
-   Play: `publicar_arte.py --casa` y `--comidas` con el manifiesto de
-   producción.
-6. **Vuelta atrás:** con la V48 aplicada, no se vuelve a un jar anterior; si
+5. **Vuelta atrás:** con la V50 aplicada, no se vuelve a un jar anterior; si
    algo falla, se arregla hacia delante o se restaura el backup del paso 2
    (`docs/backups.md`).
 
-**Lo de Norday Focus** (T-230, T-232 y la salida de Focus) **no va en esta
-salida**: va después, con su propia APK.
+La salida de la 2.0 (V34 a V49) y los despliegues conjuntos anteriores, con
+sus volcados y su vuelta atrás, están en la historia de git de este fichero.
 
 ## Las prendas de Nori (N-13): antes de desplegar y al volver atrás
 

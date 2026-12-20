@@ -1,7 +1,5 @@
 # Norday Habits — Cálculos y Lógica de Negocio
 
-*Última actualización: noviembre de 2026*
-
 > Este documento describe la lógica funcional actualmente implementada. Los valores indicados aquí se basan en el código actual del backend y no deben interpretarse como promesas de producto distintas de lo que esté disponible en la aplicación.
 
 ---
