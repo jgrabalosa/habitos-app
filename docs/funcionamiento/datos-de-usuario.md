@@ -85,6 +85,24 @@ o alta); `enfoque` para quien tenga sesiones (`MIN`/`MAX` de `dia`) y
 La V47 añade además `logro.serie`, `escalon` y `medalla` (de las series de
 medallas), vacías hasta T-121b.
 
+## «¿Cómo nos conociste?» (`respuesta_como_conocio`, V51): no es un dato del usuario
+
+D-132 (19-dic-2026). La pregunta de un toque al final de la bienvenida de
+Norday Habits y de Norday Focus. `POST /api/como-nos-conociste` (con token,
+como todo `/api`; también el invitado) con `{"opcion": "INSTAGRAM"}` y la
+cabecera `X-Norday-App`: 204; una opción que no está en `OpcionComoConocio` o
+una app desconocida, 400. Las opciones: `INSTAGRAM`, `TIKTOK`, `YOUTUBE`,
+`THREADS`, `PINTEREST`, `LINKEDIN`, `GOOGLE_PLAY`, `RECOMENDACION`, `OTRO` y
+`SALTADO` («Saltar»); la V51 lleva la misma lista en su `CHECK`.
+
+**Se guarda suelta, sin el usuario:** solo la opción, la app y la fecha (UTC).
+Por eso no tiene limpiador, exportador ni fusionador (no es de nadie, no se
+borra con la cuenta y no se pierde al juntar un invitado), y por eso el
+servidor no puede impedir que alguien conteste dos veces: eso lo lleva la
+marca de la app en el móvil. **La vista semanal para marketing** va con las
+demás del esquema `marketing`, en el servidor, no en Flyway (la base de los
+tests la hace Hibernate).
+
 ## Exportación de datos: el mismo patrón
 
 `ExportacionDatosService.exportar(id)` tampoco conoce las tablas de cada
