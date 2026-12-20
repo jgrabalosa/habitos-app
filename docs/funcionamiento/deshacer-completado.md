@@ -32,3 +32,16 @@ valores que conservaban las filas antiguas no los usaba nadie.
 **Todo efecto nuevo que se añada a un completado tiene que quedar en la
 reversión.** Si no, deshacer lo deja puesto y el usuario se queda con
 puntos, XP o logros que no le tocan.
+
+## Lo ganado en el detalle del hábito (D-126, 20-dic-2026)
+
+`GET /api/habitos/{id}/detalle` lee también las reversiones: cada elemento de
+`ultimosRegistros` (`RegistroResumenDTO`) lleva `monedas`, `xp` y `logros`
+(códigos), sacados de su `ReversionRegistro` (`HabitoService.anotarGanado`, una
+consulta para los 10 con `IReversionRegistroDAO.findByRegistros`). Las monedas
+son **todas las del paso**, también las de sus logros (lo que devolvería
+deshacer); el historial de Focus, en cambio, enseña del hábito `puntosGanados`,
+sin las de los logros. Sin reversión (anteriores a la V9), `monedas` y `xp` van
+a `null` («no se sabe», no 0) y `logros` vacía; la `xp` también es `null` antes
+de la V13. Un logro que ya no existe se salta. Solo salida: la APK publicada no
+lee estos campos. Tests: `GanadoDetalleTest`.

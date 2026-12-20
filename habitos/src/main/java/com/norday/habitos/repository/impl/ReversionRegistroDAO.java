@@ -29,6 +29,19 @@ public class ReversionRegistroDAO implements IReversionRegistroDAO {
     }
 
     @Override
+    public java.util.List<ReversionRegistro> findByRegistros(java.util.Collection<Integer> registroIds) {
+        if (registroIds == null || registroIds.isEmpty()) {
+            return java.util.List.of();
+        }
+        return em.createQuery(
+                        "SELECT DISTINCT r FROM ReversionRegistro r LEFT JOIN FETCH r.logros " +
+                        "WHERE r.registro.registroId IN :ids",
+                        ReversionRegistro.class)
+                .setParameter("ids", registroIds)
+                .getResultList();
+    }
+
+    @Override
     public void delete(int reversionId) {
         ReversionRegistro reversion = em.find(ReversionRegistro.class, reversionId);
         if (reversion != null) {
