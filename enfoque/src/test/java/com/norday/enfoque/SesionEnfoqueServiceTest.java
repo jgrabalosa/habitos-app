@@ -561,9 +561,9 @@ class SesionEnfoqueServiceTest {
 
     @Test
     void historial_paginaYTamano() {
-        when(sesionDAO.contar(7)).thenReturn(45L);
+        when(sesionDAO.contar(7, null)).thenReturn(45L);
         var pagina = servicio.historial(usuario, 1, 20);
-        verify(sesionDAO).pagina(7, 1, 20);
+        verify(sesionDAO).pagina(7, 1, 20, null);
         assertTrue(pagina.hayMas());
         assertFalse(servicio.historial(usuario, 2, 20).hayMas());
         assertThrows(SesionInvalidaException.class, () -> servicio.historial(usuario, -1, 20));
@@ -576,9 +576,9 @@ class SesionEnfoqueServiceTest {
     void historial_laUltimaPaginaPermitida_yLasCuentasEnLong() {
         // 10000 páginas de 100: (10000 + 1) * 100 cabe en int, pero el total
         // de la tabla puede no caber: hayMas se calcula en long.
-        when(sesionDAO.contar(7)).thenReturn(3_000_000_000L);
+        when(sesionDAO.contar(7, null)).thenReturn(3_000_000_000L);
         var pagina = servicio.historial(usuario, 10000, 100);
-        verify(sesionDAO).pagina(7, 10000, 100);
+        verify(sesionDAO).pagina(7, 10000, 100, null);
         assertTrue(pagina.hayMas());
     }
 }

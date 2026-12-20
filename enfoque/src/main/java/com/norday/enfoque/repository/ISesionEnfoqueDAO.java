@@ -1,5 +1,6 @@
 package com.norday.enfoque.repository;
 
+import com.norday.core.model.Categoria;
 import com.norday.enfoque.model.EstadoAporte;
 import com.norday.enfoque.model.EstadoSesion;
 import com.norday.enfoque.model.SesionEnfoque;
@@ -87,10 +88,21 @@ public interface ISesionEnfoqueDAO {
     /** Los días distintos con alguna sesión que cuenta, hasta {@code hasta}, del más reciente al más antiguo. */
     List<LocalDate> diasQueCuentanHasta(int usuarioId, LocalDate hasta);
 
-    /** Una página del historial, de la más reciente a la más antigua. */
-    List<SesionEnfoque> pagina(int usuarioId, int pagina, int tamano);
+    /**
+     * Una página del historial, de la más reciente a la más antigua, sin las
+     * perdidas (no suman nada; Quim, 18-dic). {@code categoria}: null, todas;
+     * 0, las que no llevan; otra, las de esa categoría.
+     */
+    List<SesionEnfoque> pagina(int usuarioId, int pagina, int tamano, Integer categoria);
 
-    long contar(int usuarioId);
+    /** Cuántas hay en el historial con ese filtro (como {@link #pagina}). */
+    long contar(int usuarioId, Integer categoria);
+
+    /** Las categorías que llevan las sesiones del historial (sin perdidas), sin repetir. */
+    List<Categoria> categoriasDelHistorial(int usuarioId);
+
+    /** Si alguna sesión del historial (sin perdidas) no lleva categoría. */
+    boolean hayHistorialSinCategoria(int usuarioId);
 
     /** Todas, de la más antigua a la más reciente (exportación). */
     List<SesionEnfoque> findByUsuario(int usuarioId);
@@ -99,4 +111,7 @@ public interface ISesionEnfoqueDAO {
 
     /** Guarda la valoración y la nota de la sesión (V50). */
     void guardarValoracion(int sesionId, Integer valoracion, String nota);
+
+    /** Cambia la categoría de la sesión; null la deja sin categoría (D-125). */
+    void guardarCategoria(int sesionId, Integer categoriaId);
 }

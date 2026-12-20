@@ -391,6 +391,172 @@ class CategoriasEnfoqueTest {
         valorar(u, UUID.randomUUID().toString(), "{\"valoracion\":3}").andExpect(status().isNotFound());
     }
 
+    // ── Lo ganado, en el historial (Quim, 18-dic) ────────────────
+
+    @Test
+    void elHistorial_llevaLoGanado_lasMonedasLaXpYLosLogrosDeLaSesion_yDelAporte() throws Exception {
+        int u = usuario();
+        String clave = UUID.randomUUID().toString();
+        JsonNode alta = leer(enviar(u, sesion(clave, 40, 25, "COMPLETADA", null, null))
+                .andExpect(status().isCreated()).andReturn());
+        JsonNode premio = alta.get("premio");
+        assertTrue(premio.get("monedas").asInt() > 0, "una sesión de 25 min paga monedas");
+        assertEquals(premio.get("monedas").asInt(), numero(
+                "SELECT premio_monedas FROM sesion_enfoque WHERE clave = CAST(:c AS UUID)", "c", clave));
+        // El premio se escribe por SQL: la sesión de Hibernate del test no lo ve.
+        em.clear();
+
+        JsonNode fila = leer(mockMvc.perform(get("/api/enfoque/sesiones")
+                        .header("Authorization", "Bearer " + token(u)))
+                .andExpect(status().isOk()).andReturn()).get("sesiones").get(0);
+        assertEquals(clave, fila.get("clave").asText());
+        assertEquals(premio.get("monedas").asInt(), fila.get("premio").get("monedas").asInt());
+        assertEquals(premio.get("xp").asInt(), fila.get("premio").get("xp").asInt());
+        assertEquals(premio.get("logros"), fila.get("premio").get("logros"), "los mismos logros, como lista");
+        assertEquals(premio.get("topeAlcanzado").asBoolean(), fila.get("premio").get("topeAlcanzado").asBoolean());
+        // Sin hábito, el aporte no paga nada, pero lleva sus campos.
+        assertEquals(0, fila.get("aporte").get("monedas").asInt());
+        assertEquals(0, fila.get("aporte").get("xp").asInt());
+        assertTrue(fila.get("aporte").get("logros").isArray());
+    }
+
+    // ── El historial: sin perdidas y con filtro (Quim, 18-dic) ───
+
+    private JsonNode historial(int usuarioId, String categoria) throws Exception {
+        var peticion = get("/api/enfoque/sesiones").header("Authorization", "Bearer " + token(usuarioId));
+        if (categoria != null) {
+            peticion = peticion.param("categoria", categoria);
+        }
+        return leer(mockMvc.perform(peticion).andExpect(status().isOk()).andReturn());
+    }
+
+    private List<String> claves(JsonNode respuesta) {
+        List<String> claves = new ArrayList<>();
+        respuesta.get("sesiones").forEach(s -> claves.add(s.get("clave").asText()));
+        return claves;
+    }
+
+    @Test
+    void elHistorial_sinPerdidas_conFiltroPorCategoria_yLaListaDeLasQueTienenSesiones() throws Exception {
+        int u = usuario();
+        int piano = categoria(u, "Piano");
+        int soloPerdida = categoria(u, "Solo perdidas");
+        int salud = global("CAT_SALUD");
+        String conPiano = UUID.randomUUID().toString();
+        String conSalud = UUID.randomUUID().toString();
+        String sinNada = UUID.randomUUID().toString();
+        String perdida = UUID.randomUUID().toString();
+        enviar(u, sesion(conPiano, 40, 25, "COMPLETADA", piano, null)).andExpect(status().isCreated());
+        enviar(u, sesion(conSalud, 90, 25, "COMPLETADA", salud, null)).andExpect(status().isCreated());
+        enviar(u, sesion(sinNada, 140, 15, "TERMINADA", null, null)).andExpect(status().isCreated());
+        enviar(u, sesion(perdida, 200, 5, "PERDIDA", soloPerdida, null)).andExpect(status().isCreated());
+        em.clear();
+
+        JsonNode todas = historial(u, null);
+        assertEquals(List.of(conPiano, conSalud, sinNada), claves(todas), "las perdidas no salen");
+        assertEquals(3, todas.get("total").asInt());
+        List<Integer> ids = new ArrayList<>();
+        todas.get("categorias").forEach(c -> ids.add(c.get("categoriaId").asInt()));
+        assertEquals(2, ids.size(), "solo las que tienen sesiones que salen: " + ids);
+        assertTrue(ids.containsAll(List.of(piano, salud)));
+        assertFalse(ids.contains(soloPerdida), "una categoría con solo perdidas no sale");
+        assertTrue(todas.get("conSinCategoria").asBoolean());
+
+        JsonNode dePiano = historial(u, String.valueOf(piano));
+        assertEquals(List.of(conPiano), claves(dePiano));
+        assertEquals(1, dePiano.get("total").asInt());
+        assertEquals(2, dePiano.get("categorias").size(), "la lista del filtro no se filtra");
+
+        assertEquals(List.of(sinNada), claves(historial(u, "0")), "0: sin categoría");
+        assertEquals(List.of(), claves(historial(u, String.valueOf(soloPerdida))));
+        mockMvc.perform(get("/api/enfoque/sesiones").param("categoria", "-3")
+                        .header("Authorization", "Bearer " + token(u)))
+                .andExpect(status().isBadRequest());
+    }
+
+    // ── Cambiar la categoría (D-125, F15) ────────────────────────
+
+    private ResultActions cambiarCategoria(int usuarioId, String clave, String cuerpo) throws Exception {
+        var peticion = put("/api/enfoque/sesiones/" + clave + "/categoria")
+                .header("Authorization", "Bearer " + token(usuarioId))
+                .contentType(MediaType.APPLICATION_JSON);
+        return mockMvc.perform(cuerpo == null ? peticion : peticion.content(cuerpo));
+    }
+
+    @Test
+    void cambiarCategoria_aUnaPropia_aUnaGlobal_yANull_laGuarda_yElResumenLaSigue() throws Exception {
+        int u = usuario();
+        int piano = categoria(u, "Piano");
+        int salud = global("CAT_SALUD");
+        String clave = UUID.randomUUID().toString();
+        enviar(u, sesion(clave, 40, 25, "COMPLETADA", null, null)).andExpect(status().isCreated());
+
+        cambiarCategoria(u, clave, "{\"categoriaId\":" + piano + "}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.clave").value(clave))
+                // La forma de una fila del historial: la app sustituye la fila
+                // por esta respuesta y no debe perder lo ganado.
+                .andExpect(jsonPath("$.premio.monedas").isNumber())
+                .andExpect(jsonPath("$.aporte.estado").value("SIN_DESTINO"))
+                .andExpect(jsonPath("$.categoria.categoriaId").value(piano))
+                .andExpect(jsonPath("$.categoria.nombre").value("Piano"));
+        assertEquals(piano, categoriaDeLaSesion(clave));
+
+        cambiarCategoria(u, clave, "{\"categoriaId\":" + salud + "}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.categoria.codigo").value("CAT_SALUD"));
+        assertEquals(salud, categoriaDeLaSesion(clave));
+        em.clear();
+        mockMvc.perform(get("/api/enfoque/resumen").param("desde", VIERNES.toString())
+                        .param("hasta", VIERNES.toString()).header("Authorization", "Bearer " + token(u)))
+                .andExpect(jsonPath("$.categorias", hasSize(1)))
+                .andExpect(jsonPath("$.categorias[0].codigo").value("CAT_SALUD"))
+                .andExpect(jsonPath("$.categorias[0].minutos").value(25))
+                .andExpect(jsonPath("$.sinCategoria.sesiones").value(0));
+
+        cambiarCategoria(u, clave, "{\"categoriaId\":null}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.categoria").value(nullValue()));
+        assertEquals(0, categoriaDeLaSesion(clave));
+        mockMvc.perform(get("/api/enfoque/sesiones").header("Authorization", "Bearer " + token(u)))
+                .andExpect(jsonPath("$.sesiones[0].categoria").value(nullValue()));
+    }
+
+    @Test
+    void cambiarCategoria_conHabito409_ajenaOArchivada400_deOtro404_ySinCuerpo400() throws Exception {
+        int u = usuario();
+        int otro = usuario();
+        int propia = categoria(u, "Lectura");
+        int archivada = categoria(u, "Vieja");
+        archivar(u, archivada);
+        int ajena = categoria(otro, "Suya");
+        String clave = UUID.randomUUID().toString();
+        enviar(u, sesion(clave, 40, 25, "COMPLETADA", propia, null)).andExpect(status().isCreated());
+
+        cambiarCategoria(u, clave, "{\"categoriaId\":" + ajena + "}").andExpect(status().isBadRequest());
+        cambiarCategoria(u, clave, "{\"categoriaId\":" + archivada + "}").andExpect(status().isBadRequest());
+        cambiarCategoria(u, clave, "{\"categoriaId\":999999999}").andExpect(status().isBadRequest());
+        cambiarCategoria(u, clave, null).andExpect(status().isBadRequest());
+        cambiarCategoria(otro, clave, "{\"categoriaId\":null}").andExpect(status().isNotFound());
+        cambiarCategoria(u, UUID.randomUUID().toString(), "{\"categoriaId\":null}")
+                .andExpect(status().isNotFound());
+        cambiarCategoria(u, "no-es-una-clave", "{\"categoriaId\":null}").andExpect(status().isNotFound());
+        assertEquals(propia, categoriaDeLaSesion(clave));
+
+        // Una sesión que fue a un hábito: su categoría es la del hábito (el
+        // alta con hábito no cabe en una transacción abierta; se marca a mano).
+        String conHabito = UUID.randomUUID().toString();
+        enviar(u, sesion(conHabito, 100, 25, "COMPLETADA", null, null)).andExpect(status().isCreated());
+        em.createNativeQuery("UPDATE sesion_enfoque SET destino_tipo = 'habito', destino_ref = 1 "
+                + "WHERE clave = CAST(:c AS UUID)").setParameter("c", conHabito).executeUpdate();
+        em.flush();
+        em.clear();
+        cambiarCategoria(u, conHabito, "{\"categoriaId\":" + propia + "}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.mensaje").isNotEmpty());
+        assertEquals(0, categoriaDeLaSesion(conHabito));
+    }
+
     // ── Los datos del usuario ────────────────────────────────────
 
     @Test

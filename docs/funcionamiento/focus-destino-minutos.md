@@ -104,10 +104,35 @@ tabla. Los endpoints `/api/enfoque/etiquetas` ya no existen.
   (como Norday Habits); sustituye lo que hubiera y un null lo quita; una nota
   vacía o de espacios es null. 404 si la sesión no es suya; 400 si no cumple.
   No paga ni concede nada.
-- **Las sesiones en las respuestas** (alta, historial y valorar) llevan
+- **Cambiar la categoría** (D-125, F15; desde Estadísticas):
+  `PUT /api/enfoque/sesiones/{clave}/categoria` `{"categoriaId": 12}` o
+  `{"categoriaId": null}` («Sin categoría»; aquí el null no es «sin cambio») →
+  200 con la sesión. La nueva tiene que valer ahora (`paraUsuario`: global o
+  propia sin archivar); si no, 400 (`enfoque.categoria.no.vale`). Sin cuerpo,
+  400. 404 si la sesión no es suya; **409 si fue a un hábito**
+  (`enfoque.categoria.con.habito`: su categoría es la del hábito). Vale para
+  cualquier estado, también `PERDIDA`. No paga ni concede nada; el resumen la
+  sigue al momento. **Ojo con la idempotencia:** tras cambiarla, reenviar el
+  alta con la categoría de antes da 409 (`enfoque.sesion.clave.otra`); la app
+  solo deja cambiar las sesiones que ya vienen del servidor, así que no pasa.
+- **Las sesiones en las respuestas** (alta, historial, valorar y cambiar la categoría) llevan
   `categoria: {categoriaId, codigo, nombre, color, icono, esGlobal, archivada}`
   o `null`, `modo`, `valoracion` y `nota`. La app traduce las de serie por
   `codigo`.
+- **El historial no lleva las perdidas** (Quim, 18-dic: no suman minutos, monedas
+  ni nada), ni en las páginas ni en `total`; siguen en la base (resumen,
+  exportación, logros). **Filtro:** `?categoria=<id>` (las de esa categoría) o
+  `?categoria=0` (las que no llevan); negativa, 400. La respuesta trae siempre
+  `categorias` (las que llevan sus sesiones, por nombre, como en las demás
+  respuestas de Focus) y `conSinCategoria`: lo que ofrece el filtro, que no
+  cambia con él.
+- **El historial lleva lo ganado** (Quim, 18-dic): cada fila, además del
+  `aporte` (`estado`, `motivo`, `motivoTexto`, `minutos`) con `monedas`, `xp`
+  y `logros` (lo que pagó el hábito), y un `premio` como el del alta
+  (`monedas`, `xp`, `logros`, `topeAlcanzado`: lo que pagó la sesión). Los
+  logros, como lista de códigos. Sale de lo guardado al registrar
+  (`premio_*`, `*_aportad*`): no se recalcula. **Cambiar la categoría responde
+  con esa misma fila** (`filaHistorial`): la app la pone en lugar de la de antes.
 - **El resumen** trae `categorias: [{categoriaId, codigo, nombre, color, icono,
   esGlobal, archivada, minutos, sesiones}]` (solo las sesiones que cuentan del
   rango, también de las archivadas, de más a menos minutos y, a igualdad, por

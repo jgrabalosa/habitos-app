@@ -8,6 +8,7 @@ import com.norday.core.service.TextosService;
 import com.norday.core.service.UsuarioService;
 import com.norday.enfoque.model.SesionEnfoque;
 import com.norday.enfoque.model.dto.PeticionSesionDTO;
+import com.norday.enfoque.model.dto.PeticionCategoriaDTO;
 import com.norday.enfoque.model.dto.PeticionValoracionDTO;
 import com.norday.enfoque.service.DestinoNoDisponibleException;
 import com.norday.enfoque.service.PremioEnfoqueService.Premio;
@@ -116,6 +117,23 @@ public class EnfoqueController {
     }
 
     /**
+     * 200 con la sesión, como una fila del historial: le cambia la categoría ({@code {"categoriaId": 12}},
+     * o {@code null} para «Sin categoría»). 404 si no es suya; 409 si fue a
+     * un hábito; 400 sin cuerpo o con una categoría que no es global ni suya
+     * sin archivar (D-125, F15).
+     */
+    @PutMapping("/sesiones/{clave}/categoria")
+    public ResponseEntity<?> cambiarCategoria(@PathVariable String clave,
+                                              @RequestBody(required = false) PeticionCategoriaDTO peticion,
+                                              Authentication authentication) {
+        Usuario usuario = usuarioAutenticado(authentication);
+        // Con la forma de una fila del historial: la app sustituye la fila por
+        // esta respuesta, y así no pierde lo ganado.
+        return ResponseEntity.ok(filaHistorial(sesionEnfoqueService.cambiarCategoria(usuario, clave, peticion),
+                usuario));
+    }
+
+    /**
      * 200 {dias:[{dia, minutos, sesiones}], totalMinutos, totalSesiones, rachaActual,
      * categorias:[{categoriaId, codigo, nombre, color, icono, esGlobal, archivada, minutos, sesiones}],
      * sinCategoria:{minutos, sesiones}} (V50, D-122).
@@ -150,28 +168,39 @@ public class EnfoqueController {
         return ResponseEntity.ok(respuesta);
     }
 
-    /** 200 {sesiones:[{…sesion, aporte:{estado, motivo, motivoTexto, minutos}}], pagina, tamano, total, hayMas}. */
+    /**
+     * 200 {sesiones:[{…sesion, aporte:{estado, motivo, motivoTexto, minutos,
+     * monedas, xp, logros}, premio:{monedas, xp, logros, topeAlcanzado}}],
+     * pagina, tamano, total, hayMas, categorias:[{categoría}],
+     * conSinCategoria}. Sin las perdidas, que no suman nada. {@code
+     * categoria} (opcional) filtra: 0, las que no llevan; otra, esa.
+     * {@code categorias} y {@code conSinCategoria}: lo que ofrece el filtro
+     * (las que tienen sesiones), no cambia con él. {@code aporte} es lo que pagó el hábito
+     * y {@code premio}, la sesión, como en el alta: lo ganado, para el
+     * historial (Quim, 18-dic). Los logros, como lista de códigos.
+     */
     @GetMapping("/sesiones")
     public ResponseEntity<?> historial(@RequestParam(defaultValue = "0") int pagina,
                                        @RequestParam(defaultValue = "20") int tamano,
+                                       @RequestParam(required = false) Integer categoria,
                                        Authentication authentication) {
         Usuario usuario = usuarioAutenticado(authentication);
-        Pagina resultado = sesionEnfoqueService.historial(usuario, pagina, tamano);
+        Pagina resultado = sesionEnfoqueService.historial(usuario, pagina, tamano, categoria);
         Map<String, Object> respuesta = new LinkedHashMap<>();
-        respuesta.put("sesiones", resultado.sesiones().stream().map(s -> {
-            Map<String, Object> mapa = sesion(s);
-            Map<String, Object> aporte = new LinkedHashMap<>();
-            aporte.put("estado", s.getAporteEstado().name());
-            aporte.put("motivo", s.getAporteMotivo());
-            aporte.put("motivoTexto", motivoTexto(s.getAporteMotivo(), usuario));
-            aporte.put("minutos", s.getMinutosAportados());
-            mapa.put("aporte", aporte);
-            return mapa;
-        }).collect(Collectors.toList()));
+        respuesta.put("sesiones", resultado.sesiones().stream()
+                .map(s -> filaHistorial(s, usuario))
+                .collect(Collectors.toList()));
         respuesta.put("pagina", resultado.pagina());
         respuesta.put("tamano", resultado.tamano());
         respuesta.put("total", resultado.total());
         respuesta.put("hayMas", resultado.hayMas());
+        // El filtro (Quim, 18-dic): las categorías con sesiones en el
+        // historial, sea cual sea el filtro puesto, y si hay alguna sin.
+        var filtros = sesionEnfoqueService.filtrosHistorial(usuario);
+        respuesta.put("categorias", filtros.categorias().stream()
+                .map(EnfoqueController::categoria)
+                .collect(Collectors.toList()));
+        respuesta.put("conSinCategoria", filtros.conSinCategoria());
         return ResponseEntity.ok(respuesta);
     }
 
@@ -292,6 +321,31 @@ public class EnfoqueController {
         mapa.put("valoracion", sesion.getValoracion());
         mapa.put("nota", sesion.getNota());
         mapa.put("creadoEn", sesion.getCreadoEn().toInstant(ZoneOffset.UTC).toString());
+        return mapa;
+    }
+
+    /**
+     * Una fila del historial: la sesión con lo que pagó el hábito
+     * ({@code aporte}) y lo que pagó ella ({@code premio}). También la
+     * respuesta de cambiar la categoría, que la app pone en lugar de la fila.
+     */
+    private Map<String, Object> filaHistorial(SesionEnfoque s, Usuario usuario) {
+        Map<String, Object> mapa = sesion(s);
+        Map<String, Object> aporte = new LinkedHashMap<>();
+        aporte.put("estado", s.getAporteEstado().name());
+        aporte.put("motivo", s.getAporteMotivo());
+        aporte.put("motivoTexto", motivoTexto(s.getAporteMotivo(), usuario));
+        aporte.put("minutos", s.getMinutosAportados());
+        aporte.put("monedas", s.getMonedasAportadas());
+        aporte.put("xp", s.getXpAportada());
+        aporte.put("logros", s.logros());
+        mapa.put("aporte", aporte);
+        Map<String, Object> premio = new LinkedHashMap<>();
+        premio.put("monedas", s.getPremioMonedas());
+        premio.put("xp", s.getPremioXp());
+        premio.put("logros", s.logrosDelPremio());
+        premio.put("topeAlcanzado", s.isPremioTope());
+        mapa.put("premio", premio);
         return mapa;
     }
 
