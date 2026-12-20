@@ -58,6 +58,9 @@ public class HabitoService {
     private IReversionRegistroDAO reversionRegistroDAO;
 
     @Autowired
+    private com.norday.gamificacion.repository.ILogroDAO logroDAO;
+
+    @Autowired
     private IHitoPagadoDAO hitoPagadoDAO;
 
     @Autowired
@@ -424,6 +427,37 @@ public class HabitoService {
         habitoDAO.delete(id);
     }
 
+    /**
+     * Lo ganado con cada registro (D-126), de su {@code ReversionRegistro}:
+     * todas las monedas del paso (también las de sus logros), la XP y los
+     * códigos de los logros. Una consulta para todos. Sin reversión, monedas y
+     * XP se quedan a null; un logro que ya no existe se salta.
+     */
+    private void anotarGanado(List<RegistroResumenDTO> registros) {
+        if (registros.isEmpty()) return;
+        var porRegistro = new java.util.HashMap<Integer, com.norday.habitos.model.ReversionRegistro>();
+        for (var reversion : reversionRegistroDAO.findByRegistros(
+                registros.stream().map(RegistroResumenDTO::getRegistroId).toList())) {
+            porRegistro.put(reversion.getRegistro().getRegistroId(), reversion);
+        }
+        var codigos = new java.util.HashMap<Integer, String>();
+        for (RegistroResumenDTO dto : registros) {
+            var reversion = porRegistro.get(dto.getRegistroId());
+            if (reversion == null) continue;
+            dto.setMonedas(Math.max(0, reversion.getMonedasOtorgadas()));
+            dto.setXp(reversion.getMascotaExperienciaOtorgada());
+            List<String> logros = new ArrayList<>();
+            for (var rl : reversion.getLogros()) {
+                String codigo = codigos.computeIfAbsent(rl.getLogroRef(), id -> {
+                    var logro = logroDAO.findById(id);
+                    return logro == null ? null : logro.getCodigo();
+                });
+                if (codigo != null) logros.add(codigo);
+            }
+            dto.setLogros(logros);
+        }
+    }
+
     @Transactional
     public HabitoDetalleDTO obtenerDetalle(int habitoId, YearMonth mes) {
         Habito habito = habitoDAO.findById(habitoId);
@@ -490,6 +524,7 @@ public class HabitoService {
                 .map(r -> new RegistroResumenDTO(r.getRegistroId(), r.getFecha(), r.isCompletado(), r.getNota(),
                         r.getValoracion(), r.getCantidad(), r.getOrigen()))
                 .collect(Collectors.toList());
+        anotarGanado(ultimosRegistros);
 
         var valoracionStats = todosRegistros.stream()
                 .filter(r -> r.getValoracion() != null)
