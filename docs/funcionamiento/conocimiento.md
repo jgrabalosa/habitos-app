@@ -69,6 +69,35 @@ ningún endpoint acepta un `usuarioId` de fuera.
 `inicioDeDiaUtc`) sale de él. Los instantes se guardan en UTC y con
 microsegundos; los días son los del usuario, en su zona (`ZonaUsuarioService`).
 
+## Terminar una lectura (T-317)
+
+`POST /api/conocimiento/lecturas` con `{clave, pildoraId, leidaUtc}` (`LecturaService`).
+201 si es nueva y 200 si la clave ya estaba guardada. Contesta
+`{premio, retoInmediato, retosProgramados, estado}`.
+
+- **Hecha** = lectura terminada + reto inmediato contestado, acierte o no
+  (`PildorasHechasService`, que sale de lecturas y respuestas). Una leída sin
+  contestarlo es `FALTA_RETO`; sin reto inmediato, `HECHA` con leerla.
+  `retoInmediato` nunca lleva la opción correcta.
+- **El día es el de la lectura**, no el del envío: `leidaUtc` puede ser de hasta
+  7 días atrás (si no, 400 `LECTURA_ANTIGUA`) y una hora futura se toma como
+  ahora. El día es el de la zona del usuario (`RelojConocimiento.diaDe`).
+- **Los retos**: el inmediato vence a la hora de la lectura; los demás, al
+  empezar el día siguiente del usuario, así el freno no salta el primer día.
+  Releer no programa nada (`retosProgramados` 0). Una píldora retirada se guarda
+  sin retos nuevos.
+- **Se paga solo la primera vez que se lee esa píldora**: 5 monedas y 1 XP.
+  Releer da premio 0 y cuenta para la racha. Tope del día: 60 monedas y 12 XP
+  sumando lecturas y respuestas (`PremioConocimientoService`); con el de monedas
+  alcanzado, ni monedas ni XP. Ver `docs/decisiones/2026-12-21-conocimiento-premio.md`.
+- **El reintento**: el usuario se bloquea antes de mirar la clave, así dos envíos
+  a la vez van de uno en uno. Con la clave ya guardada, `premio` y
+  `retosProgramados` son los de la primera vez; `retoInmediato` y `estado`, los
+  de ahora. Una clave de otra píldora o de otra cuenta, 409 `CLAVE_REUTILIZADA`.
+  No hay freno ni candado aquí: ya la ha leído.
+- La clave debe ser un UUID canónico (`ClavesConocimiento`); si no, 400
+  `PETICION_INVALIDA`, igual que una fecha que falta o no es ISO-8601.
+
 ## El aviso diario
 
 `aviso_conocimiento` (V52): una fila por usuario (`activo`, `hora` local y
