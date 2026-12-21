@@ -80,7 +80,7 @@ class PildoraDAOTest {
         Pildora guardada = pildoraEnCategoria("En mi colección");
         Pildora nueva = pildoraEnCategoria("Todavía no");
 
-        em.persist(new UsuarioPildora(usuario, guardada, EstadoPildora.GUARDADA, 0, LocalDateTime.now()));
+        em.persist(new UsuarioPildora(usuario, guardada, EstadoPildora.LEIDA, 0, LocalDateTime.now()));
         em.flush();
 
         List<Pildora> pool = pildoraDAO.findActivasElegibles(usuario, categoria.getCategoriaId());

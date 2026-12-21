@@ -4,6 +4,7 @@ import com.norday.conocimiento.model.Categoria;
 import com.norday.conocimiento.model.Pildora;
 import com.norday.conocimiento.model.PildoraCategoria;
 import com.norday.core.model.Usuario;
+import java.util.Collection;
 import java.util.List;
 
 public interface IPildoraDAO {
@@ -23,4 +24,20 @@ public interface IPildoraDAO {
     PildoraCategoria findCategoriaPrincipal(int pildoraId);
 
     List<Categoria> findCategorias(int pildoraId);
+
+    /** Las píldoras activas de una ruta, por nivel y por su orden. Con la ruta cargada. */
+    List<Pildora> findActivasDeRuta(int temarioId);
+
+    /** Las de todas las rutas activas: por ruta, nivel y orden. Con la ruta cargada. */
+    List<Pildora> findActivasConRuta();
+
+    /** La rama principal de cada una de esas píldoras, con la categoría cargada. */
+    List<PildoraCategoria> findPrincipales(Collection<Integer> pildoraIds);
+
+    /**
+     * Las siguientes por empezar: activas, de nivel 1, con su rama principal en
+     * QUIERE, sin leer y sin descartar. Por orden de rama, de ruta (las
+     * sueltas, al final) y de píldora; como mucho {@code limite}.
+     */
+    List<Pildora> findNuevasDeNivelUno(int usuarioId, int limite);
 }

@@ -118,6 +118,8 @@ por fichero):
   sin usuario), lee `docs/funcionamiento/datos-de-usuario.md`.
 - Antes de tocar `DispositivoService`, `AppNorday`, `fcm-token` o cualquier envío
   push, lee `docs/funcionamiento/notificaciones.md`.
+- Antes de tocar `conocimiento` (lecturas, bandeja, rutas, errores con motivo),
+  lee `docs/funcionamiento/conocimiento.md`.
 - Antes de tocar `enfoque`, `SesionEnfoqueService`, `DestinoMinutos*`,
   `PremioEnfoqueService` o `CumplimientoCombinado`, lee
   `docs/funcionamiento/focus-destino-minutos.md`.

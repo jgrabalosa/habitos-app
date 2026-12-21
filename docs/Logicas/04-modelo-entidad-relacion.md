@@ -315,11 +315,18 @@ Tablas del módulo `conocimiento` para el producto mínimo. El contenido (`temar
 - `usuario_id` y `reto_id`: obligatorias, con FK; el par es único (`UK_usuario_reto`).
 - `estabilidad` y `dificultad`: `DOUBLE PRECISION`, por defecto 0. Con `repasos = 0` (todavía sin responder) valen 0 y no significan nada.
 - `repasos` y `fallos` (por defecto 0), `ultimo_repaso` (nulo si nunca) y `vence_en` (obligatorio). Fechas en UTC.
-- El reto está en la bandeja si `vence_en` ya pasó y el reto sigue activo. Índice (`usuario_id`, `vence_en`).
+- El reto está en la bandeja si `vence_en` ya pasó, el reto sigue activo y su píldora también, **salvo el reto inmediato que nunca se ha contestado** (`repasos = 0`): ese se queda pegado a su píldora y no cuenta para el freno. Índice (`usuario_id`, `vence_en`).
 
 **`respuesta_reto`** (V40). Una fila por respuesta: `usuario_id` y `reto_id` (FK), `clave` (UUID único, `UK_respuesta_reto_clave`), `opcion` (desde 0), `acierto` (se guarda porque el reto puede cambiar), `dia`, `respondida_en` (UTC) y las mismas columnas `premio_*` que la lectura. Índice (`usuario_id`, `dia`).
 
 `usuario_pildora.estado` gana `EN_COLA` (match a la derecha) y `LEIDA` (lectura terminada); es un `VARCHAR(30)` sin CHECK (V4); V38 quita, si existe, el CHECK que lleva una tabla generada por Hibernate.
+
+**V52.** `usuario_pildora.guardada` (`BOOLEAN NOT NULL DEFAULT FALSE`): guardar deja de ser un estado, para que terminar una lectura no saque la píldora de «Guardadas». Los estados que quedan son `DESCARTADA`, `VISTA`, `EN_COLA` y `LEIDA`; las filas `GUARDADA` de antes pasan a `VISTA` con `guardada = true`. Que una píldora esté leída sale de `lectura_pildora`, no del estado.
+
+**`aviso_conocimiento`** (V52). El aviso diario de los retos; sin fila vale lo de salida (activo, 20:00).
+
+- `usuario_id`: clave primaria y FK a `usuario` (`FK_aviso_conocimiento_usuario`, sin `ON DELETE CASCADE`: la borra `LimpiadorConocimiento`).
+- `activo` (`BOOLEAN`, por defecto verdadero), `hora` (`TIME`, hora local del usuario, por defecto `20:00`) y `ultimo_aviso` (`DATE` en la zona del usuario; nulo si ninguno).
 
 ### Versión mínima (VersionApp)
 
@@ -518,7 +525,7 @@ El exportador de notificaciones (`ExportadorDispositivos`, sección `notificacio
 
 Las sesiones de Norday Focus las borra `LimpiadorEnfoque` (la tabla solo cuelga de `usuario`) y las exporta `ExportadorEnfoque` (sección `enfoque`: `inicioUtc`, `duracionSeg`, `duracionObjetivoMin`, `estado`, `dia`, `minutos`, `destinoTipo`, `destinoId`, `aporteEstado`, `aporteMotivo`, `minutosAportados`, `monedasAportadas`, `xpAportada`, `logrosAportados`, `premioMonedas`, `premioXp`, `premioLogros` y `creadoEn`; sin la clave). Los minutos que una sesión llevó a un hábito son registros del hábito: los borra y exporta el módulo de hábitos.
 
-Lo de Norday Conocimiento lo borra `LimpiadorConocimiento` (estado de píldoras, preferencias, valoraciones, lecturas, repasos y respuestas; todas solo cuelgan de `usuario` y del contenido, que no se toca) y lo exporta `ExportadorConocimiento` (sección `conocimiento`: `pildoras`, `preferenciasCategorias`, `valoraciones`, `lecturas`, `repasos` y `respuestas`; sin las claves, el contenido completo ni las opciones de los retos).
+Lo de Norday Conocimiento lo borra `LimpiadorConocimiento` (estado de píldoras, preferencias, valoraciones, lecturas, repasos, respuestas y, desde V52, el aviso; todas solo cuelgan de `usuario` y del contenido, que no se toca) y lo exporta `ExportadorConocimiento` (sección `conocimiento`: `pildoras` con su `guardada`, `preferenciasCategorias`, `valoraciones`, `lecturas`, `repasos`, `respuestas` y `aviso`; sin las claves, el contenido completo ni las opciones de los retos).
 
 ---
 

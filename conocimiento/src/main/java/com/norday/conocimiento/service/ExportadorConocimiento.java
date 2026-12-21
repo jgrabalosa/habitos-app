@@ -1,11 +1,13 @@
 package com.norday.conocimiento.service;
 
+import com.norday.conocimiento.model.AvisoConocimiento;
 import com.norday.conocimiento.model.LecturaPildora;
 import com.norday.conocimiento.model.RespuestaReto;
 import com.norday.conocimiento.model.UsuarioCategoriaPreferencia;
 import com.norday.conocimiento.model.UsuarioPildora;
 import com.norday.conocimiento.model.UsuarioReto;
 import com.norday.conocimiento.model.ValoracionPildora;
+import com.norday.conocimiento.repository.IAvisoConocimientoDAO;
 import com.norday.conocimiento.repository.ILecturaPildoraDAO;
 import com.norday.conocimiento.repository.IRespuestaRetoDAO;
 import com.norday.conocimiento.repository.IUsuarioCategoriaPreferenciaDAO;
@@ -50,6 +52,9 @@ public class ExportadorConocimiento implements ExportadorDatosUsuario {
     @Autowired
     private IRespuestaRetoDAO respuestaRetoDAO;
 
+    @Autowired
+    private IAvisoConocimientoDAO avisoDAO;
+
     @Override
     public String seccion() {
         return "conocimiento";
@@ -77,7 +82,20 @@ public class ExportadorConocimiento implements ExportadorDatosUsuario {
         datos.put("respuestas", respuestaRetoDAO.findByUsuario(id).stream()
                 .map(this::datosRespuesta)
                 .collect(Collectors.toList()));
+        datos.put("aviso", datosAviso(avisoDAO.findByUsuario(id)));
         return datos;
+    }
+
+    /** Null si no lo ha tocado: no hay nada suyo que exportar. */
+    private Map<String, Object> datosAviso(AvisoConocimiento aviso) {
+        if (aviso == null) {
+            return null;
+        }
+        Map<String, Object> mapa = new LinkedHashMap<>();
+        mapa.put("activo", aviso.isActivo());
+        mapa.put("hora", aviso.getHora().toString());
+        mapa.put("ultimoAviso", ExportacionDatosService.texto(aviso.getUltimoAviso()));
+        return mapa;
     }
 
     private Map<String, Object> datosLectura(LecturaPildora lectura) {
@@ -120,6 +138,7 @@ public class ExportadorConocimiento implements ExportadorDatosUsuario {
         Map<String, Object> mapa = new LinkedHashMap<>();
         mapa.put("titulo", usuarioPildora.getPildora().getTitulo());
         mapa.put("estado", usuarioPildora.getEstado().name());
+        mapa.put("guardada", usuarioPildora.isGuardada());
         mapa.put("numDescartes", usuarioPildora.getNumDescartes());
         mapa.put("fechaUltimaInteraccion", ExportacionDatosService.texto(usuarioPildora.getFechaUltimaInteraccion()));
         return mapa;

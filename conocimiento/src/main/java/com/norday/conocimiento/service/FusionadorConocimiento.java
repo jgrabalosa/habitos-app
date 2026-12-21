@@ -9,8 +9,8 @@ import org.springframework.stereotype.Component;
 /**
  * Juntar (T-213): lo de Conocimiento del invitado pasa a la cuenta. Las
  * lecturas y las respuestas a los retos pasan todas; en lo que es uno por
- * píldora, categoría o reto (el estado de cada píldora, las preferencias, las
- * valoraciones y el repaso de cada reto), si los dos tienen, se queda el de la
+ * píldora, categoría, reto o cuenta (el estado de cada píldora, las preferencias, las
+ * valoraciones, el repaso de cada reto y el aviso), si los dos tienen, se queda el de la
  * cuenta.
  */
 @Component
@@ -27,6 +27,9 @@ public class FusionadorConocimiento implements FusionadorDatosUsuario {
         sinRepetir("usuario_categoria_preferencia", "categoria_id", invitado, destino);
         sinRepetir("valoracion_pildora", "pildora_id", invitado, destino);
         sinRepetir("usuario_reto", "reto_id", invitado, destino);
+        // Una fila por cuenta: la clave es el propio usuario.
+        sql("UPDATE aviso_conocimiento SET usuario_id = :d WHERE usuario_id = :i "
+                + "AND NOT EXISTS (SELECT 1 FROM aviso_conocimiento c WHERE c.usuario_id = :d)", invitado, destino);
     }
 
     /** Pasa las filas de [tabla] cuya [clave] la cuenta aún no tiene. */

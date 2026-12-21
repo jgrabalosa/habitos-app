@@ -8,6 +8,7 @@ import com.norday.conocimiento.repository.IUsuarioPildoraDAO;
 import com.norday.conocimiento.repository.IValoracionPildoraDAO;
 import com.norday.conocimiento.service.PildoraService;
 import com.norday.conocimiento.service.PreferenciaCategoriaService;
+import com.norday.conocimiento.service.RelojConocimiento;
 import com.norday.core.model.Usuario;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -36,6 +37,9 @@ class PildoraServiceTest {
 
     @Mock
     private PreferenciaCategoriaService preferenciaCategoriaService;
+
+    @Mock
+    private RelojConocimiento reloj;
 
     @InjectMocks
     private PildoraService pildoraService;
@@ -83,14 +87,14 @@ class PildoraServiceTest {
         Pildora pildora = pildoraActiva(50);
 
         UsuarioPildora leida = new UsuarioPildora(
-                usuario, pildora, EstadoPildora.GUARDADA, 0, LocalDateTime.now());
+                usuario, pildora, EstadoPildora.LEIDA, 0, LocalDateTime.now());
 
         when(pildoraDAO.findById(50)).thenReturn(pildora);
         when(usuarioPildoraDAO.findByUsuarioYPildora(usuario, 50)).thenReturn(leida);
 
         pildoraService.descartar(usuario, 50);
 
-        assertEquals(EstadoPildora.GUARDADA, leida.getEstado());
+        assertEquals(EstadoPildora.LEIDA, leida.getEstado());
         assertEquals(0, leida.getNumDescartes());
         verify(usuarioPildoraDAO, never()).update(any());
         verify(usuarioPildoraDAO, never()).save(any());

@@ -7,6 +7,7 @@ import com.norday.conocimiento.model.dto.PreferenciaCategoriaDTO;
 import com.norday.conocimiento.repository.ICategoriaConocimientoDAO;
 import com.norday.conocimiento.repository.IUsuarioCategoriaPreferenciaDAO;
 import com.norday.conocimiento.service.PreferenciaCategoriaService;
+import com.norday.conocimiento.service.RelojConocimiento;
 import com.norday.core.model.Usuario;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,6 +30,9 @@ class PreferenciaCategoriaServiceTest {
 
     @Mock
     private IUsuarioCategoriaPreferenciaDAO preferenciaDAO;
+
+    @Mock
+    private RelojConocimiento reloj;
 
     @InjectMocks
     private PreferenciaCategoriaService preferenciaService;

@@ -24,6 +24,9 @@ public class PreferenciaCategoriaService {
     @Autowired
     private IUsuarioCategoriaPreferenciaDAO preferenciaDAO;
 
+    @Autowired
+    private RelojConocimiento reloj;
+
     /**
      * El catálogo completo con el estado de cada categoría. Una categoría sin
      * fila se devuelve como NEUTRAL: no hace falta materializar una fila para
@@ -102,7 +105,7 @@ public class PreferenciaCategoriaService {
             cambios.add(new CambioPreferencia(existente, categoria, estados.get(i)));
         }
 
-        LocalDateTime ahora = LocalDateTime.now();
+        LocalDateTime ahora = reloj.ahoraUtc();
         for (CambioPreferencia cambio : cambios) {
             if (cambio.existente != null) {
                 // Solo cambia lo que el usuario ha elegido. La afinidad es
