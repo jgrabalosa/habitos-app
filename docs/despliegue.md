@@ -169,41 +169,26 @@ un estado HTTP distinto; las claves nuevas solo se listan. Para staging:
 `LB_BASE=/opt/norday-backend-staging LB_API=https://staging-api.norday.app/api
 LB_BD=habitos_db_staging`. Al acabar, `rm -r /root/linea-base`.
 
-## Dónde está cada uno y la próxima salida: V50 y V51
+## Dónde está cada uno
 
-_Al día el 20-dic-2026._
+_Al día el 21-dic-2026._
 
 | | Commit | Migración | Desde |
 |---|---|---|---|
-| Producción | `2d4d0e6` | V49 | 16-dic-2026 (la 2.0 de Habits y lo de Focus hasta la V49) |
-| Staging | `bf1f9d6` (`main`) | V51 | 20-dic-2026, 19:01 |
+| Producción | `6447763` | V51 | 20-dic-2026, 20:39 (Habits 2.1 y Focus) |
+| Staging | `bf1f9d6` | V51 | 20-dic-2026, 19:01 (el mismo código; solo cambian `.md`) |
 
-Lo que está en `main` y en staging pero no en producción:
+`main` solo añade documentación sobre `6447763`: **no hay nada pendiente de
+desplegar**. La siguiente migración libre es la V52. **Con la V50 aplicada no
+se vuelve a un jar anterior**: si algo falla, se arregla hacia delante o se
+restaura un backup (`docs/backups.md`).
 
-| Qué | Para quién |
-|---|---|
-| V50: categorías comunes (D-122): `categoria.archivada`; en `sesion_enfoque`, `categoria_ref`, `modo` (el cronómetro), `valoracion` y `nota`. **Las etiquetas pasan a categorías y se borran `etiqueta_enfoque` y `sesion_enfoque.etiqueta_ref`: sin vuelta atrás** | Norday Focus |
-| V51: `respuesta_como_conocio` y `POST /api/como-nos-conociste` (D-132) | Habits 2.1 y Focus |
-| Lo ganado en cada registro del detalle (`GET /api/habitos/{id}/detalle`, D-126; sin migración) | Habits 2.1 |
-| Lo ganado y el filtro por categoría en el historial de Focus y cambiar la categoría de una sesión (D-125); sin migración | Norday Focus |
-| Juntar un invitado con una cuenta sin los regalos que la cuenta ya tuvo (D-125); sin migración | Las dos |
+`version_app` en producción (21-dic-2026): `habitos`, mínima 13 y recomendada
+14; `enfoque` y `conocimiento`, mínima 1.
 
-**Cómo se hace** (con el sí de Quim en cada paso):
-
-1. `mvn clean test` verde sobre `main` en un clon limpio.
-2. **Antes de tocar producción:** `/root/backup_bd.sh` (la V50 borra
-   `etiqueta_enfoque`).
-3. La línea base de contrato (arriba) contra producción, antes y después.
-4. El procedimiento de producción de arriba. Al arrancar, en el log: las dos
-   migraciones («Migrating schema … to version 51») y «Started
-   NordayApplication»; después, `flyway_schema_history` con la 51 y un `curl`
-   (401).
-5. **Vuelta atrás:** con la V50 aplicada, no se vuelve a un jar anterior; si
-   algo falla, se arregla hacia delante o se restaura el backup del paso 2
-   (`docs/backups.md`).
-
-La salida de la 2.0 (V34 a V49) y los despliegues conjuntos anteriores, con
-sus volcados y su vuelta atrás, están en la historia de git de este fichero.
+La salida de la V50 y la V51 (20-dic-2026), la de la 2.0 (V34 a V49) y los
+despliegues conjuntos anteriores, con sus pasos y su vuelta atrás, están en la
+historia de git de este fichero.
 
 ## Las prendas de Nori (N-13): antes de desplegar y al volver atrás
 
