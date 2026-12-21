@@ -115,7 +115,7 @@ ella (Quim, 11-dic: «juntar al guardar»).
 | Nori | Se queda el de la cuenta (nombre, fase, lo puesto, el cuarto) con la experiencia del invitado sumada; sin Nori en la cuenta, pasa el del invitado |
 | Sesiones de Focus | Pasan, salvo las que se solapan con una de la cuenta |
 | Categorías propias (V50, `FusionadorCategorias`) | Pasan todas, también las archivadas. Con el mismo nombre que una sin archivar de la cuenta (recortado, sin distinguir mayúsculas), lo que la llevaba (hábitos y sesiones) pasa a la de la cuenta (`OyenteCategorias.alReasignar`) y la del invitado queda archivada. El tope de 20 no se aplica al juntar |
-| Conocimiento | Lecturas y respuestas pasan; en lo que es uno por píldora, categoría o reto, si los dos tienen, se queda el de la cuenta |
+| Conocimiento | Lecturas y respuestas pasan; en lo que es uno por píldora, categoría, reto o cuenta (el aviso, V52), si los dos tienen, se queda el de la cuenta |
 | Tokens de avisos | Pasan en las apps en que la cuenta no tiene |
 | Apps usadas | Unión (primer uso más antiguo, último más reciente) |
 | Preferencias, identidad, zona | Se quedan las de la cuenta |
