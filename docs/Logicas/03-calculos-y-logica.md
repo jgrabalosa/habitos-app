@@ -241,6 +241,19 @@ Un día vale 25 puntos y 5 XP (`ParametrosPremio`), igual que en veces. El premi
 - **`masSube`:** el ritmo de cada hábito se lee con «hoy» puesto en el lunes de esta semana. Ese ritmo ya cuenta la semana pasada entera y su «hace siete días» es el del lunes anterior, así que `nivelAntes` y `nivelAhora` son los del lunes al empezar y al acabar la semana aunque la app se abra el miércoles. Sube el hábito que **cambia de nivel hacia arriba**; si son varios, el que más sube en valor. Un hábito creado esta semana no existía y no entra. Si ninguno cambia de nivel, `null`.
 - **Sin escrituras.** `/hoy` bloquea al usuario, pone al día el objetivo de los hábitos, mueve las anclas del ritmo y concede logros de ritmo. Aquí nada de eso: el ritmo se lee con `RitmoService.ritmosLeidosSinEscribir`, que da los mismos valores que `ritmosLeidos` pero no mueve el ancla (ni en memoria: una entidad modificada se guardaría al cerrar la transacción), no crea la que falte y no concede logros. Tampoco se llama a `ObjetivoService.ponerAlDia`: no hace falta, porque cada día usa su versión del historial. Consecuencia mínima: si un cambio de objetivo programado entró esta semana y nadie ha abierto `/hoy` todavía, el ritmo de este endpoint no tiene el ancla del cambio (el periodo «que solo puede subir»); es un caso raro y lo corrige la primera lectura de `/hoy`.
 
+## Repaso espaciado (motor)
+
+`ProgramadorRepaso` (`core.service`) decide cuándo vuelve a tocar algo que se repasa. No sabe qué es ni guarda nada: es cálculo puro, sin base de datos ni reloj.
+
+- **Recibe** el `EstadoRepaso` anterior (`estabilidad` y `dificultad`; `null` la primera vez), la `NotaRepaso` y los días naturales desde el repaso anterior.
+- **Devuelve** un `ResultadoRepaso`: el estado nuevo y `dias`, en cuántos días toca el siguiente.
+- **Dos notas:** `OTRA_VEZ` (no lo recordaba) y `BIEN`. Acertar aleja el repaso, fallar lo acerca.
+- **Topes:** retención 0,9; el intervalo va de 1 a 180 días.
+- **Los días son naturales y los cuenta quien llama**, en la zona del usuario, no horas: con horas, algo contestado a las 22:00 y repasado a las 9:00 del día siguiente sería «el mismo día» y no avanzaría nunca. Menos de 1 día (0 o negativo) cuenta como el mismo día; la primera vez no se miran.
+- **Redondeo al par** (`Math.rint`), como el `round` de Python; `Math.round` daría otro resultado en los medios.
+- **Origen:** port de py-fsrs 6.3.4 (MIT; el aviso va en el comentario de la clase) con sus 21 parámetros por defecto, sin pasos de aprendizaje ni azar (*fuzz*). `ProgramadorRepasoTest` compara con valores obtenidos de py-fsrs.
+- **Ejemplo:** acertando siempre en su día, los intervalos son 2, 11, 46, 163 y 180 días; fallando la primera, 1 y luego 2.
+
 ## Norday Focus (módulo `enfoque`)
 
 Norday Focus es un temporizador de concentración (módulo `enfoque`). Cada sesión se guarda en `sesion_enfoque` y puede llevar sus minutos a un hábito de minutos. Desde el 16-nov-2026 **cada sesión que cuenta paga lo suyo** (monedas, XP de Nori y logros propios de Focus), tenga hábito o no; si lleva hábito, el hábito paga además lo suyo, con sus reglas, y se suman (ver «Premio de una sesión»).
