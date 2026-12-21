@@ -32,6 +32,9 @@ public class ValoracionService {
     private IValoracionPildoraDAO valoracionDAO;
 
     @Autowired
+    private RelojConocimiento reloj;
+
+    @Autowired
     private PreferenciaCategoriaService preferenciaCategoriaService;
 
     /**
@@ -50,7 +53,7 @@ public class ValoracionService {
             throw new IllegalArgumentException("No puedes valorar una píldora que no has leído");
         }
 
-        LocalDateTime ahora = LocalDateTime.now();
+        LocalDateTime ahora = reloj.ahoraUtc();
         ValoracionPildora valoracion = valoracionDAO.findByUsuarioYPildora(usuario, pildoraId);
 
         double ajusteNuevo = (puntuacion - PUNTUACION_NEUTRA) * PESO_ESTRELLA;

@@ -1,6 +1,6 @@
 package com.norday.conocimiento.repository.impl;
 
-import com.norday.conocimiento.model.EstadoPildora;
+import com.norday.conocimiento.model.FiltroColeccion;
 import com.norday.conocimiento.model.UsuarioPildora;
 import com.norday.conocimiento.repository.IUsuarioPildoraDAO;
 import com.norday.core.model.Usuario;
@@ -57,31 +57,45 @@ public class UsuarioPildoraDAO implements IUsuarioPildoraDAO {
      * leer dentro de seis meses.
      */
     @Override
-    public List<UsuarioPildora> findParaColeccion(Usuario usuario, Integer categoriaId, EstadoPildora estado) {
+    public List<UsuarioPildora> findParaColeccion(Usuario usuario, Integer categoriaId, FiltroColeccion filtro) {
+        String leida = "EXISTS (SELECT 1 FROM LecturaPildora l WHERE l.pildora = p AND l.usuario = up.usuario)";
+        String guardada = "(up.guardada = true AND (p.activa = true OR " + leida + "))";
         StringBuilder jpql = new StringBuilder(
-                "SELECT up FROM UsuarioPildora up " +
-                "WHERE up.usuario = :usuario " +
-                "AND up.estado IN (com.norday.conocimiento.model.EstadoPildora.VISTA, " +
-                "                  com.norday.conocimiento.model.EstadoPildora.GUARDADA)");
-
-        if (estado != null) {
-            jpql.append(" AND up.estado = :estado");
+                "SELECT up FROM UsuarioPildora up JOIN FETCH up.pildora p LEFT JOIN FETCH p.temario " +
+                "WHERE up.usuario = :usuario AND ");
+        if (filtro == FiltroColeccion.LEIDA) {
+            jpql.append(leida);
+        } else if (filtro == FiltroColeccion.GUARDADA) {
+            jpql.append(guardada);
+        } else {
+            jpql.append("(").append(leida).append(" OR ").append(guardada).append(")");
         }
         if (categoriaId != null) {
             jpql.append(" AND EXISTS (SELECT 1 FROM PildoraCategoria pc " +
-                        "             WHERE pc.pildora = up.pildora AND pc.categoria.categoriaId = :categoriaId)");
+                        "             WHERE pc.pildora = p AND pc.categoria.categoriaId = :categoriaId)");
         }
-        jpql.append(" ORDER BY up.fechaUltimaInteraccion DESC");
+        jpql.append(" ORDER BY up.fechaUltimaInteraccion DESC, up.id DESC");
 
         TypedQuery<UsuarioPildora> query = em.createQuery(jpql.toString(), UsuarioPildora.class)
                 .setParameter("usuario", usuario);
-        if (estado != null) {
-            query.setParameter("estado", estado);
-        }
         if (categoriaId != null) {
             query.setParameter("categoriaId", categoriaId);
         }
         return query.getResultList();
+    }
+
+    @Override
+    public List<UsuarioPildora> findCola(int usuarioId) {
+        return em.createQuery(
+                        "SELECT up FROM UsuarioPildora up JOIN FETCH up.pildora p LEFT JOIN FETCH p.temario " +
+                        "WHERE up.usuario.usuarioId = :usuarioId AND p.activa = true " +
+                        "AND up.estado = com.norday.conocimiento.model.EstadoPildora.EN_COLA " +
+                        "AND NOT EXISTS (SELECT 1 FROM LecturaPildora l " +
+                        "                WHERE l.pildora = p AND l.usuario.usuarioId = :usuarioId) " +
+                        "ORDER BY up.fechaUltimaInteraccion, up.id",
+                        UsuarioPildora.class)
+                .setParameter("usuarioId", usuarioId)
+                .getResultList();
     }
 
     @Override

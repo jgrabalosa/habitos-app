@@ -8,11 +8,22 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 @Repository
 @Transactional
 public class UsuarioRetoDAO implements IUsuarioRetoDAO {
+
+    /**
+     * Lo que está en la bandeja, en un solo sitio para que el recuento (el
+     * freno) y la lista no digan cosas distintas. {@code r} es el reto.
+     */
+    private static final String EN_LA_BANDEJA =
+            "WHERE ur.usuario.usuarioId = :usuarioId AND ur.venceEn <= :ahora " +
+            "AND r.activo = true AND r.pildora.activa = true " +
+            "AND NOT (r.inmediato = true AND ur.repasos = 0) ";
 
     @PersistenceContext
     private EntityManager em;
@@ -27,7 +38,7 @@ public class UsuarioRetoDAO implements IUsuarioRetoDAO {
     public List<UsuarioReto> findVencidos(int usuarioId, LocalDateTime ahora, int limite) {
         return em.createQuery(
                         "SELECT ur FROM UsuarioReto ur JOIN FETCH ur.reto r " +
-                        "WHERE ur.usuario.usuarioId = :usuarioId AND ur.venceEn <= :ahora AND r.activo = true " +
+                        EN_LA_BANDEJA +
                         "ORDER BY ur.venceEn, ur.id",
                         UsuarioReto.class)
                 .setParameter("usuarioId", usuarioId)
@@ -39,8 +50,7 @@ public class UsuarioRetoDAO implements IUsuarioRetoDAO {
     @Override
     public long contarVencidos(int usuarioId, LocalDateTime ahora) {
         return em.createQuery(
-                        "SELECT COUNT(ur) FROM UsuarioReto ur " +
-                        "WHERE ur.usuario.usuarioId = :usuarioId AND ur.venceEn <= :ahora AND ur.reto.activo = true",
+                        "SELECT COUNT(ur) FROM UsuarioReto ur JOIN ur.reto r " + EN_LA_BANDEJA,
                         Long.class)
                 .setParameter("usuarioId", usuarioId)
                 .setParameter("ahora", ahora)
@@ -62,5 +72,39 @@ public class UsuarioRetoDAO implements IUsuarioRetoDAO {
         em.createQuery("DELETE FROM UsuarioReto ur WHERE ur.usuario.usuarioId = :usuarioId")
                 .setParameter("usuarioId", usuarioId)
                 .executeUpdate();
+    }
+
+    @Override
+    public UsuarioReto findByUsuarioYReto(int usuarioId, int retoId) {
+        return em.createQuery(
+                        "SELECT ur FROM UsuarioReto ur JOIN FETCH ur.reto r JOIN FETCH r.pildora " +
+                        "WHERE ur.usuario.usuarioId = :usuarioId AND r.retoId = :retoId",
+                        UsuarioReto.class)
+                .setParameter("usuarioId", usuarioId)
+                .setParameter("retoId", retoId)
+                .getResultStream().findFirst().orElse(null);
+    }
+
+    @Override
+    public Set<Integer> findRetosProgramados(int usuarioId, int pildoraId) {
+        return new LinkedHashSet<>(em.createQuery(
+                        "SELECT ur.reto.retoId FROM UsuarioReto ur " +
+                        "WHERE ur.usuario.usuarioId = :usuarioId AND ur.reto.pildora.pildoraId = :pildoraId",
+                        Integer.class)
+                .setParameter("usuarioId", usuarioId)
+                .setParameter("pildoraId", pildoraId)
+                .getResultList());
+    }
+
+    @Override
+    public long contarNoInmediatos(int usuarioId, int pildoraId) {
+        return em.createQuery(
+                        "SELECT COUNT(ur) FROM UsuarioReto ur " +
+                        "WHERE ur.usuario.usuarioId = :usuarioId AND ur.reto.pildora.pildoraId = :pildoraId " +
+                        "AND ur.reto.inmediato = false",
+                        Long.class)
+                .setParameter("usuarioId", usuarioId)
+                .setParameter("pildoraId", pildoraId)
+                .getSingleResult();
     }
 }

@@ -4,6 +4,8 @@ import com.norday.conocimiento.model.RespuestaReto;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 public interface IRespuestaRetoDAO {
 
@@ -17,4 +19,19 @@ public interface IRespuestaRetoDAO {
 
     /** Borrado en bloque al eliminar la cuenta. Ver LimpiadorConocimiento. */
     void deleteByUsuario(int usuarioId);
+
+    /** La respuesta con esa clave, sea de quien sea; null si no hay. */
+    RespuestaReto findByClave(UUID clave);
+
+    /** Los ids de las píldoras cuyo reto inmediato ha contestado alguna vez, acertara o no. */
+    Set<Integer> findPildorasConInmediatoContestado(int usuarioId);
+
+    /** Los días con alguna respuesta, sin repetir, del más nuevo al más antiguo. */
+    List<LocalDate> findDias(int usuarioId);
+
+    /** Lo pagado por las respuestas de ese día: {monedas, xp}. */
+    int[] premiadoDelDia(int usuarioId, LocalDate dia);
+
+    /** Cuántas respuestas acertadas tiene, contando las repetidas del mismo reto. */
+    long contarAciertos(int usuarioId);
 }

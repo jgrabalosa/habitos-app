@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class BundlesMensajesTest {
 
     private static final List<String> IDIOMAS = List.of("en", "pt");
-    private static final List<String> MODULOS = List.of("core", "habitos", "enfoque");
+    private static final List<String> MODULOS = List.of("core", "habitos", "enfoque", "conocimiento");
 
     private Properties cargar(String recurso) throws IOException {
         Properties props = new Properties();

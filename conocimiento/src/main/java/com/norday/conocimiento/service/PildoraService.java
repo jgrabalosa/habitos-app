@@ -2,6 +2,7 @@ package com.norday.conocimiento.service;
 
 import com.norday.conocimiento.model.Categoria;
 import com.norday.conocimiento.model.EstadoPildora;
+import com.norday.conocimiento.model.FiltroColeccion;
 import com.norday.conocimiento.model.Pildora;
 import com.norday.conocimiento.model.PildoraCategoria;
 import com.norday.conocimiento.model.UsuarioPildora;
@@ -39,6 +40,9 @@ public class PildoraService {
     private IValoracionPildoraDAO valoracionDAO;
 
     @Autowired
+    private RelojConocimiento reloj;
+
+    @Autowired
     private PreferenciaCategoriaService preferenciaCategoriaService;
 
     /**
@@ -52,7 +56,7 @@ public class PildoraService {
             throw new RecursoNoEncontradoException("Píldora no encontrada");
         }
 
-        LocalDateTime ahora = LocalDateTime.now();
+        LocalDateTime ahora = reloj.ahoraUtc();
         UsuarioPildora interaccion = usuarioPildoraDAO.findByUsuarioYPildora(usuario, pildoraId);
 
         // Solo la primera lectura suma: volver a abrir algo ya leído no es una
@@ -88,7 +92,7 @@ public class PildoraService {
             throw new RecursoNoEncontradoException("Píldora no encontrada");
         }
 
-        LocalDateTime ahora = LocalDateTime.now();
+        LocalDateTime ahora = reloj.ahoraUtc();
         UsuarioPildora interaccion = usuarioPildoraDAO.findByUsuarioYPildora(usuario, pildoraId);
 
         if (interaccion == null) {
@@ -120,10 +124,10 @@ public class PildoraService {
             throw new IllegalArgumentException("No puedes guardar una píldora que no has leído");
         }
 
-        boolean estabaGuardada = interaccion.getEstado() == EstadoPildora.GUARDADA;
+        boolean estabaGuardada = interaccion.isGuardada();
 
-        interaccion.setEstado(guardar ? EstadoPildora.GUARDADA : EstadoPildora.VISTA);
-        interaccion.setFechaUltimaInteraccion(LocalDateTime.now());
+        interaccion.setGuardada(guardar);
+        interaccion.setFechaUltimaInteraccion(reloj.ahoraUtc());
         usuarioPildoraDAO.update(interaccion);
 
         if (guardar && !estabaGuardada) {
@@ -132,20 +136,17 @@ public class PildoraService {
     }
 
     public List<PildoraColeccionItemDTO> obtenerColeccion(Usuario usuario, Integer categoriaId, String estado) {
-        EstadoPildora filtroEstado = null;
+        FiltroColeccion filtro = null;
         if (estado != null && !estado.isBlank()) {
             try {
-                filtroEstado = EstadoPildora.valueOf(estado);
+                filtro = FiltroColeccion.valueOf(estado);
             } catch (IllegalArgumentException e) {
                 throw new IllegalArgumentException("Estado no válido: " + estado);
-            }
-            if (filtroEstado == EstadoPildora.DESCARTADA) {
-                throw new IllegalArgumentException("Lo descartado no forma parte de tu colección");
             }
         }
 
         List<PildoraColeccionItemDTO> items = new ArrayList<>();
-        for (UsuarioPildora interaccion : usuarioPildoraDAO.findParaColeccion(usuario, categoriaId, filtroEstado)) {
+        for (UsuarioPildora interaccion : usuarioPildoraDAO.findParaColeccion(usuario, categoriaId, filtro)) {
             Pildora pildora = interaccion.getPildora();
 
             PildoraColeccionItemDTO item = new PildoraColeccionItemDTO();

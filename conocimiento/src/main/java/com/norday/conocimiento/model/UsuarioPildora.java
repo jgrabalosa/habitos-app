@@ -2,6 +2,7 @@ package com.norday.conocimiento.model;
 
 import com.norday.core.model.Usuario;
 import jakarta.persistence.*;
+import org.hibernate.annotations.ColumnDefault;
 import java.time.LocalDateTime;
 
 /**
@@ -36,6 +37,11 @@ public class UsuarioPildora {
     @Column(name = "fecha_ultima_interaccion", nullable = false)
     private LocalDateTime fechaUltimaInteraccion;
 
+    /** En la biblioteca, en «Guardadas» (V52). No depende de haberla leído. */
+    @ColumnDefault("false")
+    @Column(name = "guardada", nullable = false)
+    private boolean guardada = false;
+
     // Constructor vacío — obligatorio para JPA
     public UsuarioPildora() {}
 
@@ -65,6 +71,9 @@ public class UsuarioPildora {
 
     public LocalDateTime getFechaUltimaInteraccion() { return fechaUltimaInteraccion; }
     public void setFechaUltimaInteraccion(LocalDateTime fechaUltimaInteraccion) { this.fechaUltimaInteraccion = fechaUltimaInteraccion; }
+
+    public boolean isGuardada() { return guardada; }
+    public void setGuardada(boolean guardada) { this.guardada = guardada; }
 
     @Override
     public String toString() {

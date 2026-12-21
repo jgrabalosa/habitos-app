@@ -1,6 +1,6 @@
 package com.norday.conocimiento.repository;
 
-import com.norday.conocimiento.model.EstadoPildora;
+import com.norday.conocimiento.model.FiltroColeccion;
 import com.norday.conocimiento.model.UsuarioPildora;
 import com.norday.core.model.Usuario;
 import java.time.LocalDateTime;
@@ -18,10 +18,17 @@ public interface IUsuarioPildoraDAO {
     long contarInteraccionesDesde(Usuario usuario, LocalDateTime fecha);
 
     /**
-     * Lo que el usuario ha leído, para la pantalla Colección. Ambos filtros son
-     * opcionales (null = sin filtrar). Lo descartado nunca sale: no es suyo.
+     * La biblioteca: lo que el usuario ha leído y lo que ha guardado, de lo
+     * último que tocó a lo más antiguo. Los dos filtros son opcionales (null =
+     * sin filtrar). Una píldora retirada sigue saliendo si la leyó.
      */
-    List<UsuarioPildora> findParaColeccion(Usuario usuario, Integer categoriaId, EstadoPildora estado);
+    List<UsuarioPildora> findParaColeccion(Usuario usuario, Integer categoriaId, FiltroColeccion filtro);
+
+    /**
+     * «Para leer»: las píldoras activas que están en cola y no ha leído, de la
+     * que lleva más tiempo a la más nueva. Con la píldora y su ruta cargadas.
+     */
+    List<UsuarioPildora> findCola(int usuarioId);
 
     /** Todo el historial, incluidos los descartes: la exportación RGPD no filtra. */
     List<UsuarioPildora> findByUsuario(Usuario usuario);
