@@ -2,7 +2,11 @@ package com.norday;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.scheduling.annotation.EnableScheduling;
+
+import java.io.FileDescriptor;
+import java.io.FileOutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 
 /**
  * La JVM ya no fija zona por defecto.
@@ -14,14 +18,20 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  * desde el propio usuario (ZonaUsuarioService), y los sellos de auditoría
  * van explícitamente en UTC.
  *
+ * Los trabajos con hora se activan en {@link Programados}.
+ *
  * El contenedor debe fijar TZ=UTC en el despliegue, para que lo que quede
  * sin zona explícita no dependa del host.
  */
 @SpringBootApplication
-@EnableScheduling
 public class NordayApplication {
 
     public static void main(String[] args) {
+        if (ImportarContenido.esPara(args)) {
+            // UTF-8 siempre: la consola del servidor puede no tenerlo de serie.
+            PrintStream salida = new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8);
+            System.exit(ImportarContenido.ejecutar(args, salida));
+        }
         SpringApplication.run(NordayApplication.class, args);
     }
 

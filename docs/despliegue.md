@@ -113,6 +113,23 @@ VPS hacen falta dos cosas:
   conexiones abiertas (`SELECT datname, count(*) FROM pg_stat_activity GROUP
   BY datname;`).
 
+## El contenido de Conocimiento
+
+Las píldoras se cargan con `importar-contenido` (qué hace, en
+`docs/funcionamiento/contenido-conocimiento.md`), **después** de desplegar, con el
+servicio en marcha y desde su carpeta. Sin ellas la app no tiene ramas y no deja
+entrar. La carpeta del contenido se copia a `/root/contenido`; no está en este
+repositorio. En staging:
+
+```bash
+cd /opt/norday-backend-staging
+java -jar norday-server/target/norday-server-*.jar importar-contenido /root/contenido --simular --spring.profiles.active=staging 2>&1 | tail -20
+```
+
+Si acaba en `ENSAYO: no se ha guardado nada.` y las cuentas son las esperadas, lo
+mismo sin `--simular`: tiene que acabar en `IMPORTADO.`. En producción, con el
+backup hecho, desde `/opt/norday-backend` y sin el `--spring.profiles.active`.
+
 ## Cómo se comprueba que arrancó
 
 Mirando la **hora** de la línea `Started NordayApplication` en el log:

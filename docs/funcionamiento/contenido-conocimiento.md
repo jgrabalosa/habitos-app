@@ -3,8 +3,8 @@
 T-324 y T-325. El contenido (ramas, rutas, píldoras y retos) se escribe en
 ficheros de texto en otro repositorio. `LectorContenido` **lee la carpeta y la
 valida entera**, sin tocar la base de datos (T-324); `ImportadorContenido` **la
-carga** (T-325, más abajo). No hay endpoint ni comando: se llaman desde Java, a
-mano y pocas veces (staging primero, luego producción). El lector es solo
+carga** (T-325, más abajo). No hay endpoint: se lanza con el comando
+`importar-contenido`, a mano y pocas veces (staging primero, luego producción). El lector es solo
 lectura: repetirlo o lanzarlo dos veces a la vez da lo mismo.
 
 Código en `com.norday.conocimiento.contenido`. Un ejemplo completo que se lee
@@ -177,6 +177,29 @@ de sus dibujos y animaciones, salen como `AVISO` (si los usa además una
 aprobada, siguen siendo `ERROR`), salvo el YAML ilegible, el `codigo` repetido
 (píldora, reto o ruta) y un `codigo` que falta o no es válido: sin él no se sabe
 si el borrador ya está cargado, y el importador podría retirarlo por error.
+
+## El comando `importar-contenido`
+
+```bash
+java -jar norday-server/target/norday-server-*.jar importar-contenido <carpeta> --simular
+java -jar norday-server/target/norday-server-*.jar importar-contenido <carpeta>
+```
+
+Desde la carpeta del servicio, para que lea su configuración; en staging, con
+`--spring.profiles.active=staging`. Los pasos en el servidor, en
+`docs/despliegue.md`. Con `--simular` lo hace todo dentro de una transacción que
+se deshace: es el ensayo, siempre primero.
+
+- **Es otro proceso** (`ImportarContenido`), y el servidor puede seguir en
+  marcha. No abre puerto, no pasa Flyway (con la base por detrás del jar,
+  `validate` falla y no se importa) y no lanza los trabajos con hora: por eso
+  `@EnableScheduling` está en `Programados`, con `@Profile`, y no en
+  `NordayApplication`. **Un `@Scheduled` nuevo no necesita nada.**
+- Esas propiedades van como argumentos y ganan a cualquier `application.properties`.
+- Sale con **0** (bien), **1** (mal llamado, o han fallado la aplicación o la
+  base) o **2** (el contenido tiene errores). Con 1 y 2 no se ha guardado nada.
+- Los inicializadores de catálogo sí corren: se usa **el mismo jar** que el del
+  servicio, nunca otro (uno viejo retiraría lo que no conoce).
 
 ## La importación (T-325)
 
