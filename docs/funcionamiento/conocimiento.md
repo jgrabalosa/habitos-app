@@ -152,6 +152,43 @@ el freno y el candado miran solo `lectura_pildora`.
 - **La biblioteca** (`GET /pildoras/coleccion?categoriaId=&estado=`): lista de
   resúmenes; `estado` es `LEIDA`, `GUARDADA` o vacío (las dos); otro, 400.
 
+## Hoy y la racha (T-321)
+
+`GET /api/conocimiento/hoy` pinta la primera pestaña con una sola llamada:
+`{siguiente, portadaSvg, motivo, bandeja{pendientes,limite,faltan},
+racha{dias,hoyCuenta,protectores,protegidaAyer}, rutaEnCurso{id,titulo,hechas,total},
+hechasHoy}`, con los `null` presentes. **Solo lee** (`HoyConocimientoService`):
+no bloquea, no reprograma retos (usa `BandejaService.estado`, nunca `bandeja`) y
+no crea filas; dos llamadas a la vez dan lo mismo. El servicio se llama así
+porque `habitos` ya tiene un `HoyService`.
+
+- **La ruta en curso** es la ruta activa de la lectura más reciente (`MAX(leidaEn)`,
+  y `MAX(id)` si empatan) que aún no está entera (`hechas < total`); si esa
+  está entera, la siguiente por lectura. Ninguna, `null`.
+- **La siguiente y su `motivo`**, lo primero que haya: `FALTA_RETO` (la leída hace
+  más tiempo sin su reto inmediato contestado), `RUTA` (la primera **no leída** de
+  un nivel abierto de la ruta en curso; haberla descartado en el match no la
+  salta), `COLA` (la primera de «Para leer» fuera de un nivel cerrado) y `NUEVA`
+  (la primera nueva de nivel 1 de una rama en Sí). Si no hay nada, `siguiente`,
+  `portadaSvg` y `motivo` son `null`.
+- **El freno no la quita:** con `faltan > 0` se devuelve igual la `siguiente`; el
+  freno lo aplica `GET /pildoras/{id}` y la app decide qué enseñar. `pendientes`
+  llegando a `limite` no dice nada del freno.
+- **`hechasHoy`:** las píldoras hechas cuya **primera** respuesta a un reto
+  inmediato es de hoy. Releer o recontestar una de ayer no suma.
+- **La racha** no se guarda: sale de los días con alguna lectura o respuesta
+  (`CalculoRacha`, `RachaService`), así que una lectura que llega tarde con su
+  `dia` de verdad rellena su hueco sola. Se recorren los días del más antiguo a
+  hoy: uno con actividad suma; uno sin ella gasta un protector o, si no queda
+  ninguno, la racha vuelve a 0. Hoy sin actividad aún no es un hueco. Se gana un
+  protector al llegar a 3 días y a cada múltiplo de 7, con 2 como máximo. El día
+  protegido no suma. `mejor` (la más larga) no sale en el JSON: es de los logros.
+
+Ejemplo: actividad los días 1, 2 y 3 (la racha es 3 y gana un protector). Con hoy
+= 5, el día 4 no hubo nada: lo gasta el protector, `dias` 3, `protectores` 0,
+`protegidaAyer` true. Si el 5 también lee: `dias` 4, `hoyCuenta` true. Con hoy = 6
+y nada el 5, ya no queda protector y la racha vuelve a 0.
+
 ## Las tarjetas
 
 Tipos: `NORI_APERTURA`, `PREGUNTA`, `CONTENIDO`, `FINAL` y `NORI_CIERRE`; el
