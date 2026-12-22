@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img">
+  <title>Una barra de pan dentro de una bolsa cerrada con una pinza</title>
+  <circle cx="160" cy="120" r="112" fill="#FFFFFF" fill-opacity="0.25"/>
+  <rect x="70" y="92" width="180" height="70" rx="35" fill="#FFD479" stroke="currentColor" stroke-width="5"/>
+  <path d="M112 106 L128 130 M152 106 L168 130 M192 106 L208 130" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+  <path d="M52 76 H240 L268 56 M52 76 V178 H240 L268 198 M268 56 V198" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="258" y="106" width="34" height="16" rx="5" fill="currentColor"/>
+</svg>

@@ -1,0 +1,7 @@
+ramas:
+  - codigo: cocina
+    nombre: Cocina
+    descripcion: Lo que pasa dentro de la olla y por qué.
+    color: "#E07A5F"
+    icono: "🍳"
+    orden: 1
