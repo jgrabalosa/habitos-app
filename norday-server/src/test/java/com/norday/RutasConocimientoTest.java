@@ -5,7 +5,9 @@ import com.norday.conocimiento.model.EstadoPildora;
 import com.norday.conocimiento.model.Pildora;
 import com.norday.conocimiento.model.PildoraCategoria;
 import com.norday.conocimiento.model.Reto;
+import com.norday.conocimiento.model.PildoraTarjeta;
 import com.norday.conocimiento.model.Temario;
+import com.norday.conocimiento.model.TipoTarjeta;
 import com.norday.conocimiento.model.UsuarioPildora;
 import com.norday.conocimiento.service.RelojConocimiento;
 import com.norday.core.model.Usuario;
@@ -118,6 +120,35 @@ class RutasConocimientoTest {
                 .andExpect(jsonPath("$[?(@.id==" + deOtraRama.getTemarioId() + ")].total").value(1))
                 .andExpect(jsonPath("$[?(@.id==" + retirada.getTemarioId() + ")]").isEmpty())
                 .andExpect(jsonPath("$[?(@.id==" + vacia.getTemarioId() + ")]").isEmpty());
+    }
+
+    /** La portada de una ruta es la de su primera píldora con dibujo, en el orden de la ruta. */
+    @Test
+    void laPortadaDeLaRutaEsLaDeSuPrimeraPildoraConDibujo() throws Exception {
+        Temario sinDibujos = temario("sin-dibujos", rama, 2);
+        pildora(sinDibujos, 1);
+        Pildora apagada = pildora(ruta, 1);
+        apagada.setActiva(false);
+        Pildora sinPortada = pildora(ruta, 1);
+        // La de nivel 2 se crea antes: manda el nivel, no el id.
+        Pildora deNivelDos = pildora(ruta, 2);
+        Pildora primera = pildora(ruta, 1);
+        tarjeta(apagada, 1, TipoTarjeta.NORI_APERTURA, "<svg id=\"apagada\"/>");
+        tarjeta(sinPortada, 1, TipoTarjeta.NORI_APERTURA, null);
+        tarjeta(sinPortada, 2, TipoTarjeta.CONTENIDO, "<svg id=\"de-dentro\"/>");
+        tarjeta(deNivelDos, 1, TipoTarjeta.NORI_APERTURA, "<svg id=\"nivel-dos\"/>");
+        tarjeta(primera, 1, TipoTarjeta.NORI_APERTURA, "<svg id=\"primera\"/>");
+        em.flush();
+        em.clear();
+
+        mockMvc.perform(get("/api/conocimiento/rutas?ramaId=" + rama.getCategoriaId()).header("Authorization", token()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].portadaSvg").value("<svg id=\"primera\"/>"))
+                .andExpect(jsonPath("$[1].portadaSvg").value(org.hamcrest.Matchers.nullValue()));
+        pedirRuta(ruta.getTemarioId())
+                .andExpect(jsonPath("$.portadaSvg").value("<svg id=\"primera\"/>"));
+        pedirRuta(sinDibujos.getTemarioId())
+                .andExpect(jsonPath("$.portadaSvg").value(org.hamcrest.Matchers.nullValue()));
     }
 
     // --- 2. El mapa ---
@@ -404,6 +435,12 @@ class RutasConocimientoTest {
         p.setOrdenTemario(contador);
         em.persist(p);
         return p;
+    }
+
+    private void tarjeta(Pildora p, int orden, TipoTarjeta tipo, String svg) {
+        PildoraTarjeta t = new PildoraTarjeta(p, orden, "Texto de prueba", tipo);
+        t.setVisualSvg(svg);
+        em.persist(t);
     }
 
     private Reto reto(Pildora p, boolean inmediato) {

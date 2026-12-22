@@ -7,6 +7,7 @@ import com.norday.conocimiento.model.dto.NivelDTO;
 import com.norday.conocimiento.model.dto.PildoraResumenDTO;
 import com.norday.conocimiento.model.dto.RutaDTO;
 import com.norday.conocimiento.model.dto.RutaDetalleDTO;
+import com.norday.conocimiento.repository.IContenidoPildoraDAO;
 import com.norday.conocimiento.repository.IPildoraDAO;
 import com.norday.conocimiento.repository.ITemarioDAO;
 import com.norday.core.exception.RecursoNoEncontradoException;
@@ -29,6 +30,7 @@ public class RutaService {
 
     @Autowired private ITemarioDAO temarioDAO;
     @Autowired private IPildoraDAO pildoraDAO;
+    @Autowired private IContenidoPildoraDAO contenidoDAO;
     @Autowired private PildorasHechasService hechasService;
     @Autowired private ResumenPildoraService resumenService;
     @Autowired private TextosService textosService;
@@ -44,12 +46,14 @@ public class RutaService {
                 cuenta[0]++;
             }
         }
+        Map<Integer, String> portadas = contenidoDAO.findPortadasDeRutas(cuentas.keySet());
         List<RutaDTO> rutas = new ArrayList<>();
         for (Temario temario : temarioDAO.findActivos(ramaId)) {
             int[] cuenta = cuentas.get(temario.getTemarioId());
             if (cuenta != null) {
                 rutas.add(new RutaDTO(temario.getTemarioId(), temario.getCodigo(), temario.getTitulo(),
-                        temario.getDescripcion(), temario.getCategoria().getCategoriaId(), cuenta[0], cuenta[1]));
+                        temario.getDescripcion(), temario.getCategoria().getCategoriaId(), cuenta[0], cuenta[1],
+                        portadas.get(temario.getTemarioId())));
             }
         }
         return rutas;
@@ -75,6 +79,6 @@ public class RutaService {
         }
         return new RutaDetalleDTO(temario.getTemarioId(), temario.getCodigo(), temario.getTitulo(),
                 temario.getDescripcion(), temario.getCategoria().getCategoriaId(), hechasRuta, pildoras.size(),
-                niveles);
+                contenidoDAO.findPortadasDeRutas(List.of(id)).get(id), niveles);
     }
 }

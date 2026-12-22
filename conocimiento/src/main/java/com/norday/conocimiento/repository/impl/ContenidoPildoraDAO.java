@@ -3,7 +3,10 @@ package com.norday.conocimiento.repository.impl;
 import com.norday.conocimiento.model.PildoraAutor;
 import com.norday.conocimiento.model.PildoraFuente;
 import com.norday.conocimiento.model.PildoraTarjeta;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import com.norday.conocimiento.repository.IContenidoPildoraDAO;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -36,6 +39,27 @@ public class ContenidoPildoraDAO implements IContenidoPildoraDAO {
                 .setParameter("id", pildoraId)
                 .setMaxResults(1)
                 .getResultStream().findFirst().orElse(null);
+    }
+
+    @Override
+    public Map<Integer, String> findPortadasDeRutas(Collection<Integer> temarioIds) {
+        if (temarioIds.isEmpty()) {
+            return Map.of();
+        }
+        List<Object[]> filas = em.createQuery(
+                        "SELECT p.temario.temarioId, t.visualSvg FROM PildoraTarjeta t JOIN t.pildora p " +
+                        "WHERE p.temario.temarioId IN :ids AND p.activa = true " +
+                        "AND t.tipo = com.norday.conocimiento.model.TipoTarjeta.NORI_APERTURA " +
+                        "AND t.visualSvg IS NOT NULL " +
+                        "ORDER BY p.nivel, p.ordenTemario, p.pildoraId, t.orden",
+                        Object[].class)
+                .setParameter("ids", temarioIds)
+                .getResultList();
+        Map<Integer, String> portadas = new HashMap<>();
+        for (Object[] fila : filas) {
+            portadas.putIfAbsent((Integer) fila[0], (String) fila[1]);
+        }
+        return portadas;
     }
 
     @Override

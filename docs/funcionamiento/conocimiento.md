@@ -86,7 +86,8 @@ de antes quedan `VISTA` y guardada.
 
 Las píldoras van en **rutas** (en la base y en el código, `temario`) con
 niveles 1, 2 y 3. `GET /api/conocimiento/rutas[?ramaId=]` da las rutas con
-`hechas` y `total`; `GET /api/conocimiento/rutas/{id}`, los niveles con sus
+`hechas`, `total` y `portadaSvg` (el dibujo de su primera píldora activa que tenga,
+o null); `GET /api/conocimiento/rutas/{id}`, lo mismo y los niveles con sus
 píldoras. Una ruta sin píldoras activas no sale; una que no existe o está
 retirada es 404 `NO_ENCONTRADO`. Mirar el mapa no abre nada: el freno no se
 aplica a las rutas.
