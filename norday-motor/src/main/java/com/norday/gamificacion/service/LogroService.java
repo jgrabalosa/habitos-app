@@ -80,6 +80,14 @@ public class LogroService {
     }
 
     /**
+     * Los códigos de sus logros, del primero al último. Para comparar «antes y
+     * después» sin traer los logros enteros (que se cargan uno a uno).
+     */
+    public List<String> codigosDeUsuario(int usuarioId) {
+        return usuarioLogroDAO.findCodigos(usuarioId);
+    }
+
+    /**
      * Otorga el logro con ese código si el usuario aún no lo tiene.
      * Devuelve true solo si se ha otorgado ahora (false si ya lo tenía o si
      * el código no existe en el catálogo).

@@ -36,6 +36,16 @@ public class UsuarioLogroDAO implements IUsuarioLogroDAO {
     }
 
     @Override
+    public List<String> findCodigos(int usuarioId) {
+        return em.createQuery(
+                        "SELECT ul.logro.codigo FROM UsuarioLogro ul WHERE ul.usuario.usuarioId = :usuarioId " +
+                        "ORDER BY ul.fechaConseguido, ul.usuarioLogroId",
+                        String.class)
+                .setParameter("usuarioId", usuarioId)
+                .getResultList();
+    }
+
+    @Override
     public boolean existePorUsuarioYLogro(int usuarioId, int logroId) {
         Long count = em.createQuery(
                         "SELECT COUNT(ul) FROM UsuarioLogro ul WHERE ul.usuario.usuarioId = :usuarioId AND ul.logro.logroId = :logroId",
