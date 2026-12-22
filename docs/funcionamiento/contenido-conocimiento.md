@@ -1,19 +1,22 @@
 # Contenido de Norday Conocimiento: la carpeta y su validación
 
-T-324. El contenido (ramas, rutas, píldoras y retos) se escribe en ficheros de
-texto en otro repositorio. Esta pieza **lee la carpeta y la valida entera**, sin
-tocar la base de datos; cargarla es otra tarea (T-325). No hay endpoint ni
-comando: `LectorContenido.leer(Path)` se llama desde Java, a mano y pocas veces
-(staging primero, luego producción). Es solo lectura: repetirlo o lanzarlo dos
-veces a la vez da lo mismo.
+T-324 y T-325. El contenido (ramas, rutas, píldoras y retos) se escribe en
+ficheros de texto en otro repositorio. `LectorContenido` **lee la carpeta y la
+valida entera**, sin tocar la base de datos (T-324); `ImportadorContenido` **la
+carga** (T-325, más abajo). No hay endpoint ni comando: se llaman desde Java, a
+mano y pocas veces (staging primero, luego producción). El lector es solo
+lectura: repetirlo o lanzarlo dos veces a la vez da lo mismo.
 
 Código en `com.norday.conocimiento.contenido`. Un ejemplo completo que se lee
 sin errores ni avisos: `conocimiento/src/test/resources/contenido-ejemplo/`.
 
 ## Qué devuelve
 
-- `ContenidoLeido(ramas, fuentes, rutas, pildoras, avisos)`: `record` sin JPA,
-  listas nunca null, lo opcional que falta es null.
+- `ContenidoLeido(ramas, fuentes, rutas, pildoras, codigosEnBorrador, avisos)`:
+  `record` sin JPA, listas nunca null, lo opcional que falta es null.
+  `codigosEnBorrador` son los `codigo` de **todos** los borradores, también los
+  que tienen problemas y no están en `pildoras`: el importador los usa para no
+  retirar por error una píldora que alguien está revisando.
 - Con algún `ERROR`, `ContenidoInvalidoException`: lleva **todos** los
   `Problema` (errores y avisos, errores primero), uno por línea en el mensaje.
 - `Problema(gravedad, fichero, campo, mensaje)`; `toString`:
@@ -22,7 +25,7 @@ sin errores ni avisos: `conocimiento/src/test/resources/contenido-ejemplo/`.
   entero. Son textos para quien publica, no van a los bundles.
 - Ficheros siempre en orden alfabético: la salida no cambia entre máquinas.
 - Un **borrador** con algún error no entra en `pildoras` (podrían faltarle
-  campos); uno sin errores, sí. Cargarlo o no es cosa de T-325.
+  campos); uno sin errores, sí. El importador no carga ninguno de los dos.
 
 ## La carpeta
 
@@ -171,5 +174,80 @@ ruta; una ruta sin píldoras.
 
 **Borradores:** los `ERROR` de una píldora con `estado: borrador`, también los
 de sus dibujos y animaciones, salen como `AVISO` (si los usa además una
-aprobada, siguen siendo `ERROR`), salvo el YAML ilegible y el `codigo` repetido
-(píldora, reto o ruta).
+aprobada, siguen siendo `ERROR`), salvo el YAML ilegible, el `codigo` repetido
+(píldora, reto o ruta) y un `codigo` que falta o no es válido: sin él no se sabe
+si el borrador ya está cargado, y el importador podría retirarlo por error.
+
+## La importación (T-325)
+
+`ImportadorContenido.importar(Path)` lee con `LectorContenido` y carga el
+resultado; devuelve un `ResumenImportacion` (por cada tipo, cuántas creadas,
+actualizadas, retiradas y sin cambios, más los avisos) y escribe su `texto()` en
+el log: `Píldoras: 2 creadas, 1 actualizada, 0 retiradas, 9 sin cambios`. Se
+lanza a mano, con el servidor en marcha y gente leyendo; el arranque normal
+**nunca** importa.
+
+- **Una transacción.** Nadie ve media importación; si algo falla no queda nada
+  escrito y se puede repetir. Dos importaciones a la vez: los `codigo` son únicos
+  en la base, la segunda falla entera.
+- **Por `codigo`, nunca por id.** Crea lo nuevo, pone al día lo que cambia y
+  **retira, no borra**: píldoras, retos, rutas, fuentes y ramas no se borran
+  nunca. No toca `usuario_reto`, `respuesta_reto`, `lectura_pildora` ni
+  `usuario_pildora`: el repaso de cada usuario sigue tal cual.
+- **Lanzarlo dos veces con la misma carpeta no cambia nada**: la segunda dice
+  «sin cambios» en todo y no reescribe ninguna fila (ni las tarjetas ni las
+  opciones de los retos). Lo que no cambia no se toca.
+- **Primero comprueba, luego escribe.** Junta todos los errores contra la base y
+  los lanza juntos en una `ContenidoInvalidoException` antes de la primera
+  escritura (la misma que usa el lector, con el fichero de cada problema):
+  - Una píldora cargada y activa cuyo **texto** ha cambiado sin subir `version`,
+    o cuya `version` es menor que la guardada aunque el texto sea igual. «Texto»
+    es el título, el gancho, las tarjetas (tipo, texto, **dibujo y animación**,
+    en orden) y los retos activos (código, inmediato, enunciado, opciones,
+    correcta y explicación). Por eso **hay que subir `version` también cuando
+    solo cambia un dibujo o una animación**. Nivel, orden, audio, fuentes,
+    licencia y demás no son texto: se actualizan sin subirla. Una píldora
+    retirada que vuelve no mira la versión.
+  - Un reto cuyo `codigo` ya es de otra píldora de la base (aunque esa esté
+    retirada).
+- **Orden de escritura:** ramas, fuentes, rutas, píldoras (con su categoría,
+  tarjetas, fuentes y autores), retos, y lo que se retira.
+
+### Qué pasa con cada estado
+
+| En la carpeta | En la base |
+|---|---|
+| `aprobada` | se crea o se pone al día, con `activa = true` |
+| `retirada` | si existe, `activa = false` y sus retos `activo = false`; no se toca nada más. Si no existe, nada |
+| `borrador` (también con problemas) | **no se toca nada**: si estaba cargada sigue activa y como estaba. No se crea |
+| no está (y no es borrador) | si estaba activa, se retira; las de `codigo` nulo no se tocan |
+
+Al retirar una píldora se desactivan sus retos (salen de la bandeja); al volver,
+se activan los que trae el fichero.
+
+### Cómo se guarda
+
+- **Rama** → `categoria_conocimiento`. Una rama que ya no está en `ramas.yaml`
+  **se queda** (la tabla no tiene cómo desactivarla) y sale un aviso.
+  **Fuente** → `fuente`; las que ya no están se quedan, sin aviso.
+- **Ruta** → `temario`, con su rama. `activo` = tiene al menos una píldora que
+  sigue activa tras la importación (un borrador ya cargado cuenta). Una ruta que
+  nunca la ha tenido no se crea; una que ya no está en la carpeta, `activo = false`.
+- **Píldora**: `contenido_completo` son las tarjetas de contenido y la final,
+  unidas y sin sus `#` (ni la pregunta ni lo de Nori); `libro_origen` es
+  «autor, título» de su primera fuente; una sola `pildora_categoria`, la de su
+  rama, principal. Las tarjetas se guardan **tal cual**, con `##` y `- `.
+- **Tarjetas, fuentes, autores y categoría**: solo si algo ha cambiado se borran
+  todas las de la píldora, se hace `flush` y se insertan (Hibernate inserta antes
+  de borrar y saltaría el `UNIQUE`). Con la categoría, igual: en producción hay un
+  `UNIQUE (pildora_id, categoria_id)` que la base de los tests **no** tiene, y
+  ningún test avisaría.
+- **Reto** por `codigo`: se actualiza **la misma fila** (el repaso de cada usuario
+  sigue apuntando a ella), también si cambia el número de opciones. Los nuevos se
+  insertan en el orden del fichero: por él vuelven a los 1, 7 y 21 días. Los de la
+  píldora que ya no están en el fichero, `activo = false`.
+- **Un reto que cambia de `codigo`**: el viejo se retira y el nuevo es otro reto;
+  lo ven quienes lean la píldora desde entonces. Quien ya la había leído conserva
+  su repaso del viejo, que sale de la bandeja, y no recibe el nuevo. Si es el
+  inmediato, a quien ya había contestado el de antes la píldora le sigue saliendo
+  hecha, porque cuenta cualquier inmediato suyo contestado, también el retirado.

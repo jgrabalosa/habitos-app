@@ -283,24 +283,24 @@ Tablas del módulo `conocimiento` para el producto mínimo. El contenido (`temar
 **Columnas nuevas de `pildora`** (V38).
 
 - `codigo`: hasta 100 caracteres, único (`UK_pildora_codigo`). Admite nulo solo porque se añadió a una tabla existente; toda píldora importada lo trae.
-- `temario_id` (FK `FK_pildora_temario`) y `orden_temario`: nulos en las píldoras sueltas, que solo salen en el match. Índice (`temario_id`, `orden_temario`). El par no es único a propósito: al reordenar un temario se incumpliría a mitad del cambio; lo comprueba `validar.py`.
+- `temario_id` (FK `FK_pildora_temario`) y `orden_temario`: nulos en las píldoras sueltas, que solo salen en el match. Índice (`temario_id`, `orden_temario`). El par no es único a propósito: al reordenar un temario se incumpliría a mitad del cambio; lo comprueban `validar.py` y `LectorContenido`.
 - `nivel` y `version`: obligatorios, por defecto 1. `version` sube con cada cambio de texto en el repo; no es un `@Version` de JPA.
 - `licencia`: hasta 30 caracteres, sin valor por defecto: la declara el repo.
 - `tipo`: obligatorio, `CONCEPTO` (una tesis con 2-4 ideas de varios autores) o `HILO` (un tramo del hilo de un autor); por defecto `CONCEPTO`, que es lo que son las píldoras de V4. `hilo` (100): solo en las de hilo, de qué libro y capítulo sale; las de un mismo hilo van seguidas en su temario por `orden_temario`.
-- Las categorías de la píldora: `estructura` (30), `visual` (30), `aplicar_hoy` y `refuta_mito` (por defecto falso), `mito` (300), `minutos`, `hecho_por` (30), `juicio` (30) y `audio` (20, por defecto `ninguno`). Son texto sin CHECK: los valores cerrados los comprueba `validar.py`, y un valor nuevo no pide migración.
+- Las categorías de la píldora: `estructura` (30), `visual` (30), `aplicar_hoy` y `refuta_mito` (por defecto falso), `mito` (300), `minutos`, `hecho_por` (30), `juicio` (30) y `audio` (20, por defecto `ninguno`). Son texto sin CHECK: los valores cerrados los comprueban `validar.py` y también `LectorContenido`, y un valor nuevo no pide migración.
 - `audio_url` (500) y `audio_segundos`: el MP3 de «Escuchar»; nulos si `audio = 'ninguno'`.
 - La píldora ya no tiene `fuente_id`: una píldora de concepto junta varios autores, así que sus fuentes van en `pildora_fuente` y `pildora_autor`.
 - `preview_corto` pasa a ser el gancho y `contenido_completo` guarda las tarjetas unidas. `libro_origen` queda obsoleto.
 
 **`pildora_fuente` y `pildora_autor`** (V38). Las fuentes de una píldora, en orden, para el botón de fuentes. `pildora_fuente`: `pildora_id` y `fuente_id` (FK) y `orden`. `pildora_autor`: `pildora_id` (FK), `nombre` (200) y `orden`; son los autores citados sin libro propio entre las fuentes (Séneca citado por Mulligan). En las dos, (`pildora_id`, `orden`) es único (`UK_pildora_fuente_orden`, `UK_pildora_autor_orden`): al rehacerlas hay que borrar y hacer flush antes de insertar.
 
-**`pildora_tarjeta`** (V39). Las tarjetas de una píldora, que se leen una tras otra: `pildora_id` (FK), `orden` (desde 1), `texto` (`TEXT`), `tipo` (obligatorio: `NORI_APERTURA`, `CONTENIDO`, `FINAL` o `NORI_CIERRE`) y `visual_svg` (`TEXT`, el visual ya dibujado, uno como mucho por píldora; nulo casi siempre). El gancho no es una tarjeta: vive en `pildora.preview_corto`. (`pildora_id`, `orden`) es único (`UK_pildora_tarjeta_orden`): al rehacer las tarjetas hay que borrar y hacer flush antes de insertar.
+**`pildora_tarjeta`** (V39). Las tarjetas de una píldora, que se leen una tras otra: `pildora_id` (FK), `orden` (desde 1), `texto` (`TEXT`), `tipo` (obligatorio: `NORI_APERTURA`, `PREGUNTA`, `CONTENIDO`, `FINAL` o `NORI_CIERRE`) y `visual_svg` (`TEXT`, el dibujo ya hecho; nulo si la tarjeta no lleva). Una píldora lleva los dibujos que haga falta, uno por tarjeta como mucho (la portada y las de contenido). El gancho no es una tarjeta: vive en `pildora.preview_corto`. (`pildora_id`, `orden`) es único (`UK_pildora_tarjeta_orden`): al rehacer las tarjetas hay que borrar y hacer flush antes de insertar.
 
-**`reto` y `reto_opcion`** (V39). Las preguntas de opción múltiple de una píldora (3 por píldora).
+**`reto` y `reto_opcion`** (V39). Las preguntas de opción múltiple de una píldora (de 2 a 4; lo normal son 3).
 
 - `reto_id`: clave primaria. `codigo`: obligatorio, hasta 100 caracteres, único (`UK_reto_codigo`). `pildora_id`: obligatoria, FK `FK_reto_pildora`, con índice.
 - `enunciado` (500, obligatorio), `indice_correcta` (obligatorio, desde 0 sobre las opciones), `explicacion` (1000) y `activo`.
-- `inmediato` (por defecto falso): el reto que se contesta al terminar la píldora; vence en el acto y cuenta para «hecha». Los otros dos van a la bandeja al día siguiente.
+- `inmediato` (por defecto falso): el reto que se contesta al terminar la píldora; vence en el acto y cuenta para «hecha». Los demás (de 1 a 3) vuelven, por orden de `reto_id`, 1, 7 y 21 días después de leer.
 - `reto_opcion`: las opciones en orden (2 a 4), un `@ElementCollection` con clave primaria (`reto_id`, `orden`) y `texto` (300).
 
 **`lectura_pildora`** (V40). Una fila por lectura terminada.
