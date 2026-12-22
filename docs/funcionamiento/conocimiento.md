@@ -30,7 +30,7 @@ Respuesta: `{limite, pendientes, atrasados, faltan, retos}`.
 **Atrasado** = vencido **antes de hoy** (antes de que empiece el día del
 usuario); los que vencen hoy no lo son, así quien va al día sigue leyendo.
 `pendientes` y `atrasados` no pasan de 8. Con 5 o más atrasados actúa el freno
-(lo aplica T-320); `faltan` es cuántos hay que contestar para que se quite:
+(al abrir una píldora nueva, ver más abajo); `faltan` es cuántos hay que contestar para que se quite:
 0 con menos de 5 atrasados; si no, `atrasados - 4`.
 `BandejaService.estado` solo lee: lo llaman lecturas de solo lectura.
 
@@ -116,6 +116,51 @@ Quien haga una lista usa `ResumenPildoraService.resumenes(usuario, pildoras)`:
 hace las consultas una vez por lista y no una por píldora. No montes el
 resumen a mano.
 
+## Abrir una píldora (T-320)
+
+`GET /api/conocimiento/pildoras/{id}` (`PildoraService.abrir`) es **el único
+punto por el que sale el contenido**: los campos del resumen, a la misma altura,
+y `tipo`, `tarjetas`, `fuentes`, `autores`, `audioUrl`, `audioSegundos`, `leida` y
+`retoInmediato` (null si no tiene o ya está contestado; nunca lleva la correcta).
+Hay una excepción, `portadaSvg`, que viaja en `GET /pildoras/siguiente`.
+
+El orden de las comprobaciones:
+1. No existe, o está retirada y **no la ha leído**: 404 `NO_ENCONTRADO`.
+2. **Ya leída** (hay una `lectura_pildora`): se abre siempre, también retirada y
+   con el freno puesto. No se mira nada más.
+3. Su nivel sin abrir: 409 `NIVEL_CERRADO` (`faltan`).
+4. Con 5 retos atrasados o más: 409 `BANDEJA_LLENA` (`pendientes`, `limite` 5,
+   `faltan` = `pendientes - 4`). Si se dan los dos, manda `NIVEL_CERRADO`:
+   contestar retos no lo abriría.
+
+**Abrir no escribe nada**: ni fila en `usuario_pildora`, ni lectura, ni pago;
+eso es terminar la lectura (`LecturaService`). **Guardar una sin leer no la abre**:
+el freno y el candado miran solo `lectura_pildora`.
+
+## Para leer, guardar y la biblioteca (T-320)
+
+- **El match** (`GET /pildoras/siguiente`) da `{pildora (resumen o null), portadaSvg,
+  hayContenido}`: solo niveles abiertos, y sin freno. **`POST /pildoras/{id}/match`
+  ya no existe**: entregaba el contenido sin pasar por el freno.
+- **«Para leer»** (el match a la derecha): `POST /pildoras/{id}/cola` (204; la
+  primera vez suma afinidad; ya en cola o leída no cambia nada; nivel cerrado,
+  409), `DELETE /pildoras/{id}/cola` (204; cuenta como un descarte y vuelve al
+  match más adelante; si no estaba, nada) y `GET /cola` (de la que lleva más
+  tiempo a la más nueva, sin las leídas). Repetir una acción no cambia nada ni falla.
+- **Guardar** (`PUT /pildoras/{id}/guardar`) vale también sin haber leído, no
+  saca de la cola ni cambia su puesto. La **valoración** exige haber leído (400 si no).
+- **La biblioteca** (`GET /pildoras/coleccion?categoriaId=&estado=`): lista de
+  resúmenes; `estado` es `LEIDA`, `GUARDADA` o vacío (las dos); otro, 400.
+
+## Las tarjetas
+
+Tipos: `NORI_APERTURA`, `PREGUNTA`, `CONTENIDO`, `FINAL` y `NORI_CIERRE`; el
+texto sale tal cual está guardado. Cada tarjeta puede llevar `visualSvg` y una
+animación `visualAnimado` (V53, el JSON de Lottie como texto, siempre junto a su
+dibujo fijo). Todo es opcional y el número de tarjetas es libre: nada las cuenta
+ni falla porque falten. `portadaSvg` es el `visualSvg` de la apertura (null si no
+lo lleva) y no va en el resumen: pesaría en las listas.
+
 ## Errores con `motivo`
 
 `ManejadorErroresConocimiento` (solo `/api/conocimiento`, antes que
@@ -124,7 +169,7 @@ decide por el `motivo`.
 
 | Motivo | HTTP | Cuándo |
 |---|---|---|
-| `BANDEJA_LLENA` | 409 | hay retos esperando y la píldora es nueva (lleva `pendientes` y `limite`) |
+| `BANDEJA_LLENA` | 409 | 5 retos atrasados o más y la píldora es nueva (lleva `pendientes`, `limite` y `faltan`, cuántos contestar para que se quite) |
 | `NIVEL_CERRADO` | 409 | la píldora está en un nivel sin abrir |
 | `RETO_NO_PENDIENTE` | 409 | el reto no ha vencido o no es de este usuario |
 | `CLAVE_REUTILIZADA` | 409 | esa clave ya guardó otra cosa |
