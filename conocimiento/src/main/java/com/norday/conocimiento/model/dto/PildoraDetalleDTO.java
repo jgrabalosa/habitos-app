@@ -1,43 +1,25 @@
 package com.norday.conocimiento.model.dto;
 
+import com.norday.conocimiento.model.Pildora;
+
 import java.util.List;
 
-public class PildoraDetalleDTO {
+/**
+ * Una píldora abierta: los campos del resumen, a la misma altura, y todo lo
+ * que hace falta para leerla sin volver a pedir nada. {@code retoInmediato}:
+ * null si no tiene o si ya lo ha contestado.
+ */
+public record PildoraDetalleDTO(int id, String titulo, String gancho, int nivel, Integer minutos, String imagenUrl,
+                                RamaDTO rama, RutaMinimaDTO ruta, String estado, boolean guardada,
+                                String tipo, List<TarjetaDTO> tarjetas, List<FuenteDTO> fuentes,
+                                List<String> autores, String audioUrl, Integer audioSegundos, boolean leida,
+                                RetoDTO retoInmediato) {
 
-    private int pildoraId;
-    private String titulo;
-    private String contenidoCompleto;
-    private String libroOrigen;
-    private String imagenUrl;
-    private List<String> categorias; // nombres, no códigos
-    private String estado;           // VISTA o GUARDADA
-    private Integer valoracionUsuario; // null si aún no ha valorado
-    private String notaPersonalUsuario; // null si no valoró o no escribió nota
-
-    public int getPildoraId() { return pildoraId; }
-    public void setPildoraId(int pildoraId) { this.pildoraId = pildoraId; }
-
-    public String getTitulo() { return titulo; }
-    public void setTitulo(String titulo) { this.titulo = titulo; }
-
-    public String getContenidoCompleto() { return contenidoCompleto; }
-    public void setContenidoCompleto(String contenidoCompleto) { this.contenidoCompleto = contenidoCompleto; }
-
-    public String getLibroOrigen() { return libroOrigen; }
-    public void setLibroOrigen(String libroOrigen) { this.libroOrigen = libroOrigen; }
-
-    public String getImagenUrl() { return imagenUrl; }
-    public void setImagenUrl(String imagenUrl) { this.imagenUrl = imagenUrl; }
-
-    public List<String> getCategorias() { return categorias; }
-    public void setCategorias(List<String> categorias) { this.categorias = categorias; }
-
-    public String getEstado() { return estado; }
-    public void setEstado(String estado) { this.estado = estado; }
-
-    public Integer getValoracionUsuario() { return valoracionUsuario; }
-    public void setValoracionUsuario(Integer valoracionUsuario) { this.valoracionUsuario = valoracionUsuario; }
-
-    public String getNotaPersonalUsuario() { return notaPersonalUsuario; }
-    public void setNotaPersonalUsuario(String notaPersonalUsuario) { this.notaPersonalUsuario = notaPersonalUsuario; }
+    public static PildoraDetalleDTO de(PildoraResumenDTO r, Pildora pildora, List<TarjetaDTO> tarjetas,
+                                       List<FuenteDTO> fuentes, List<String> autores, boolean leida,
+                                       RetoDTO retoInmediato) {
+        return new PildoraDetalleDTO(r.id(), r.titulo(), r.gancho(), r.nivel(), r.minutos(), r.imagenUrl(),
+                r.rama(), r.ruta(), r.estado(), r.guardada(), pildora.getTipo().name(), tarjetas, fuentes, autores,
+                pildora.getAudioUrl(), pildora.getAudioSegundos(), leida, retoInmediato);
+    }
 }

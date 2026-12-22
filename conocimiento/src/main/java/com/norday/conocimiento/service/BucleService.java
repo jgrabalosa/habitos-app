@@ -6,16 +6,18 @@ import com.norday.conocimiento.model.EstadoPreferenciaCategoria;
 import com.norday.conocimiento.model.Pildora;
 import com.norday.conocimiento.model.UsuarioCategoriaPreferencia;
 import com.norday.conocimiento.model.UsuarioPildora;
-import com.norday.conocimiento.model.dto.PildoraPreviewDTO;
+import com.norday.conocimiento.model.dto.PildoraResumenDTO;
 import com.norday.conocimiento.repository.IPildoraDAO;
 import com.norday.conocimiento.repository.IUsuarioCategoriaPreferenciaDAO;
 import com.norday.conocimiento.repository.IUsuarioPildoraDAO;
 import com.norday.core.model.Usuario;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 /**
  * El bucle principal: qué píldora se le enseña al usuario a continuación.
@@ -51,10 +53,25 @@ public class BucleService {
     @Autowired
     private IUsuarioPildoraDAO usuarioPildoraDAO;
 
+    @Autowired
+    private PildorasHechasService hechasService;
+
+    @Autowired
+    private CandadoService candadoService;
+
+    @Autowired
+    private ResumenPildoraService resumenService;
+
     private final Random aleatorio = new Random();
 
-    /** @return la siguiente píldora, o null si no queda nada que servir. */
-    public PildoraPreviewDTO obtenerSiguientePildora(Usuario usuario) {
+    /**
+     * Solo de niveles abiertos. El freno no actúa aquí: elegir qué leer después
+     * no es abrir nada.
+     *
+     * @return la siguiente píldora, o null si no queda nada que servir.
+     */
+    @Transactional(readOnly = true)
+    public PildoraResumenDTO obtenerSiguientePildora(Usuario usuario) {
         List<CategoriaConPeso> elegibles = new ArrayList<>();
         for (UsuarioCategoriaPreferencia preferencia : preferenciaDAO.findByUsuario(usuario)) {
             if (preferencia.getEstado() == EstadoPreferenciaCategoria.NO_QUIERE) {
@@ -70,6 +87,9 @@ public class BucleService {
             return null;
         }
 
+        Set<Integer> cerradas = candadoService.cerradas(
+                hechasService.progreso(usuario.getUsuarioId()).hechas());
+
         // Si la categoría sorteada sale vacía se prueba la siguiente, y el
         // sorteo se repite sobre las que quedan: el peso sigue mandando en el
         // segundo intento y en el tercero, no solo en el primero.
@@ -81,13 +101,13 @@ public class BucleService {
 
             List<Pildora> poolFinal = new ArrayList<>();
             for (Pildora pildora : pool) {
-                if (puedeServirse(usuario, pildora)) {
+                if (!cerradas.contains(pildora.getPildoraId()) && puedeServirse(usuario, pildora)) {
                     poolFinal.add(pildora);
                 }
             }
 
             if (!poolFinal.isEmpty()) {
-                return aPreviewDTO(poolFinal.get(aleatorio.nextInt(poolFinal.size())));
+                return resumenService.resumen(usuario, poolFinal.get(aleatorio.nextInt(poolFinal.size())));
             }
         }
 
@@ -145,14 +165,6 @@ public class BucleService {
             orden.add(restantes.remove(elegida).categoria);
         }
         return orden;
-    }
-
-    private PildoraPreviewDTO aPreviewDTO(Pildora pildora) {
-        PildoraPreviewDTO dto = new PildoraPreviewDTO();
-        dto.setPildoraId(pildora.getPildoraId());
-        dto.setPreviewCorto(pildora.getPreviewCorto());
-        dto.setImagenUrl(pildora.getImagenUrl());
-        return dto;
     }
 
     private static class CategoriaConPeso {

@@ -4,10 +4,10 @@ import jakarta.persistence.*;
 
 /**
  * Una de las tarjetas de una píldora, que se leen una tras otra (tabla
- * pildora_tarjeta, V39): Nori abre, 5-8 de contenido según el nivel, la final
- * con la idea en una frase y Nori cierra ({@link TipoTarjeta}). El gancho no
- * es una tarjeta: vive en {@link Pildora#getPreviewCorto()}. El visual, si lo
- * hay (uno como mucho por píldora), va como SVG en la tarjeta que explica.
+ * pildora_tarjeta, V39), de los tipos de {@link TipoTarjeta}; cuántas, a gusto
+ * de cada píldora. El gancho no es una tarjeta: vive en
+ * {@link Pildora#getPreviewCorto()}. El visual, si lo hay, va como SVG en su
+ * tarjeta; el de la apertura es la portada.
  *
  * Única por (píldora, orden). Al rehacer las tarjetas de una píldora hay que
  * borrar las viejas y hacer flush antes de insertar las nuevas: Hibernate
@@ -41,9 +41,13 @@ public class PildoraTarjeta {
     @Column(name = "tipo", nullable = false, length = 20)
     private TipoTarjeta tipo = TipoTarjeta.CONTENIDO;
 
-    /** El visual dibujado (Mermaid → SVG al exportar); null casi siempre. */
+    /** El dibujo de la tarjeta, en SVG; null si no lleva. */
     @Column(name = "visual_svg", columnDefinition = "TEXT")
     private String visualSvg;
+
+    /** La animación (JSON de Lottie), solo junto a {@link #visualSvg}; null si no lleva (V53). */
+    @Column(name = "visual_animado", columnDefinition = "TEXT")
+    private String visualAnimado;
 
     // Constructor vacío — obligatorio para JPA
     public PildoraTarjeta() {}
@@ -76,6 +80,9 @@ public class PildoraTarjeta {
 
     public String getVisualSvg() { return visualSvg; }
     public void setVisualSvg(String visualSvg) { this.visualSvg = visualSvg; }
+
+    public String getVisualAnimado() { return visualAnimado; }
+    public void setVisualAnimado(String visualAnimado) { this.visualAnimado = visualAnimado; }
 
     @Override
     public String toString() {

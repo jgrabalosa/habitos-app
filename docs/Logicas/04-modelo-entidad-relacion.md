@@ -323,6 +323,8 @@ Tablas del módulo `conocimiento` para el producto mínimo. El contenido (`temar
 
 **V52.** `usuario_pildora.guardada` (`BOOLEAN NOT NULL DEFAULT FALSE`): guardar deja de ser un estado, para que terminar una lectura no saque la píldora de «Guardadas». Los estados que quedan son `DESCARTADA`, `VISTA`, `EN_COLA` y `LEIDA`; las filas `GUARDADA` de antes pasan a `VISTA` con `guardada = true`. Que una píldora esté leída sale de `lectura_pildora`, no del estado.
 
+**V53.** `pildora_tarjeta.visual_animado` (`TEXT NULL`): la animación opcional de la tarjeta (el JSON de Lottie, tal cual), siempre junto a `visual_svg`. El tipo `PREGUNTA` no necesita cambio: `tipo` es `VARCHAR(20)` sin CHECK (V39).
+
 **`aviso_conocimiento`** (V52). El aviso diario de los retos; sin fila vale lo de salida (activo, 20:00).
 
 - `usuario_id`: clave primaria y FK a `usuario` (`FK_aviso_conocimiento_usuario`, sin `ON DELETE CASCADE`: la borra `LimpiadorConocimiento`).
