@@ -138,9 +138,9 @@ public class LecturaPildoraDAO implements ILecturaPildoraDAO {
     @Override
     public List<com.norday.core.model.Usuario> findUsuariosConActividadDesde(LocalDate dia) {
         return em.createQuery(
-                        "SELECT u FROM Usuario u WHERE u.avisosApp = true AND (" +
+                        "SELECT u FROM Usuario u WHERE " +
                         "EXISTS (SELECT 1 FROM LecturaPildora l WHERE l.usuario = u AND l.dia >= :dia) OR " +
-                        "EXISTS (SELECT 1 FROM RespuestaReto rr WHERE rr.usuario = u AND rr.dia >= :dia))",
+                        "EXISTS (SELECT 1 FROM RespuestaReto rr WHERE rr.usuario = u AND rr.dia >= :dia)",
                         com.norday.core.model.Usuario.class)
                 .setParameter("dia", dia)
                 .getResultList();

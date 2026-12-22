@@ -43,7 +43,7 @@ public interface ILecturaPildoraDAO {
     boolean haReleidoOtroDia(int usuarioId);
 
     /**
-     * Los usuarios con los avisos de la app encendidos y alguna lectura o
+     * Los usuarios con alguna lectura o
      * respuesta de ese día o posterior. Solo la criba de quien puede tener racha.
      */
     List<com.norday.core.model.Usuario> findUsuariosConActividadDesde(LocalDate dia);

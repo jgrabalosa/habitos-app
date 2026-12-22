@@ -66,6 +66,8 @@ class AvisoConocimientoBarridoTest {
     @Autowired DispositivoService dispositivoService;
     @Autowired UsuarioService usuarioService;
     @Autowired IAvisoConocimientoDAO avisoDAO;
+    @Autowired com.norday.conocimiento.repository.IUsuarioRetoDAO usuarioRetoDAO;
+    @Autowired com.norday.conocimiento.repository.ILecturaPildoraDAO lecturaDAO;
     @Autowired PlatformTransactionManager transacciones;
     @PersistenceContext EntityManager em;
 
@@ -292,16 +294,53 @@ class AvisoConocimientoBarridoTest {
         noSale(id, MADRID_20_00);
     }
 
+    /** T-343: «Avisos de Norday» es de Habits; el aviso de Conocimiento solo mira el suyo. */
     @Test
-    void noSale_conLosAvisosDeLaAppApagados() {
+    void sale_conLosAvisosDeNordayDeHabitsApagados_ysiElDeConocimientoEstaEncendido() {
         int id = usuario();
         retosVencidos(id, 1);
+        aviso(id, true, LocalTime.of(20, 0));
+        apagarAvisosDeHabits(id);
+
+        sale(id, MADRID_20_00);
+    }
+
+    @Test
+    void noSale_conElDeConocimientoApagado_aunqueLosDeHabitsEstenEncendidos() {
+        int id = usuario();
+        retosVencidos(id, 1);
+        aviso(id, false, LocalTime.of(20, 0));
+
+        noSale(id, MADRID_20_00);
+    }
+
+    @Test
+    void laCribaDeRetosEnBandeja_incluyeAQuienTieneApagadosLosAvisosDeHabits() {
+        int id = usuario();
+        retosVencidos(id, 1);
+        apagarAvisosDeHabits(id);
+
+        List<Integer> ids = usuarioRetoDAO.findUsuariosConRetosEnBandeja(
+                LocalDateTime.of(2026, 11, 20, 19, 0)).stream().map(Usuario::getUsuarioId).toList();
+        assertTrue(ids.contains(id), ids.toString());
+    }
+
+    @Test
+    void laCribaDeActividad_incluyeAQuienTieneApagadosLosAvisosDeHabits() {
+        int id = usuario();
+        lectura(id, HOY.minusDays(1));
+        apagarAvisosDeHabits(id);
+
+        List<Integer> ids = lecturaDAO.findUsuariosConActividadDesde(HOY.minusDays(4)).stream()
+                .map(Usuario::getUsuarioId).toList();
+        assertTrue(ids.contains(id), ids.toString());
+    }
+
+    void apagarAvisosDeHabits(int id) {
         enTransaccion(() -> {
             em.find(Usuario.class, id).setAvisosApp(false);
             return null;
         });
-
-        noSale(id, MADRID_20_00);
     }
 
     @Test

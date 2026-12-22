@@ -748,7 +748,7 @@ Como mucho **un aviso al día** a quien usa Norday Conocimiento, a la hora que e
 
 **A quién.** Todas estas condiciones, con el día y la hora del usuario en su zona (`ZonaUsuarioService`) y el instante del barrido:
 
-- `avisosApp = true` y el aviso encendido, y `ultimo_aviso` no es hoy;
+- el aviso encendido (el interruptor de Conocimiento; «Avisos de Norday», `avisosApp`, es de Habits y aquí no cuenta, desde T-343), y `ultimo_aviso` no es hoy;
 - es su hora: la hora local entre su hora (incluida) y 60 minutos después (sin incluir), sin pasar de medianoche (con las 23:30, hasta las 23:59). El margen cubre un barrido perdido por un reinicio;
 - tiene token de Norday Conocimiento (`tokensDe(ids, AppNorday.CONOCIMIENTO)`), nunca el de otra app;
 - hoy **no** aparece en sus días con actividad (`RachaService.dias`): no ha leído ni contestado nada;

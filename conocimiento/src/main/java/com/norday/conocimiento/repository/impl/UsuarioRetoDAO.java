@@ -62,7 +62,7 @@ public class UsuarioRetoDAO implements IUsuarioRetoDAO {
     @Override
     public List<com.norday.core.model.Usuario> findUsuariosConRetosEnBandeja(LocalDateTime ahoraUtc) {
         return em.createQuery(
-                        "SELECT u FROM Usuario u WHERE u.avisosApp = true AND EXISTS (" +
+                        "SELECT u FROM Usuario u WHERE EXISTS (" +
                         "SELECT 1 FROM UsuarioReto ur JOIN ur.reto r " +
                         "WHERE ur.usuario = u AND ur.venceEn <= :ahora AND " + DE_LA_BANDEJA + ")",
                         com.norday.core.model.Usuario.class)
