@@ -455,7 +455,7 @@ Como mucho `MascotaService.COMIDAS_POR_DIA` = 3 comidas al día (3 × 15 XP = 45
 
 ### Ánimo con varias apps
 
-El ánimo (y el estado antiguo) sale de `CumplimientoCombinado` (motor), que junta los `CumplimientoDiarioPort` de cada app: `CumplimientoDiarioHabitos` y `CumplimientoDiarioEnfoque` (16-nov-2026). Solo cuentan las apps **en uso** (`enUso`): Habits, si el usuario tiene algún hábito, activo o en pausa; Focus, si tiene sesiones que cuentan en **3 días distintos** de los últimos 14 (12-dic-2026: probar Focus una vez no debe bajarle el ánimo a quien usa Habits). Si no usa ninguna, cuentan las de **uso reciente** (`usoReciente`; por defecto, lo mismo que `enUso`; Focus, alguna sesión que cuenta en los últimos 14 días): quien solo usa Focus ve a Nori moverse desde la primera sesión. Y si tampoco hay ninguna, cuentan todas.
+El ánimo (y el estado antiguo) sale de `CumplimientoCombinado` (motor), que junta los `CumplimientoDiarioPort` de cada app: `CumplimientoDiarioHabitos`, `CumplimientoDiarioEnfoque` (16-nov-2026) y `CumplimientoDiarioConocimiento` (T-322). Solo cuentan las apps **en uso** (`enUso`): Habits, si el usuario tiene algún hábito, activo o en pausa; Focus, si tiene sesiones que cuentan en **3 días distintos** de los últimos 14 (12-dic-2026: probar Focus una vez no debe bajarle el ánimo a quien usa Habits). Si no usa ninguna, cuentan las de **uso reciente** (`usoReciente`; por defecto, lo mismo que `enUso`; Focus, alguna sesión que cuenta en los últimos 14 días): quien solo usa Focus ve a Nori moverse desde la primera sesión. Y si tampoco hay ninguna, cuentan todas.
 
 | Ánimo | Cuando |
 |---|---|
@@ -465,6 +465,8 @@ El ánimo (y el estado antiguo) sale de `CumplimientoCombinado` (motor), que jun
 | dormida | lo demás |
 
 Con una sola app, el ánimo es el suyo, sin cambios: quien solo usa Habits ve a Nori igual que antes. Para Focus: `COMPLETO` con 50 minutos o más hoy (el «día de enfoque»), `EMPEZADO` con alguna sesión hoy, `AUSENTE` con 3 días seguidos o más sin sesión antes de hoy (desde la última o, si no hay, desde el alta), la misma cuenta que Habits. Focus no escribe el día completo de la mascota (`registrarDiaCompleto`): esa fecha la guarda y la restaura la reversión de Habits.
+
+Para Conocimiento (T-322), «actividad» es un día con alguna lectura o respuesta (`RachaService.dias`) y «hoy» es el del usuario. En uso: actividad en 3 días distintos de los últimos 14, contando hoy; uso reciente: alguna en esos 14. `COMPLETO` = actividad hoy y la bandeja vacía (ningún reto vencido); `EMPEZADO` = actividad hoy con retos aún en la bandeja; `AUSENTE` = 3 días enteros o más sin actividad antes de hoy (desde el último día con actividad o, si es posterior o no hay ninguno, desde el alta); `SIN_EMPEZAR`, lo demás. Solo lee: no guarda el ánimo ni llama a `registrarDiaCompleto`. Depende solo de DAOs, `RachaService`, `RelojConocimiento` y `ZonaUsuarioService`, porque `MascotaService` depende de este puerto y `PremioConocimientoService` de `MascotaService`.
 
 ### `animosSiguientes`: el ánimo de los próximos 7 días
 
@@ -488,7 +490,8 @@ Los logros están divididos entre:
 
 1. logros específicos del dominio `habitos`;
 2. logros específicos del dominio `enfoque` (Norday Focus, ver «Logros de Norday Focus»);
-3. logros genéricos del motor de gamificación.
+3. logros específicos del dominio `conocimiento` (Norday Conocimiento, ver `docs/funcionamiento/conocimiento.md`);
+4. logros genéricos del motor de gamificación.
 
 ### Contrato de `?todos=true` (T-087)
 
@@ -503,7 +506,7 @@ El dominio de hábitos decide qué código corresponde a cada evento mediante `L
 
 ### Logros de hábitos
 
-Hay **39 logros** específicos de Hábitos. Se cuentan las entradas del array `LOGROS` de `LogrosHabitosInitializer`: 3 de Inicio, 22 de Constancia, 6 de Ritmo, 5 de Volumen, 2 de Variedad y 1 de Exploración. Las migraciones V19 (textos de constancia) coinciden con el inicializador en nombre y descripción.
+Hay **43 logros** específicos de Hábitos. Se cuentan las entradas del array `LOGROS` de `LogrosHabitosInitializer`: 3 de Inicio, 26 de Constancia, 6 de Ritmo, 5 de Volumen, 2 de Variedad y 1 de Exploración. Las migraciones V19 (textos de constancia) coinciden con el inicializador en nombre y descripción.
 
 #### Inicio
 
@@ -586,7 +589,7 @@ Los de hábitos activos y categorías se comprueban al crear un hábito; los de 
 
 ### Logros genéricos del motor
 
-Hay **7 logros** genéricos del motor (`CatalogoGamificacionInitializer`):
+Hay **9 logros** genéricos del motor (`CatalogoGamificacionInitializer`):
 
 | Código | Nombre | Nivel | Puntos | Condición |
 |---|---|---|---:|---|
@@ -597,15 +600,20 @@ Hay **7 logros** genéricos del motor (`CatalogoGamificacionInitializer`):
 | `IDENTIDAD_DULCE` | Con cariño | Fácil | 250 | Consigue la identidad Dulce |
 | `MASCOTA_CRIA` | Ha salido del cascarón | Medio | 100 | Tu mascota evoluciona de huevo a cría (al ganar XP, en cría o adulta) |
 | `MASCOTA_ADULTO` | Nori ha crecido | Medio | 100 | Tu mascota evoluciona de cría a adulto (al ganar XP, adulta) |
+| `RECETARIO_3` | Paladar curioso | Fácil | 50 | Prueba 3 comidas distintas |
+| `RECETARIO_COMPLETO` | Recetario completo | Medio | 100 | Prueba todas las comidas de Nori |
 
 `IDENTIDAD_ALBA` está retirado.
 
 ### Total
 
-- **39 logros específicos de Hábitos**
+- **43 logros específicos de Hábitos**
 - **21 logros específicos de Focus**
-- **7 logros genéricos del motor**
-- **67 logros activos en el catálogo actual**: Habits ve 46 (los suyos y los genéricos) y Focus, 28
+- **9 logros específicos de Conocimiento** (ver `docs/funcionamiento/conocimiento.md`)
+- **9 logros genéricos del motor**
+- **82 logros activos en el catálogo actual**: Habits ve 52 (los suyos y los genéricos), Focus 30 y Conocimiento 18
+
+Cifras contadas contra el código (T-322): las entradas de `LOGROS` de `LogrosHabitosInitializer`, `LogrosEnfoqueInitializer` y `LogrosConocimientoInitializer`, y las activas de `CatalogoGamificacionInitializer`. Las cuentas anteriores (39 y 7) se habían quedado cortas: faltaban `RACHA_150`…`RACHA_365` y los dos `RECETARIO_*`.
 
 Los logros genéricos que salen de la lista del inicializador se desactivan en el siguiente arranque. El número puede cambiar si se añaden o retiran entradas.
 

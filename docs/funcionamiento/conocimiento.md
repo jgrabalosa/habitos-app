@@ -189,6 +189,51 @@ Ejemplo: actividad los días 1, 2 y 3 (la racha es 3 y gana un protector). Con h
 `protegidaAyer` true. Si el 5 también lee: `dias` 4, `hoyCuenta` true. Con hoy = 6
 y nada el 5, ya no queda protector y la racha vuelve a 0.
 
+## Logros y ánimo de Nori (T-322)
+
+**Logros.** Nueve, con `origenApp = conocimiento` y sin serie (`LogrosConocimientoInitializer`).
+Los mira `LogrosConocimientoService.evaluar` desde `PremioConocimientoService.pagar`, tras dar
+la XP y antes de contar los nuevos («después − antes»), así que salen en `premio.logros` y se
+guardan en la fila: un reintento con la misma clave devuelve el premio guardado y no los mira
+otra vez. Lo llaman la lectura y la respuesta, con el usuario ya bloqueado. Son logros **de
+estado**: se miran todos cada vez, así que una lectura que llega tarde también los da. No se
+retiran nunca. Sus monedas no cuentan para el tope diario y se dan aunque el tope esté alcanzado.
+
+| Código | Nombre | Categoría | Nivel | Puntos | Se da cuando |
+|---|---|---|---|---:|---|
+| `CONO_PRIMERA_PILDORA` | Primera píldora | Inicio | Fácil | 50 | hay alguna píldora **leída** |
+| `CONO_PRIMER_ACIERTO` | A la primera | Inicio | Fácil | 50 | 1 acierto en total (cuentan los repasos) |
+| `CONO_RACHA_3` | Tres días de curiosidad | Constancia | Fácil | 50 | `mejor` de la racha ≥ 3 |
+| `CONO_RACHA_7` | Una semana de curiosidad | Constancia | Medio | 100 | `mejor` ≥ 7 |
+| `CONO_RACHA_30` | Un mes de curiosidad | Constancia | Difícil | 250 | `mejor` ≥ 30 |
+| `CONO_PILDORAS_10` | Diez píldoras | Volumen | Medio | 100 | 10 píldoras **hechas** |
+| `CONO_50_ACIERTOS` | Memoria en forma | Volumen | Medio | 100 | 50 aciertos en total |
+| `CONO_NIVEL_COMPLETO` | Nivel completo | Volumen | Medio | 100 | alguna ruta con un nivel cuyas píldoras están todas hechas |
+| `CONO_TRES_RAMAS` | Tres ramas | Variedad | Medio | 100 | hechas en 3 ramas principales distintas |
+
+La racha es la que enseña Hoy, con sus protectores (`RachaService.de(usuario).mejor()`): un día
+salvado no suma pero no la corta. Es la mejor y no la de hoy, para que cuente la lectura que
+llega tarde y rellena un hueco. Una leída sin hacer (reto inmediato pendiente) no cuenta para
+`CONO_PILDORAS_10`, `CONO_TRES_RAMAS` ni `CONO_NIVEL_COMPLETO`.
+
+**Ánimo.** `CumplimientoDiarioConocimiento` es el puerto de Conocimiento para
+`CumplimientoCombinado`. «Actividad» = un día con alguna lectura o respuesta. Solo lee; no guarda
+nada ni llama a `registrarDiaCompleto`. Constantes en `ParametrosConocimiento`: `DIAS_EN_USO = 14`,
+`DIAS_CON_ACTIVIDAD_PARA_EN_USO = 3`, `DIAS_SIN_ACTIVIDAD_PARA_AUSENTE = 3`.
+
+| Método | Respuesta |
+|---|---|
+| `enUso` | actividad en 3 días distintos de los últimos 14 (contando hoy) |
+| `usoReciente` | alguna actividad en esos 14 días |
+| `comoVaHoy` | `COMPLETO`: actividad hoy y bandeja vacía; `EMPEZADO`: actividad hoy con retos aún en la bandeja; `AUSENTE`: 3 días enteros o más sin actividad antes de hoy, desde el último día con actividad o desde el alta si es posterior o no hay ninguno; `SIN_EMPEZAR`: lo demás |
+| `hoyCumplido` | `comoVaHoy == COMPLETO` |
+| `comoVaLosProximosDias` | la misma cuenta de ausencia para cada día siguiente sin más actividad |
+
+Un usuario que no existe: `false` y `SIN_EMPEZAR`. **Dependencias:** solo DAOs, `RachaService`,
+`RelojConocimiento` y `ZonaUsuarioService`. `MascotaService` depende de este puerto y
+`PremioConocimientoService` de `MascotaService`: inyectar aquí `PremioConocimientoService`,
+`BandejaService` o `RespuestaService` cerraría un ciclo y el servidor no arrancaría.
+
 ## Las tarjetas
 
 Tipos: `NORI_APERTURA`, `PREGUNTA`, `CONTENIDO`, `FINAL` y `NORI_CIERRE`; el
