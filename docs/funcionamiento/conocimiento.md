@@ -183,6 +183,24 @@ el freno y el candado miran solo `lectura_pildora`.
 - **La biblioteca** (`GET /pildoras/coleccion?categoriaId=&estado=`): lista de
   resúmenes; `estado` es `LEIDA`, `GUARDADA` o vacío (las dos); otro, 400.
 
+## Las tres primeras portadas (T-350)
+
+`GET /api/conocimiento/pildoras/primeras` da a quien entra por primera vez las
+portadas entre las que elegir su primera píldora:
+`{"pildoras": [{"pildora": <resumen>, "portadaSvg": "<svg…>" | null}]}`, con la
+lista siempre presente (vacía si no hay nada) y `portadaSvg` `null` presente si no
+hay dibujo.
+
+- **Una por rama** de las que el usuario tiene en `QUIERE`, por el orden de la
+  rama, **tres como mucho**. De cada rama, la primera de `findNuevasDeNivelUno`
+  (mismo criterio y orden que el match y Hoy: ni leídas, ni descartadas, ni
+  inactivas, solo nivel 1). Una rama sin píldoras no deja hueco: sale lo que haya.
+- **Solo lee** (`PildoraService.primeras`, `readOnly`): no crea ni reprograma nada.
+  La app lo pide una vez por usuario; si falla o llegan menos de dos, sigue como hoy.
+- La elegida se abre con `GET /pildoras/{id}` y las otras van a «Para leer» con
+  `POST /pildoras/{id}/cola`: son de nivel 1, así que las tres se pueden abrir.
+- No choca con `/{id}`: Spring prefiere la ruta literal.
+
 ## Hoy y la racha (T-321)
 
 `GET /api/conocimiento/hoy` pinta la primera pestaña con una sola llamada:
