@@ -131,6 +131,12 @@ Si acaba en `ENSAYO: no se ha guardado nada.` y las cuentas son las esperadas, l
 mismo sin `--simular`: tiene que acabar en `IMPORTADO.`. En producción, con el
 backup hecho, desde `/opt/norday-backend` y sin el `--spring.profiles.active`.
 
+**La primera vez, antes de importar,** se borran las tres ramas (`FILOSOFIA`,
+`HISTORIA`, `CIENCIA`) y las seis píldoras de prueba sin `codigo` que se metieron
+a mano en su día: el importador no las toca, y la app enseñaría Filosofía repetida
+y píldoras vacías en Match. En producción siguen (mirado el 22-dic-2026: nadie las
+ha leído ni las tiene en sus preferencias).
+
 ## Cómo se comprueba que arrancó
 
 Mirando la **hora** de la línea `Started NordayApplication` en el log:
