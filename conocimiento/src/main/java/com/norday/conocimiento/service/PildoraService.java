@@ -12,6 +12,8 @@ import com.norday.conocimiento.model.UsuarioPildora;
 import com.norday.conocimiento.model.dto.FuenteDTO;
 import com.norday.conocimiento.model.dto.PildoraDetalleDTO;
 import com.norday.conocimiento.model.dto.PildoraResumenDTO;
+import com.norday.conocimiento.model.dto.PrimeraDTO;
+import com.norday.conocimiento.model.dto.PrimerasDTO;
 import com.norday.conocimiento.model.dto.RetoDTO;
 import com.norday.conocimiento.model.dto.TarjetaDTO;
 import com.norday.conocimiento.repository.IContenidoPildoraDAO;
@@ -29,6 +31,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -40,6 +45,9 @@ public class PildoraService {
 
     /** Guardar es la señal fuerte: el usuario dice que quiere volver a esto. */
     private static final double AFINIDAD_GUARDAR = 5;
+
+    /** Portadas que se ofrecen para elegir la primera píldora. */
+    private static final int MAX_PRIMERAS = 3;
 
     @Autowired private IUsuarioDAO usuarioDAO;
     @Autowired private IPildoraDAO pildoraDAO;
@@ -93,6 +101,35 @@ public class PildoraService {
     /** El dibujo de la portada, que se ve antes de abrirla (el match y Hoy); null si no tiene. */
     public String portadaSvg(int pildoraId) {
         return contenidoDAO.findPortadaSvg(pildoraId);
+    }
+
+    /**
+     * Las portadas entre las que elige su primera píldora quien entra por primera
+     * vez: la primera nueva de nivel 1 de cada rama en QUIERE (el mismo criterio y
+     * orden que el match y Hoy), tres como mucho. Solo lee.
+     */
+    @Transactional(readOnly = true)
+    public PrimerasDTO primeras(Usuario usuario) {
+        List<Pildora> nuevas = pildoraDAO.findNuevasDeNivelUno(usuario.getUsuarioId(), Integer.MAX_VALUE);
+        Map<Integer, Integer> ramaDe = new HashMap<>();
+        for (PildoraCategoria principal : pildoraDAO.findPrincipales(
+                nuevas.stream().map(Pildora::getPildoraId).toList())) {
+            ramaDe.put(principal.getPildora().getPildoraId(), principal.getCategoria().getCategoriaId());
+        }
+        // Llegan por el orden de la rama: la primera de cada una es la que se queda.
+        Map<Integer, Pildora> primeraDeRama = new LinkedHashMap<>();
+        for (Pildora pildora : nuevas) {
+            Integer rama = ramaDe.get(pildora.getPildoraId());
+            if (rama != null) {
+                primeraDeRama.putIfAbsent(rama, pildora);
+            }
+        }
+        List<Pildora> elegidas = primeraDeRama.values().stream().limit(MAX_PRIMERAS).toList();
+        List<PrimeraDTO> primeras = new ArrayList<>();
+        for (PildoraResumenDTO resumen : resumenService.resumenes(usuario, elegidas)) {
+            primeras.add(new PrimeraDTO(resumen, portadaSvg(resumen.id())));
+        }
+        return new PrimerasDTO(primeras);
     }
 
     private void comprobarNivel(Usuario usuario, Pildora pildora) {

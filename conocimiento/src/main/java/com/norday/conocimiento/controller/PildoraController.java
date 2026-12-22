@@ -45,6 +45,15 @@ public class PildoraController {
         return ResponseEntity.ok(respuesta);
     }
 
+    /**
+     * Las portadas entre las que elegir la primera píldora. Solo lee. Es una
+     * ruta literal: Spring la prefiere a {@code /{id}}.
+     */
+    @GetMapping("/primeras")
+    public ResponseEntity<?> primeras(Authentication authentication) {
+        return ResponseEntity.ok(pildoraService.primeras(usuarioDelToken.usuario(authentication)));
+    }
+
     /** 409 BANDEJA_LLENA o NIVEL_CERRADO si es nueva y no toca. */
     @GetMapping("/{id}")
     public ResponseEntity<?> abrir(@PathVariable int id, Authentication authentication) {
