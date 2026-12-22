@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" role="img">
+  <title>A la izquierda, hilos sueltos: miga tierna. A la derecha, los mismos hilos en filas: miga dura</title>
+  <g fill="none" stroke-width="4" stroke-linecap="round">
+    <path d="M24 60 C50 20 70 110 100 50 S130 90 136 40 M24 100 C60 130 70 60 96 110 S120 80 136 116 M30 80 C60 70 90 100 130 74" stroke="currentColor"/>
+    <path d="M184 44 H296 M184 68 H296 M184 92 H296 M184 116 H296" stroke="#D9663F"/>
+  </g>
+  <g font-family="sans-serif" font-size="15" text-anchor="middle">
+    <text x="80" y="160" fill="currentColor">Recién hecho</text>
+    <text x="240" y="160" fill="#D9663F">Mañana</text>
+  </g>
+</svg>
