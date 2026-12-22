@@ -10,6 +10,9 @@ public interface IContenidoPildoraDAO {
 
     List<PildoraTarjeta> findTarjetas(int pildoraId);
 
+    /** El dibujo de la tarjeta de apertura; null si no hay apertura o no lleva dibujo. */
+    String findPortadaSvg(int pildoraId);
+
     /** Con la fuente cargada. */
     List<PildoraFuente> findFuentes(int pildoraId);
 

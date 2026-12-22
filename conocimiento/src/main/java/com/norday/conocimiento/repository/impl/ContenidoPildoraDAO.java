@@ -27,6 +27,18 @@ public class ContenidoPildoraDAO implements IContenidoPildoraDAO {
     }
 
     @Override
+    public String findPortadaSvg(int pildoraId) {
+        return em.createQuery(
+                        "SELECT t.visualSvg FROM PildoraTarjeta t WHERE t.pildora.pildoraId = :id " +
+                        "AND t.tipo = com.norday.conocimiento.model.TipoTarjeta.NORI_APERTURA " +
+                        "AND t.visualSvg IS NOT NULL ORDER BY t.orden",
+                        String.class)
+                .setParameter("id", pildoraId)
+                .setMaxResults(1)
+                .getResultStream().findFirst().orElse(null);
+    }
+
+    @Override
     public List<PildoraFuente> findFuentes(int pildoraId) {
         return em.createQuery(
                         "SELECT f FROM PildoraFuente f JOIN FETCH f.fuente " +
