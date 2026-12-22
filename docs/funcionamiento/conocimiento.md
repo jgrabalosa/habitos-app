@@ -186,12 +186,20 @@ el freno y el candado miran solo `lectura_pildora`.
 ## Hoy y la racha (T-321)
 
 `GET /api/conocimiento/hoy` pinta la primera pestaña con una sola llamada:
-`{siguiente, portadaSvg, motivo, bandeja{pendientes,limite,faltan},
+`{siguiente, portadaSvg, motivo, bandeja{pendientes,limite,faltan,primero},
 racha{dias,hoyCuenta,protectores,protegidaAyer}, rutaEnCurso{id,titulo,hechas,total},
 hechasHoy}`, con los `null` presentes. **Solo lee** (`HoyConocimientoService`):
 no bloquea, no reprograma retos (usa `BandejaService.estado`, nunca `bandeja`) y
 no crea filas; dos llamadas a la vez dan lo mismo. El servicio se llama así
 porque `habitos` ya tiene un `HoyService`.
+
+- **`bandeja.primero`** (T-345) es el reto que espera, para enseñarlo en grande:
+  `{pildoraId, titulo, leidaEl, rama, portadaSvg}`, con `leidaEl` en `yyyy-MM-dd`
+  o `null`, `rama` como en el resumen y `portadaSvg` `null` si la píldora no tiene
+  dibujo. Es el vencido más antiguo (`findVencidos(..., 1)`), el mismo que será el
+  primero de `GET /bandeja`. Sin pendientes es `null` y sigue presente en el JSON.
+  No lleva enunciado, opciones ni respuesta correcta. Es un campo añadido: la app
+  instalada lo ignora.
 
 - **La ruta en curso** es la ruta activa de la lectura más reciente (`MAX(leidaEn)`,
   y `MAX(id)` si empatan) que aún no está entera (`hechas < total`); si esa

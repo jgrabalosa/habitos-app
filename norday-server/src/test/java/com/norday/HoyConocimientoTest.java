@@ -421,12 +421,82 @@ class HoyConocimientoTest {
 
         pedir()
                 .andExpect(jsonPath("$.bandeja.pendientes").value(8))
-                .andExpect(jsonPath("$.bandeja.faltan").value(4));
+                .andExpect(jsonPath("$.bandeja.faltan").value(4))
+                .andExpect(jsonPath("$.bandeja.primero.pildoraId").isNumber());
         pedir().andExpect(jsonPath("$.bandeja.pendientes").value(8));
 
         em.flush();
         em.clear();
         assertEquals(antes, estadoDeLasFilas());
+    }
+
+    // --- 8b. El primer reto (T-345) ---
+
+    @Test
+    void sinVencidos_primeroEsNuloYEstaPresente() throws Exception {
+        pedir()
+                .andExpect(jsonPath("$.bandeja", hasKey("primero")))
+                .andExpect(jsonPath("$.bandeja.primero").value(nullValue()));
+    }
+
+    @Test
+    void conDosVencidos_primeroEsElMasAntiguo_yEsElMismoQueLaBandeja() throws Exception {
+        Pildora antigua = pildora(null, 1);
+        Pildora reciente = pildora(null, 1);
+        principal(antigua);
+        PildoraTarjeta apertura = new PildoraTarjeta(antigua, 1, "Apertura de prueba", TipoTarjeta.NORI_APERTURA);
+        apertura.setVisualSvg("<svg id=\"portada-reto\"/>");
+        em.persist(apertura);
+        vencidoDe(reciente, usuario, LocalDateTime.of(2026, 11, 20, 10, 0));
+        vencidoDe(antigua, usuario, LocalDateTime.of(2026, 11, 19, 10, 0));
+        leerEn(antigua, HOY.minusDays(2), LocalDateTime.of(2026, 11, 19, 9, 0));
+        em.flush();
+        em.clear();
+
+        pedir()
+                .andExpect(jsonPath("$.bandeja.pendientes").value(2))
+                .andExpect(jsonPath("$.bandeja.primero.pildoraId").value(antigua.getPildoraId()))
+                .andExpect(jsonPath("$.bandeja.primero.titulo").value(antigua.getTitulo()))
+                .andExpect(jsonPath("$.bandeja.primero.leidaEl").value("2026-11-19"))
+                .andExpect(jsonPath("$.bandeja.primero.rama.codigo").value(rama.getCodigo()))
+                .andExpect(jsonPath("$.bandeja.primero.portadaSvg").value("<svg id=\"portada-reto\"/>"))
+                .andExpect(jsonPath("$.bandeja.primero.enunciado").doesNotExist())
+                .andExpect(jsonPath("$.bandeja.primero.opciones").doesNotExist())
+                .andExpect(jsonPath("$.bandeja.primero.indiceCorrecta").doesNotExist());
+
+        mockMvc.perform(get("/api/conocimiento/bandeja").header("Authorization", token(usuario)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.retos[0].pildora.id").value(antigua.getPildoraId()));
+    }
+
+    @Test
+    void sinDibujo_portadaSvgEsNula_yElRestoSale() throws Exception {
+        Pildora p = pildora(null, 1);
+        principal(p);
+        vencidoDe(p, usuario, LocalDateTime.of(2026, 11, 19, 10, 0));
+        em.flush();
+        em.clear();
+
+        pedir()
+                .andExpect(jsonPath("$.bandeja.primero.pildoraId").value(p.getPildoraId()))
+                .andExpect(jsonPath("$.bandeja.primero.titulo").value(p.getTitulo()))
+                .andExpect(jsonPath("$.bandeja.primero.leidaEl").value(nullValue()))
+                .andExpect(jsonPath("$.bandeja.primero.rama.codigo").value(rama.getCodigo()))
+                .andExpect(jsonPath("$.bandeja.primero", hasKey("portadaSvg")))
+                .andExpect(jsonPath("$.bandeja.primero.portadaSvg").value(nullValue()));
+    }
+
+    @Test
+    void elVencidoDeOtroUsuarioNoSale() throws Exception {
+        Usuario otro = nuevoUsuario("c");
+        Pildora p = pildora(null, 1);
+        vencidoDe(p, otro, LocalDateTime.of(2026, 11, 19, 10, 0));
+        em.flush();
+        em.clear();
+
+        pedir()
+                .andExpect(jsonPath("$.bandeja.pendientes").value(0))
+                .andExpect(jsonPath("$.bandeja.primero").value(nullValue()));
     }
 
     // --- 9. 401 ---
@@ -466,6 +536,11 @@ class HoyConocimientoTest {
             em.persist(reto);
             em.persist(new UsuarioReto(u, reto, venceEn.plusMinutes(i)));
         }
+    }
+
+    private void vencidoDe(Pildora p, Usuario quien, LocalDateTime venceEn) {
+        Reto reto = reto(em.find(Pildora.class, p.getPildoraId()), false);
+        em.persist(new UsuarioReto(em.find(Usuario.class, quien.getUsuarioId()), reto, venceEn));
     }
 
     /**

@@ -64,6 +64,13 @@ public class ResumenPildoraService {
         return resumenes;
     }
 
+    /** La rama principal de una píldora, montada igual que en el resumen. Null si no tiene. */
+    @Transactional(readOnly = true)
+    public RamaDTO rama(Pildora pildora) {
+        List<PildoraCategoria> principales = pildoraDAO.findPrincipales(List.of(pildora.getPildoraId()));
+        return RamaDTO.de(principales.isEmpty() ? null : principales.get(0).getCategoria());
+    }
+
     public PildoraResumenDTO resumen(Usuario usuario, Pildora pildora) {
         return resumenes(usuario, List.of(pildora)).get(0);
     }
