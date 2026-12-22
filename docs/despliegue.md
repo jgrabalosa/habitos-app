@@ -118,8 +118,9 @@ VPS hacen falta dos cosas:
 Las píldoras se cargan con `importar-contenido` (qué hace, en
 `docs/funcionamiento/contenido-conocimiento.md`), **después** de desplegar, con el
 servicio en marcha y desde su carpeta. Sin ellas la app no tiene ramas y no deja
-entrar. La carpeta del contenido se copia a `/root/contenido`; no está en este
-repositorio. En staging:
+entrar. La carpeta del contenido (un repositorio privado) se copia entera a
+`/root/contenido`, borrando antes la que hubiera: lo que sobre de una copia vieja
+se importaría también. En staging:
 
 ```bash
 cd /opt/norday-backend-staging
@@ -195,9 +196,11 @@ _Al día el 21-dic-2026._
 | Producción | `6447763` | V51 | 20-dic-2026, 20:39 (Habits 2.1 y Focus) |
 | Staging | `bf1f9d6` | V51 | 20-dic-2026, 19:01 (el mismo código; solo cambian `.md`) |
 
-`main` solo añade documentación sobre `6447763`: **no hay nada pendiente de
-desplegar**. La siguiente migración libre es la V52. **Con la V50 aplicada no
-se vuelve a un jar anterior**: si algo falla, se arregla hacia delante o se
+`main` solo añade documentación sobre `6447763`. **Pendiente de desplegar:**
+Norday Conocimiento (rama `wip-conocimiento`), con la **V52** (guardar aparte del
+estado, el aviso diario) y la **V53** (las animaciones); después de desplegarlo
+se importa el contenido (arriba). La siguiente migración libre es la V54. **Con la
+V50 aplicada no se vuelve a un jar anterior, ni con la V52**: si algo falla, se arregla hacia delante o se
 restaura un backup (`docs/backups.md`).
 
 `version_app` en producción (21-dic-2026): `habitos`, mínima 13 y recomendada

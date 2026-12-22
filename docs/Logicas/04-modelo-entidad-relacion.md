@@ -265,7 +265,7 @@ El resultado del aporte se apunta con precedencia: `PENDIENTE` lo acepta todo; d
 
 Deshacer en Norday Habits el registro que creó una sesión no toca la sesión: sus columnas `*_aportad*` se quedan como estaban (limitación conocida, ver 03).
 
-### Norday Conocimiento (V38-V41)
+### Norday Conocimiento (V38-V41, V52 y V53)
 
 Tablas del módulo `conocimiento` para el producto mínimo. El contenido (`temario`, `fuente`, `pildora_fuente`, `pildora_autor`, `pildora_tarjeta`, `reto`, `reto_opcion` y las columnas nuevas de `pildora`) llega del repo `norday_conocimiento_contenido` por un importador que actualiza por `codigo`, nunca por id, y que **retira, nunca borra**: lo que sale del repo pasa a `activo`/`activa = false`, porque las filas de los usuarios siguen apuntando a ello. Las tablas por usuario (`lectura_pildora`, `usuario_reto` y `respuesta_reto`) cuelgan de `usuario` con FK `NOT NULL` y sin cascada.
 

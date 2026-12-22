@@ -464,7 +464,11 @@ flowchart TD
     Habitos --> Adaptadores[DestinoMinutosHabitos, CumplimientoDiarioHabitos]
     Adaptadores -. implementan .-> Puertos
 
-    Conocimiento --> Pildoras[Píldoras, preferencias y valoraciones]
+    Conocimiento --> Pildoras[Rutas, píldoras y lecturas]
+    Conocimiento --> Retos[Retos, bandeja, racha y aviso]
+    Conocimiento --> Contenido[Importador del contenido]
+    Conocimiento --> AdaptadorCono[CumplimientoDiarioConocimiento]
+    AdaptadorCono -. implementa .-> Puertos
 
     Enfoque --> Sesiones[Sesiones, resumen e historial]
     Sesiones -. usan .-> Puertos
