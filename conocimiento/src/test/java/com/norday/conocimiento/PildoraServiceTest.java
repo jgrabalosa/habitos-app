@@ -10,6 +10,8 @@ import com.norday.conocimiento.service.PildoraService;
 import com.norday.conocimiento.service.PreferenciaCategoriaService;
 import com.norday.conocimiento.service.RelojConocimiento;
 import com.norday.core.model.Usuario;
+import com.norday.core.repository.IUsuarioDAO;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -41,8 +43,16 @@ class PildoraServiceTest {
     @Mock
     private RelojConocimiento reloj;
 
+    @Mock
+    private IUsuarioDAO usuarioDAO;
+
     @InjectMocks
     private PildoraService pildoraService;
+
+    @BeforeEach
+    void usuarioBloqueable() {
+        when(usuarioDAO.bloquear(1)).thenReturn(true);
+    }
 
     @Test
     void elPrimerDescarteCreaLaFilaConUnStrike() {
@@ -101,15 +111,19 @@ class PildoraServiceTest {
     }
 
     @Test
-    void noSePuedeGuardarLoQueNoSeHaLeido() {
+    void guardarUnaSinLeerLaDejaGuardadaPeroNoLeida() {
         Usuario usuario = new Usuario();
         usuario.setUsuarioId(1);
 
+        when(pildoraDAO.findById(50)).thenReturn(pildoraActiva(50));
         when(usuarioPildoraDAO.findByUsuarioYPildora(usuario, 50)).thenReturn(null);
 
-        assertThrows(IllegalArgumentException.class,
-                () -> pildoraService.guardar(usuario, 50, true));
-        verify(preferenciaCategoriaService, never()).sumarAfinidad(any(), anyInt(), anyDouble());
+        pildoraService.guardar(usuario, 50, true);
+
+        ArgumentCaptor<UsuarioPildora> guardada = ArgumentCaptor.forClass(UsuarioPildora.class);
+        verify(usuarioPildoraDAO).save(guardada.capture());
+        assertTrue(guardada.getValue().isGuardada());
+        assertEquals(EstadoPildora.VISTA, guardada.getValue().getEstado());
     }
 
     private Pildora pildoraActiva(int id) {
