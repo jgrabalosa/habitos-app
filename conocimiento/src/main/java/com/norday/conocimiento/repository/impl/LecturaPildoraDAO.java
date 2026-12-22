@@ -111,6 +111,18 @@ public class LecturaPildoraDAO implements ILecturaPildoraDAO {
     }
 
     @Override
+    public boolean haReleidoOtroDia(int usuarioId) {
+        return !em.createQuery(
+                        "SELECT l.pildora.pildoraId FROM LecturaPildora l " +
+                        "WHERE l.usuario.usuarioId = :usuarioId " +
+                        "GROUP BY l.pildora.pildoraId HAVING COUNT(DISTINCT l.dia) > 1",
+                        Integer.class)
+                .setParameter("usuarioId", usuarioId)
+                .setMaxResults(1)
+                .getResultList().isEmpty();
+    }
+
+    @Override
     public List<com.norday.core.model.Usuario> findUsuariosConActividadDesde(LocalDate dia) {
         return em.createQuery(
                         "SELECT u FROM Usuario u WHERE u.avisosApp = true AND (" +

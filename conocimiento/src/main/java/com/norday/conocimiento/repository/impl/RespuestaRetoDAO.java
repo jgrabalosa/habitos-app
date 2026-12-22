@@ -105,13 +105,47 @@ public class RespuestaRetoDAO implements IRespuestaRetoDAO {
         return new int[]{((Number) fila[0]).intValue(), ((Number) fila[1]).intValue()};
     }
 
+    /**
+     * SQL nativo por las ventanas: el día de la respuesta anterior a ese reto y
+     * si alguna de las anteriores fue un fallo. La última lectura de la píldora
+     * solo se busca para los aciertos que ya pasan el corte de días.
+     */
     @Override
-    public long contarAciertos(int usuarioId) {
-        return em.createQuery(
-                        "SELECT COUNT(r) FROM RespuestaReto r " +
-                        "WHERE r.usuario.usuarioId = :usuarioId AND r.acierto = true",
-                        Long.class)
+    public ResumenRespuestas resumenParaLogros(int usuarioId, int dias) {
+        Object[] fila = (Object[]) em.createNativeQuery("""
+                        WITH ordenadas AS (
+                            SELECT r.reto_id, r.acierto, r.dia, r.respondida_en, t.pildora_id, t.inmediato,
+                                   LAG(r.dia) OVER orden AS dia_anterior,
+                                   COUNT(*) FILTER (WHERE NOT r.acierto) OVER orden AS fallos
+                            FROM respuesta_reto r JOIN reto t ON t.reto_id = r.reto_id
+                            WHERE r.usuario_id = :usuarioId
+                            WINDOW orden AS (PARTITION BY r.reto_id ORDER BY r.respondida_en, r.id)
+                        ), miradas AS (
+                            SELECT o.*, CASE
+                                WHEN o.acierto AND NOT o.inmediato
+                                     AND (o.dia_anterior IS NULL OR o.dia - o.dia_anterior >= :dias)
+                                THEN COALESCE(o.dia - (
+                                    SELECT MAX(l.dia) FROM lectura_pildora l
+                                    WHERE l.usuario_id = :usuarioId AND l.pildora_id = o.pildora_id
+                                      AND l.leida_en <= o.respondida_en) >= :dias, FALSE)
+                                ELSE FALSE END AS recordado
+                            FROM ordenadas o
+                        )
+                        SELECT COUNT(*) FILTER (WHERE acierto),
+                               COUNT(*) FILTER (WHERE acierto AND NOT inmediato),
+                               COUNT(*) FILTER (WHERE acierto AND fallos > 0),
+                               COUNT(DISTINCT reto_id) FILTER (WHERE recordado),
+                               COUNT(*) FILTER (WHERE recordado AND dia_anterior IS NULL)
+                        FROM miradas
+                        """)
                 .setParameter("usuarioId", usuarioId)
+                .setParameter("dias", dias)
                 .getSingleResult();
+        return new ResumenRespuestas(numero(fila[0]), numero(fila[1]), numero(fila[2]), numero(fila[3]),
+                numero(fila[4]));
+    }
+
+    private static long numero(Object valor) {
+        return ((Number) valor).longValue();
     }
 }

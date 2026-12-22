@@ -220,7 +220,7 @@ class CimientosConocimientoTest {
         assertEquals(List.of(HOY, HOY.minusDays(2)), respuestaDAO.findDias(id));
         assertArrayEquals(new int[]{5, 1}, respuestaDAO.premiadoDelDia(id, HOY));
         assertArrayEquals(new int[]{0, 0}, respuestaDAO.premiadoDelDia(id, HOY.minusDays(1)));
-        assertEquals(2, respuestaDAO.contarAciertos(id));
+        assertEquals(2, respuestaDAO.resumenParaLogros(id, 7).aciertos());
         assertEquals(acierto.getId(), respuestaDAO.findByClave(claveRespuesta).getId());
     }
 

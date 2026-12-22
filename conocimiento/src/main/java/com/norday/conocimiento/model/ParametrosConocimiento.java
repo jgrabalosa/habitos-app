@@ -48,6 +48,17 @@ public final class ParametrosConocimiento {
     public static final int DIAS_CON_ACTIVIDAD_PARA_EN_USO = 3;
     public static final int DIAS_SIN_ACTIVIDAD_PARA_AUSENTE = 3;
 
+    /**
+     * Logros: un nivel cuenta como completo si tiene al menos estas píldoras, y
+     * una ruta, si tiene al menos estas. Con una sola píldora por nivel, el
+     * logro saltaría con la primera lectura.
+     */
+    public static final int MINIMO_NIVEL_PARA_LOGRO = 3;
+    public static final int MINIMO_RUTA_PARA_LOGRO = 5;
+
+    /** Logros: un reto está «recordado» si se acierta tras estos días sin verlo ni leer su píldora. */
+    public static final int DIAS_PARA_RECORDAR = 7;
+
     /** Lo más antigua que puede llegar una lectura (la cola sin conexión). */
     public static final Duration ANTIGUEDAD_MAXIMA_LECTURA = Duration.ofDays(7);
 

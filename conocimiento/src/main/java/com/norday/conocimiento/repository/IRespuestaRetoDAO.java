@@ -35,6 +35,18 @@ public interface IRespuestaRetoDAO {
     /** Lo pagado por las respuestas de ese día: {monedas, xp}. */
     int[] premiadoDelDia(int usuarioId, LocalDate dia);
 
-    /** Cuántas respuestas acertadas tiene, contando las repetidas del mismo reto. */
-    long contarAciertos(int usuarioId);
+    /**
+     * Lo que cuentan los logros de las respuestas del usuario.
+     *
+     * @param aciertos       respuestas acertadas, contando las repetidas del mismo reto.
+     * @param repasos        de ellas, las de retos que no son el inmediato.
+     * @param delFallo       aciertos en un reto que antes había fallado.
+     * @param recordados     retos distintos (sin el inmediato) acertados alguna vez tras
+     *                       {@code dias} días o más sin contestarlos ni leer su píldora.
+     * @param aLaPrimera     de ellos, los acertados así la primera vez que se contestaban.
+     */
+    record ResumenRespuestas(long aciertos, long repasos, long delFallo, long recordados, long aLaPrimera) {}
+
+    /** El resumen para los logros, en una sola consulta. */
+    ResumenRespuestas resumenParaLogros(int usuarioId, int dias);
 }

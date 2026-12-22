@@ -9,6 +9,8 @@ import java.util.Set;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CalculoRachaTest {
 
@@ -103,5 +105,18 @@ class CalculoRachaTest {
     @Test
     void losDiasFuturosNoCuentan() {
         esperar(CalculoRacha.calcular(dias(1, 2, 9), dia(2)), 2, true, 0, false, 2);
+    }
+
+    @Test
+    void haVuelto_conTresDiasEnterosFuera_noConDos() {
+        assertFalse(CalculoRacha.haVuelto(dias(1, 4), dia(4), 3));
+        assertTrue(CalculoRacha.haVuelto(dias(1, 5), dia(5), 3));
+    }
+
+    @Test
+    void haVuelto_noCuentaLosDiasPosterioresAHoy_niUnSoloDia() {
+        assertFalse(CalculoRacha.haVuelto(dias(1, 9), dia(4), 3));
+        assertFalse(CalculoRacha.haVuelto(dias(1), dia(9), 3));
+        assertFalse(CalculoRacha.haVuelto(dias(), dia(9), 3));
     }
 }

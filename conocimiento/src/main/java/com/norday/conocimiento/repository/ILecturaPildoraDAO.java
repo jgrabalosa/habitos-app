@@ -36,6 +36,9 @@ public interface ILecturaPildoraDAO {
     /** Los días con alguna lectura, sin repetir, del más nuevo al más antiguo. */
     List<LocalDate> findDias(int usuarioId);
 
+    /** Si ha leído alguna píldora en dos días distintos o más. */
+    boolean haReleidoOtroDia(int usuarioId);
+
     /**
      * Los usuarios con los avisos de la app encendidos y alguna lectura o
      * respuesta de ese día o posterior. Solo la criba de quien puede tener racha.

@@ -120,7 +120,7 @@ public class PremioConocimientoService {
         }
         // Logros de estado, con la fila y la XP ya dadas. Sus monedas no
         // cuentan para el tope diario y se dan aunque el tope esté alcanzado.
-        logrosService.evaluar(usuario);
+        logrosService.evaluar(usuario, antes);
         List<String> logros = new ArrayList<>(codigosDeLogros(usuario));
         logros.removeAll(antes);
         return new Premio(monedas, xp, List.copyOf(logros),
@@ -133,9 +133,7 @@ public class PremioConocimientoService {
     }
 
     private Set<String> codigosDeLogros(Usuario usuario) {
-        Set<String> codigos = new LinkedHashSet<>();
-        logroService.logrosDeUsuario(usuario).forEach(ul -> codigos.add(ul.getLogro().getCodigo()));
-        return codigos;
+        return new LinkedHashSet<>(logroService.codigosDeUsuario(usuario.getUsuarioId()));
     }
 
     private static String textoDeLogros(List<String> logros) {

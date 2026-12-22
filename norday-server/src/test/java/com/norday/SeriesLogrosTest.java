@@ -141,6 +141,12 @@ class SeriesLogrosTest {
         esperado.put("ENFOQUE_SEGUIDOS", 3);
         esperado.put("ENFOQUE_HORAS", 4);
         esperado.put("ENFOQUE_SESION", 2);
+        esperado.put("CONO_MEMORIA", 3);
+        esperado.put("CONO_ACIERTOS", 3);
+        esperado.put("CONO_RACHA", 3);
+        esperado.put("CONO_DIAS", 3);
+        esperado.put("CONO_PILDORAS", 3);
+        esperado.put("CONO_RUTAS", 2);
         assertEquals(esperado, cuenta);
     }
 
