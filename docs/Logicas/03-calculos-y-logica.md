@@ -417,6 +417,8 @@ Lo que concede logros, monedas o XP sin cambiar un hábito bloquea solo al usuar
 | `ProductoService`: comprar, usar, gastar una unidad, otorgar, otorgar la identidad elegida, asegurar la identidad, equipar y desequipar | gasto, regalos, XP de la comida, logros de identidad |
 | `UsuarioService.actualizarPerfil` (transaccional) y `loginConGoogle` con un usuario que ya existe | `BIENVENIDO`, `LOGIN_GOOGLE` |
 | `SesionEnfoqueService.guardar` (el alta de una sesión de Norday Focus) | premio de la sesión, XP, logros de Focus y de fase |
+| `LecturaService.registrar` (terminar una píldora) y `RespuestaService.responder` (contestar un reto) de Norday Conocimiento | monedas y XP de la lectura y de la respuesta, con su tope diario |
+| `BandejaService.bandeja`, solo cuando hay más de 8 retos vencidos (la regla de la ausencia) | nada: reparte `vence_en`; bloquea para que dos móviles no lo repartan a la vez |
 
 **Pendiente** (fuera del encargo de bloqueos): guardan el usuario entero, leído antes y sin bloqueo, y pueden pisar lo que otro confirmó entretanto: `UsuarioService.cambiarContrasena`, `PreferenciasService.actualizar`, `OrigenInstalacionService`, `RecuperacionService` y `DispositivoService` (al escribir o quitar `usuario.fcm_token`). Por decidir: bloquear y releer o escribir solo la columna en cada uno, o `@DynamicUpdate` en `Usuario` (no cubre lo que guarda entidades sueltas, fuera de la sesión).
 

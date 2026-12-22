@@ -4,8 +4,10 @@ Una página que las tarjetas siguientes (T-317 a T-320) irán ampliando.
 
 ## Los números, en un sitio
 
-`ParametrosConocimiento` (`conocimiento/.../model/`): el freno de la bandeja
-(`LIMITE_RETOS_PENDIENTES` = 5), lo que pagan una lectura (5 monedas, 1 XP) y una
+`ParametrosConocimiento` (`conocimiento/.../model/`): el freno (`LIMITE_ATRASADOS`
+= 5 retos atrasados), lo que enseña la bandeja de una vez y lo que se deja por
+día tras una ausencia (`RETOS_POR_SESION` = 8), a cuántos días de la lectura
+vence cada reto (`DIAS_RETOS` = 1, 7, 21), lo que pagan una lectura (5 monedas, 1 XP) y una
 respuesta (2 monedas; acertar añade 3 monedas y 1 XP), el tope diario (60
 monedas, 12 XP), el mínimo para abrir el nivel siguiente (3), lo más antigua
 que puede llegar una lectura (7 días, la cola sin conexión) y la hora del
@@ -13,13 +15,58 @@ aviso por defecto (20:00). Ningún otro fichero lleva estos números.
 
 ## La bandeja
 
-Es lo que cuenta para el freno: los retos vencidos (`vence_en <= ahora`, en
-UTC), de retos activos y de píldoras activas, **menos el reto inmediato que
-nunca se ha contestado** (`repasos = 0`). Ese se queda pegado a su píldora
-(«te falta el reto», `ILecturaPildoraDAO.findPildorasConRetoPendiente`). Una
-vez contestado, vuelve a la bandeja cuando le toca. La lista
-(`findVencidos`) y el recuento (`contarVencidos`) comparten la misma condición
-(`UsuarioRetoDAO.EN_LA_BANDEJA`): si cambia, cambia en los dos.
+`GET /api/conocimiento/bandeja` (`BandejaService`): los retos vencidos
+(`vence_en <= ahora`, en UTC), de retos activos y de píldoras activas, del más
+antiguo al más nuevo, ocho como mucho. **El reto inmediato no va nunca**, ni
+antes ni después de contestarlo: va pegado a su píldora («te falta el reto»,
+`ILecturaPildoraDAO.findPildorasConRetoPendiente`), se contesta una vez y no
+vuelve. La lista (`findVencidos`) y los recuentos (`contarVencidos`,
+`contarAtrasados`) comparten la misma condición (`UsuarioRetoDAO.DE_LA_BANDEJA`):
+si cambia, cambia en todos. La bandeja no lleva nunca la correcta ni la explicación.
+Respuesta: `{limite, pendientes, atrasados, faltan, retos}`.
+
+## El freno
+
+**Atrasado** = vencido **antes de hoy** (antes de que empiece el día del
+usuario); los que vencen hoy no lo son, así quien va al día sigue leyendo.
+`pendientes` y `atrasados` no pasan de 8. Con 5 o más atrasados actúa el freno
+(lo aplica T-320); `faltan` es cuántos hay que contestar para que se quite:
+0 con menos de 5 atrasados; si no, `atrasados - 4`.
+`BandejaService.estado` solo lee: lo llaman lecturas de solo lectura.
+
+## La ausencia
+
+Si hay más de 8 vencidos, al pedir la bandeja los 8 más antiguos se quedan y los
+demás se reparten a 8 por día desde mañana (`repartirAtrasados`): quien vuelve
+tras dos semanas encuentra 8 retos, no 30. Solo cambia `vence_en`: ni la
+estabilidad ni la dificultad ni los repasos. Solo escribe (y bloquea al usuario)
+cuando hay más de 8; con 8 o menos la petición no bloquea. Pedirla otra vez no
+mueve nada.
+
+## Contestar un reto (T-318)
+
+`POST /api/conocimiento/retos/{id}/respuestas` con `{clave, opcion}` (`RespuestaService`).
+201 si es nueva y 200 si la clave ya estaba guardada. `opcion` y `correcta` son la
+posición en la lista que mandó el servidor, desde 0.
+Contesta `{acierto, correcta, explicacion, premio, vuelveEnDias, pendientes, faltan, pildoraHecha}`.
+
+- **Paga** 2 monedas, y 3 más y 1 XP si acierta, dentro del tope del día. Fallar
+  nunca resta.
+- **Vuelve** al empezar el día que toca del usuario (`ProgramadorRepaso`, FSRS),
+  no a la misma hora. Los días entre repasos son **días naturales del usuario**,
+  no horas: contestar de noche y repasar por la mañana es «otro día»; con horas
+  sería el mismo y el reto no se alejaría nunca.
+- **El inmediato** se contesta una vez (si no, pagaría cada vez): `vuelveEnDias`
+  es `null`, su estabilidad y dificultad se quedan en 0 y su `vence_en` no cambia.
+  Otra vez, 409 `RETO_NO_PENDIENTE`. Si la píldora se leyó antes de tener ese
+  reto, se crea su repaso al contestarlo.
+- **Errores**: 400 `PETICION_INVALIDA` (clave), 400 `OPCION_INVALIDA`, 404
+  `NO_ENCONTRADO` (no existe o está retirado), 409 `RETO_NO_PENDIENTE` (no ha
+  vencido o el usuario no lo tiene), 409 `CLAVE_REUTILIZADA` (otro reto, otra
+  opción u otra cuenta).
+- **El reintento**: bloquea al usuario antes de mirar la clave; el acierto y el
+  premio son los guardados, lo demás (`pendientes`, `faltan`, `pildoraHecha`),
+  los de ahora.
 
 ## «Leída» y «hecha» no salen del estado
 
@@ -73,7 +120,7 @@ microsegundos; los días son los del usuario, en su zona (`ZonaUsuarioService`).
 
 `POST /api/conocimiento/lecturas` con `{clave, pildoraId, leidaUtc}` (`LecturaService`).
 201 si es nueva y 200 si la clave ya estaba guardada. Contesta
-`{premio, retoInmediato, retosProgramados, estado}`.
+`{premio, retoInmediato, retosProgramados, diasRetos, estado}`.
 
 - **Hecha** = lectura terminada + reto inmediato contestado, acierte o no
   (`PildorasHechasService`, que sale de lecturas y respuestas). Una leída sin
@@ -82,17 +129,21 @@ microsegundos; los días son los del usuario, en su zona (`ZonaUsuarioService`).
 - **El día es el de la lectura**, no el del envío: `leidaUtc` puede ser de hasta
   7 días atrás (si no, 400 `LECTURA_ANTIGUA`) y una hora futura se toma como
   ahora. El día es el de la zona del usuario (`RelojConocimiento.diaDe`).
-- **Los retos**: el inmediato vence a la hora de la lectura; los demás, al
-  empezar el día siguiente del usuario, así el freno no salta el primer día.
-  Releer no programa nada (`retosProgramados` 0). Una píldora retirada se guarda
-  sin retos nuevos.
+- **Los retos**: el inmediato vence a la hora de la lectura y no va nunca a la
+  bandeja; los demás, en su orden, al empezar el día 1, 7 y 21 desde la lectura
+  (`DIAS_RETOS`; con más de tres, el último se repite). `diasRetos` dice a
+  cuántos días vuelve cada uno que se ha creado (`[]` si ninguno, también al
+  releer). El puesto lo gasta también el reto que el usuario ya tiene: uno nuevo
+  no se cuela en su sitio. Releer no programa nada (`retosProgramados` 0). Una
+  píldora retirada se guarda sin retos nuevos.
 - **Se paga solo la primera vez que se lee esa píldora**: 5 monedas y 1 XP.
   Releer da premio 0 y cuenta para la racha. Tope del día: 60 monedas y 12 XP
   sumando lecturas y respuestas (`PremioConocimientoService`); con el de monedas
   alcanzado, ni monedas ni XP. Ver `docs/decisiones/2026-12-21-conocimiento-premio.md`.
 - **El reintento**: el usuario se bloquea antes de mirar la clave, así dos envíos
-  a la vez van de uno en uno. Con la clave ya guardada, `premio` y
-  `retosProgramados` son los de la primera vez; `retoInmediato` y `estado`, los
+  a la vez van de uno en uno. Con la clave ya guardada, `premio`,
+  `retosProgramados` y `diasRetos` son los de la primera vez (los días, los que
+  les tocaban por su puesto: `vence_en` cambia al contestarlos); `retoInmediato` y `estado`, los
   de ahora. Una clave de otra píldora o de otra cuenta, 409 `CLAVE_REUTILIZADA`.
   No hay freno ni candado aquí: ya la ha leído.
 - La clave debe ser un UUID canónico (`ClavesConocimiento`); si no, 400
