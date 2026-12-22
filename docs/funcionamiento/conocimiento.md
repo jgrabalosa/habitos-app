@@ -379,3 +379,16 @@ microsegundos; los días son los del usuario, en su zona (`ZonaUsuarioService`).
 `ultimo_aviso`, el día en su zona). Sin fila vale lo de salida: activo, a las
 20:00. La borra `LimpiadorConocimiento`, la exporta `ExportadorConocimiento`
 (`aviso`) y `FusionadorConocimiento` la pasa a la cuenta si esta no tiene una.
+
+**Un solo interruptor (T-343).** El aviso de Conocimiento manda solo
+`aviso_conocimiento.activo`. «Avisos de Norday» (`usuario.avisos_app`) es un
+ajuste de Habits (`AvisosAppScheduler`) y las dos consultas de candidatos
+(`findUsuariosConRetosEnBandeja`, `findUsuariosConActividadDesde`) ya no lo
+miran.
+
+## El correo de bienvenida
+
+Conocimiento tiene el suyo (T-343): `conocimiento.email.bienvenida.*` en los
+tres bundles `conocimiento*.properties`, con el mismo juego de claves que el de
+Focus. Se manda con la cabecera `X-Norday-App: conocimiento`; ver
+`docs/funcionamiento/textos.md`.

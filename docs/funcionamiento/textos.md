@@ -27,9 +27,10 @@ Instagram, TikTok) son claves del bundle, no constantes del motor.
 sin cabecera o con una desconocida, `habitos`: un alta nunca se rechaza por
 ella) y `CorreoBienvenidaService.enviar(usuario, app)` elige las claves:
 `email.bienvenida.*` para Habits (bundle `habitos`) y `<app>.email.bienvenida.*`
-para las demás (`enfoque.email.bienvenida.*`, bundle `enfoque`). Una app sin
-correo propio (sin `<app>.email.bienvenida.asunto`; hoy, Conocimiento) manda el
-de Habits. `BundlesMensajesTest` mira los bundles de los cuatro módulos
+para las demás (`enfoque.email.bienvenida.*`, bundle `enfoque`;
+`conocimiento.email.bienvenida.*`, bundle `conocimiento`, desde T-343). Una app
+sin correo propio (sin `<app>.email.bienvenida.asunto`; hoy ninguna de las
+tres) manda el de Habits. `BundlesMensajesTest` mira los bundles de los cuatro módulos
 (`core`, `habitos`, `enfoque` y, desde T-316, `conocimiento`). El nombre de la app de la cabecera de la plantilla es la clave
 `marca` (antes iba «Norday Habits» fijo en el HTML). `TextosService.existe`
 dice si hay una clave (el `MessageSource` devuelve la propia clave si no). Un texto

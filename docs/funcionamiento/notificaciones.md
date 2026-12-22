@@ -19,7 +19,9 @@ mismo móvil tienen dos. Cada usuario tiene una fila por app en
   `DispositivoService.tokenDe(usuarioId, appId)` (o `tokensDe` para muchos
   usuarios). Nunca `usuario.getFcmToken()`. Los recordatorios de hábitos y los
   avisos de la app (`AvisosAppScheduler`) van a `habitos`; el aviso diario de
-  Conocimiento (`AvisoConocimientoScheduler`) va a `conocimiento`. Si FCM responde `UNREGISTERED`, `olvidarToken`.
+  Conocimiento (`AvisoConocimientoScheduler`) va a `conocimiento` y solo mira
+  su propio interruptor (`aviso_conocimiento.activo`), no `usuario.avisos_app`,
+  que es de Habits (T-343). Si FCM responde `UNREGISTERED`, `olvidarToken`.
 - **`usuario.fcm_token` es columna de transición**: se sigue escribiendo
   con el token de `habitos` para poder volver al jar anterior a V24, y
   `DispositivoService` la lee como reserva para `habitos` cuando no hay
