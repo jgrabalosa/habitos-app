@@ -150,7 +150,8 @@ class RespuestaConcurrenteTest {
                 "SELECT ur.repasos FROM UsuarioReto ur WHERE ur.usuario.usuarioId = :u", Integer.class)
                 .setParameter("u", usuarioId).getSingleResult());
         assertEquals(1, repasos.intValue());
-        assertEquals(5, usuarioMonedaService.consultarSaldo(usuarioId));
+        // 5 de la respuesta y 50 de CONO_PRIMER_ACIERTO (T-322), una sola vez.
+        assertEquals(5 + 50, usuarioMonedaService.consultarSaldo(usuarioId));
     }
 
     @Test
@@ -175,7 +176,8 @@ class RespuestaConcurrenteTest {
         assertEquals(1, entradas);
         assertEquals(1, rechazos);
         assertEquals(1, filas("respuesta_reto"));
-        assertEquals(5, usuarioMonedaService.consultarSaldo(usuarioId));
+        // 5 de la respuesta y 50 de CONO_PRIMER_ACIERTO (T-322), una sola vez.
+        assertEquals(5 + 50, usuarioMonedaService.consultarSaldo(usuarioId));
     }
 
     private Future<RespuestaService.Resultado> lanzar(PeticionRespuestaDTO peticion) {
