@@ -20,7 +20,9 @@ tiene dentro su propia estructura por capas (`config`, `controller`,
   Frecuencia, la siembra de las categorías de serie (`CategoriasInitializer`), sus schedulers, controllers y logros de dominio.
 - **`com.norday.conocimiento`** — dominio de la segunda app: píldoras de
   microaprendizaje, preferencias de categoría y valoraciones. Hermano de
-  `habitos`, no descendiente suyo.
+  `habitos`, no descendiente suyo. Su subpaquete `contenido` (T-324) lee y
+  valida la carpeta de contenido (`LectorContenido`), sin base de datos ni
+  Spring salvo el `@Component`; ver `contenido-conocimiento.md`.
 - **`com.norday.enfoque`** — dominio de Norday Focus: sesiones de
   concentración (`sesion_enfoque`), su resumen y su historial. Hermano de
   `habitos` y `conocimiento`. Lleva minutos a los hábitos sin conocerlos, por

@@ -120,6 +120,9 @@ por fichero):
   push, lee `docs/funcionamiento/notificaciones.md`.
 - Antes de tocar `conocimiento` (lecturas, bandeja, rutas, errores con motivo),
   lee `docs/funcionamiento/conocimiento.md`.
+- Antes de tocar `conocimiento/.../contenido` (`LectorContenido`, el formato de
+  la carpeta de contenido, sus dibujos y animaciones), lee
+  `docs/funcionamiento/contenido-conocimiento.md`.
 - Antes de tocar `enfoque`, `SesionEnfoqueService`, `DestinoMinutos*`,
   `PremioEnfoqueService` o `CumplimientoCombinado`, lee
   `docs/funcionamiento/focus-destino-minutos.md`.
