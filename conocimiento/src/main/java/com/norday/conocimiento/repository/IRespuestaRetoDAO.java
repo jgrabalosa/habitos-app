@@ -29,6 +29,9 @@ public interface IRespuestaRetoDAO {
     /** Los días con alguna respuesta, sin repetir, del más nuevo al más antiguo. */
     List<LocalDate> findDias(int usuarioId);
 
+    /** Las píldoras cuya primera respuesta a un reto inmediato es de ese día (en su zona). */
+    Set<Integer> findPildorasContestadasPorPrimeraVezEl(int usuarioId, LocalDate dia);
+
     /** Lo pagado por las respuestas de ese día: {monedas, xp}. */
     int[] premiadoDelDia(int usuarioId, LocalDate dia);
 
