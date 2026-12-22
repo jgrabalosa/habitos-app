@@ -55,7 +55,8 @@ tiene dentro su propia estructura por capas (`config`, `controller`,
 - `ProgresoSeriesPort` (T-121c) — por dónde va el usuario en cada serie de
   logros: `app()` (el appId de `AppNorday`) y `valores(usuarioId)` (serie →
   valor, en el orden de presentación). Lo implementan `ProgresoSeriesHabitos`
-  (`habitos`) y `ProgresoSeriesEnfoque` (`enfoque`); `ProgresoLogrosService`
+  (`habitos`), `ProgresoSeriesConocimiento` (`conocimiento`) y
+  `ProgresoSeriesEnfoque` (`enfoque`); `ProgresoLogrosService`
   (motor) pide los valores a las apps de `usuario_app` del usuario y los
   compara con los escalones de `logro`. El motor no sabe qué mide cada serie.
   Cada app saca la cuenta a un método que usan por igual el otorgado y el

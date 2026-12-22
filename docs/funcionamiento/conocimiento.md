@@ -192,30 +192,61 @@ y nada el 5, ya no queda protector y la racha vuelve a 0.
 
 ## Logros y ánimo de Nori (T-322)
 
-**Logros.** Nueve, con `origenApp = conocimiento` y sin serie (`LogrosConocimientoInitializer`).
-Los mira `LogrosConocimientoService.evaluar` desde `PremioConocimientoService.pagar`, tras dar
-la XP y antes de contar los nuevos («después − antes»), así que salen en `premio.logros` y se
-guardan en la fila: un reintento con la misma clave devuelve el premio guardado y no los mira
-otra vez. Lo llaman la lectura y la respuesta, con el usuario ya bloqueado. Son logros **de
-estado**: se miran todos cada vez, así que una lectura que llega tarde también los da. No se
-retiran nunca. Sus monedas no cuentan para el tope diario y se dan aunque el tope esté alcanzado.
+**Logros.** 26, con `origenApp = conocimiento` (`LogrosConocimientoInitializer`): 17 en seis
+series con medalla y 9 sueltos; 2600 monedas en total, lo mismo que los de Focus. Los mira
+`LogrosConocimientoService.evaluar` desde `PremioConocimientoService.pagar`, tras dar
+la XP y antes de contar los nuevos («después − antes»), así que salen en `premio.logros` (en el
+orden en que se dan) y se guardan en la fila: un reintento con la misma clave devuelve el premio
+guardado y no los mira otra vez. Lo llaman la lectura y la respuesta, con el usuario ya bloqueado.
+Son logros **de estado**: se miran cada vez, así que una lectura que llega tarde también los da. No
+se retiran nunca. Sus monedas no cuentan para el tope diario y se dan aunque el tope esté alcanzado.
+Por qué son estos: `docs/decisiones/2026-12-22-logros-conocimiento.md`.
 
-| Código | Nombre | Categoría | Nivel | Puntos | Se da cuando |
-|---|---|---|---|---:|---|
-| `CONO_PRIMERA_PILDORA` | Primera píldora | Inicio | Fácil | 50 | hay alguna píldora **leída** |
-| `CONO_PRIMER_ACIERTO` | A la primera | Inicio | Fácil | 50 | 1 acierto en total (cuentan los repasos) |
-| `CONO_RACHA_3` | Tres días de curiosidad | Constancia | Fácil | 50 | `mejor` de la racha ≥ 3 |
-| `CONO_RACHA_7` | Una semana de curiosidad | Constancia | Medio | 100 | `mejor` ≥ 7 |
-| `CONO_RACHA_30` | Un mes de curiosidad | Constancia | Difícil | 250 | `mejor` ≥ 30 |
-| `CONO_PILDORAS_10` | Diez píldoras | Volumen | Medio | 100 | 10 píldoras **hechas** |
-| `CONO_50_ACIERTOS` | Memoria en forma | Volumen | Medio | 100 | 50 aciertos en total |
-| `CONO_NIVEL_COMPLETO` | Nivel completo | Volumen | Medio | 100 | alguna ruta con un nivel cuyas píldoras están todas hechas |
-| `CONO_TRES_RAMAS` | Tres ramas | Variedad | Medio | 100 | hechas en 3 ramas principales distintas |
+| Código | Nombre | Categoría | Nivel | Medalla | Puntos | Se da cuando | De dónde sale |
+|---|---|---|---|---|---:|---|---|
+| `CONO_PRIMERA_PILDORA` | Primera píldora | Inicio | Fácil | — | 50 | hay alguna píldora **leída** | `lectura_pildora` |
+| `CONO_PRIMER_ACIERTO` | Primer acierto | Inicio | Fácil | — | 50 | 1 acierto en total (vale el inmediato) | `respuesta_reto` |
+| `CONO_PRIMER_REPASO` | Te acordabas | Inicio | Fácil | — | 50 | 1 acierto en un reto que no es el inmediato | `respuesta_reto`, `reto` |
+| `CONO_RACHA_3` | Tres días de curiosidad | Constancia | Fácil | bronce | 50 | `mejor` de la racha ≥ 3 | los días de lecturas y respuestas |
+| `CONO_RACHA_7` | Una semana de curiosidad | Constancia | Medio | plata | 100 | `mejor` de la racha ≥ 7 | los días de lecturas y respuestas |
+| `CONO_RACHA_30` | Un mes de curiosidad | Constancia | Difícil | oro | 250 | `mejor` de la racha ≥ 30 | los días de lecturas y respuestas |
+| `CONO_DIAS_15` | Quince días contigo | Constancia | Fácil | bronce | 50 | 15 días distintos con alguna lectura o respuesta | `lectura_pildora`, `respuesta_reto` |
+| `CONO_DIAS_40` | Cuarenta días contigo | Constancia | Medio | plata | 100 | 40 días distintos con alguna lectura o respuesta | `lectura_pildora`, `respuesta_reto` |
+| `CONO_DIAS_100` | Cien días contigo | Constancia | Difícil | oro | 250 | 100 días distintos con alguna lectura o respuesta | `lectura_pildora`, `respuesta_reto` |
+| `CONO_DE_VUELTA` | Qué alegría verte | Constancia | Fácil | — | 50 | alguna vez ha vuelto tras 3 días enteros o más sin actividad | los días de lecturas y respuestas |
+| `CONO_PRIMERA_A_7_DIAS` | Una semana después | Memoria | Medio | — | 100 | 1 reto **recordado** la primera vez que se contestaba | `respuesta_reto`, `lectura_pildora` |
+| `CONO_MEMORIA_10` | Se te queda | Memoria | Fácil | bronce | 50 | 10 retos distintos **recordados** | `respuesta_reto`, `lectura_pildora` |
+| `CONO_MEMORIA_25` | Bien guardado | Memoria | Medio | plata | 100 | 25 retos distintos **recordados** | `respuesta_reto`, `lectura_pildora` |
+| `CONO_MEMORIA_40` | Esto ya es tuyo | Memoria | Difícil | oro | 250 | 40 retos distintos **recordados** | `respuesta_reto`, `lectura_pildora` |
+| `CONO_DEL_FALLO` | Ahora sí | Memoria | Fácil | — | 50 | 1 acierto en un reto que antes había fallado | `respuesta_reto` |
+| `CONO_50_ACIERTOS` | Memoria en forma | Volumen | Medio | bronce | 100 | 50 aciertos en total, contando los repetidos | `respuesta_reto` |
+| `CONO_150_ACIERTOS` | Memoria de elefante | Volumen | Medio | plata | 100 | 150 aciertos en total, contando los repetidos | `respuesta_reto` |
+| `CONO_300_ACIERTOS` | Trescientos aciertos | Volumen | Medio | oro | 100 | 300 aciertos en total, contando los repetidos | `respuesta_reto` |
+| `CONO_PILDORAS_10` | Diez píldoras | Volumen | Medio | bronce | 100 | 10 píldoras **hechas** | `lectura_pildora`, `respuesta_reto`, `reto` |
+| `CONO_PILDORAS_20` | Veinte píldoras | Volumen | Medio | plata | 100 | 20 píldoras **hechas** | `lectura_pildora`, `respuesta_reto`, `reto` |
+| `CONO_PILDORAS_30` | Treinta píldoras | Volumen | Medio | oro | 100 | 30 píldoras **hechas** | `lectura_pildora`, `respuesta_reto`, `reto` |
+| `CONO_NIVEL_COMPLETO` | Nivel completo | Volumen | Medio | — | 100 | un nivel activo con **3 píldoras o más**, todas hechas | `pildora`, lecturas y respuestas |
+| `CONO_RUTAS_1` | Ruta completa | Volumen | Medio | bronce | 100 | 1 ruta activa con **5 píldoras o más**, entera | `pildora`, lecturas y respuestas |
+| `CONO_RUTAS_3` | Tres rutas | Volumen | Medio | plata | 100 | 3 rutas activas con **5 píldoras o más**, enteras | `pildora`, lecturas y respuestas |
+| `CONO_TRES_RAMAS` | Tres ramas | Variedad | Medio | — | 100 | hechas en 3 ramas principales distintas | `pildora_categoria`, lecturas y respuestas |
+| `CONO_RELECTURA` | Otra vez, otro día | Exploración | Fácil | — | 50 | alguna píldora leída en 2 días distintos | `lectura_pildora` |
 
-La racha es la que enseña Hoy, con sus protectores (`RachaService.de(usuario).mejor()`): un día
-salvado no suma pero no la corta. Es la mejor y no la de hoy, para que cuente la lectura que
-llega tarde y rellena un hueco. Una leída sin hacer (reto inmediato pendiente) no cuenta para
-`CONO_PILDORAS_10`, `CONO_TRES_RAMAS` ni `CONO_NIVEL_COMPLETO`.
+- **Recordado** = un reto que no es el inmediato, acertado tras 7 días o más
+  (`DIAS_PARA_RECORDAR`) sin contestarlo **ni leer su píldora**. Cada reto cuenta una vez. Fallar no
+  resta: solo lo retrasa. Lo saca una sola consulta (`IRespuestaRetoDAO.resumenParaLogros`).
+- **Los mínimos** (`MINIMO_NIVEL_PARA_LOGRO` = 3, `MINIMO_RUTA_PARA_LOGRO` = 5): con una sola
+  píldora por nivel, «Nivel completo» saltaba con la primera lectura. El 3 es el mismo número con el
+  que se abre el nivel siguiente. **Una ruta de menos de 5 píldoras no da «Ruta completa».**
+- **La racha** es la que enseña Hoy, con sus protectores: un día salvado no suma pero no la corta.
+  Se mira la mejor y no la de hoy, para que cuente la lectura que llega tarde y rellena un hueco.
+- Una leída sin hacer (reto inmediato pendiente) no cuenta para píldoras, ramas, niveles ni rutas.
+- **Consultas.** Cada una se hace solo si falta algún logro que salga de ella: nueve como mucho
+  para mirarlos, y ninguna a quien los tiene todos (`LogrosConocimientoTest` las cuenta). Un logro
+  nuevo va en su grupo (`mirarPildoras`, `mirarRespuestas`, `mirarDias`), no con una consulta suelta.
+- **El progreso de las series** (`ProgresoSeriesConocimiento`) usa las mismas cuentas. La racha que
+  enseña es la de hoy, no la mejor.
+- **Los textos de los que ya existen no se tocan al arrancar**, solo su serie: cambiar un nombre en
+  una base con datos pide migración. La app traduce por código, así que ahí no se nota.
 
 **Ánimo.** `CumplimientoDiarioConocimiento` es el puerto de Conocimiento para
 `CumplimientoCombinado`. «Actividad» = un día con alguna lectura o respuesta. Solo lee; no guarda

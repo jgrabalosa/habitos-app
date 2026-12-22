@@ -305,7 +305,7 @@ Lo paga `PremioEnfoqueService`; las cifras están en `ParametrosPremioEnfoque`. 
 | `ENFOQUE_MANANA` | A primera hora | 50 | Una sesión que empieza antes de las 8:00, en la zona del usuario |
 | `ENFOQUE_NOCHE` | Turno de noche | 50 | Una sesión que empieza a las 22:00 o más tarde |
 
-En total, 2500 puntos. Las monedas de los logros no cuentan para el tope.
+En total, 2600 puntos. Las monedas de los logros no cuentan para el tope.
 
 ### El aporte a un hábito
 
@@ -495,7 +495,7 @@ Los logros están divididos entre:
 
 ### Contrato de `?todos=true` (T-087)
 
-`GET /api/gamificacion/logros/catalogo?todos=true` devuelve **todos los logros activos de cualquier app**, cada uno con su `origenApp` (`null`, `"habitos"` o `"enfoque"`). La cabecera `X-Norday-App` se ignora con el parámetro.
+`GET /api/gamificacion/logros/catalogo?todos=true` devuelve **todos los logros activos de cualquier app**, cada uno con su `origenApp` (`null`, `"habitos"`, `"enfoque"` o `"conocimiento"`). La cabecera `X-Norday-App` se ignora con el parámetro.
 
 - Sin `todos` (o con `todos=false`), todo igual que antes: el catálogo de la app de la cabecera, o el entero si no hay cabecera.
 - No cambia `/logros/usuario/{id}`, ni el catálogo de productos, ni el filtro por app del resto.
@@ -609,11 +609,12 @@ Hay **9 logros** genéricos del motor (`CatalogoGamificacionInitializer`):
 
 - **43 logros específicos de Hábitos**
 - **21 logros específicos de Focus**
-- **9 logros específicos de Conocimiento** (ver `docs/funcionamiento/conocimiento.md`)
+- **26 logros específicos de Conocimiento** (ver `docs/funcionamiento/conocimiento.md`)
 - **9 logros genéricos del motor**
-- **82 logros activos en el catálogo actual**: Habits ve 52 (los suyos y los genéricos), Focus 30 y Conocimiento 18
+- **99 logros activos en el catálogo actual**: Habits ve 52 (los suyos y los genéricos), Focus 30 y Conocimiento 35
+- **Monedas que reparten en total**: Habits 5850, Focus 2600, Conocimiento 2600 y los genéricos 1200
 
-Cifras contadas contra el código (T-322): las entradas de `LOGROS` de `LogrosHabitosInitializer`, `LogrosEnfoqueInitializer` y `LogrosConocimientoInitializer`, y las activas de `CatalogoGamificacionInitializer`. Las cuentas anteriores (39 y 7) se habían quedado cortas: faltaban `RACHA_150`…`RACHA_365` y los dos `RECETARIO_*`.
+Cifras contadas contra el código (22-dic-2026): las entradas de `LOGROS` de `LogrosHabitosInitializer`, `LogrosEnfoqueInitializer` y `LogrosConocimientoInitializer`, y las activas de `CatalogoGamificacionInitializer`. Las cuentas anteriores (39 y 7) se habían quedado cortas: faltaban `RACHA_150`…`RACHA_365` y los dos `RECETARIO_*`.
 
 Los logros genéricos que salen de la lista del inicializador se desactivan en el siguiente arranque. El número puede cambiar si se añaden o retiran entradas.
 

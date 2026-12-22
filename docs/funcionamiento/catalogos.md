@@ -10,8 +10,8 @@ Cada módulo siembra lo suyo con su propio `CommandLineRunner`:
 `ProductosHabitosInitializer` (habitos; este último, la `PAUSA_HABITO` de la
 tienda, con `origenApp = habitos`), `LogrosEnfoqueInitializer` (enfoque: los
 21 logros de Norday Focus, con `origenApp = enfoque`),
-`LogrosConocimientoInitializer` (conocimiento, T-322: los 9 logros `CONO_*`,
-sueltos y con `origenApp = conocimiento`; sin él los retiraría el siguiente
+`LogrosConocimientoInitializer` (conocimiento, T-322: los 26 logros `CONO_*`,
+con `origenApp = conocimiento`; sin él los retiraría el siguiente
 arranque) y
 `CatalogoGamificacionInitializer` (gamificacion; también las cuatro prendas
 de Nori, genéricas, con su colección, la versión mínima del core y su
@@ -46,6 +46,16 @@ el mapa queda suelto, con las tres a `null`. Medallas: `BRONCE`, `PLATA`, `ORO`,
 | `ENFOQUE_DIAS`, `ENFOQUE_HORAS` | enfoque | 4 escalones | BRONCE…DIAMANTE |
 | `ENFOQUE_SEGUIDOS` | enfoque | `ENFOQUE_RACHA_3`, `_7`, `_30` | BRONCE, PLATA, ORO |
 | `ENFOQUE_SESION` | enfoque | `_60`, `_120` | BRONCE, PLATA |
+| `CONO_MEMORIA` | conocimiento | `_10`, `_25`, `_40` | BRONCE, PLATA, ORO |
+| `CONO_ACIERTOS` | conocimiento | `CONO_50_ACIERTOS`, `CONO_150_…`, `CONO_300_…` | BRONCE, PLATA, ORO |
+| `CONO_RACHA` | conocimiento | `_3`, `_7`, `_30` | BRONCE, PLATA, ORO |
+| `CONO_DIAS` | conocimiento | `_15`, `_40`, `_100` | BRONCE, PLATA, ORO |
+| `CONO_PILDORAS` | conocimiento | `_10`, `_20`, `_30` | BRONCE, PLATA, ORO |
+| `CONO_RUTAS` | conocimiento | `_1`, `_3` | BRONCE, PLATA |
+
+El nombre de cada serie lo pone el core (`LogrosScreen`): una serie que no conoce no sale en «Tus
+series» y sus logros se quedan en «Por conseguir», sueltos. Las `CONO_*` necesitan un core posterior
+al `v0.73.0`.
 
 `SeriesLogrosTest` cuenta los logros de cada serie: un escalón nuevo sin serie
 se nota ahí.
@@ -67,7 +77,7 @@ alguna app de `usuario_app` del usuario, con todos sus campos. Sin filas en
 otro, 403) dice por dónde va el usuario en cada serie, para pintar «te faltan N
 para la plata» bajo cada medalla. Solo lee y no guarda nada: se calcula al
 pedirlo. Una entrada por serie de las apps de `usuario_app` del usuario (sin
-filas, `habitos`), primero las de `habitos` y luego las de `enfoque`, cada una
+filas, `habitos`), en el orden de `AppNorday.ORDEN` (`habitos`, `conocimiento`, `enfoque`), cada una
 en el orden de la tabla de arriba:
 
 ```json
@@ -98,6 +108,11 @@ otorgado, así que no pueden contar distinto):
 | `ENFOQUE_HORAS` | minutos totales / 60 | `LogrosEnfoqueService.horasTotales` |
 | `ENFOQUE_SEGUIDOS` | `rachaHasta` de hoy (en su zona) | `LogrosEnfoqueService.rachaHasta` |
 | `ENFOQUE_SESION` | mayor `duracion_objetivo_min` de sus sesiones COMPLETADA; 0 si ninguna | `LogrosEnfoqueService.sesionMasLarga` |
+| `CONO_MEMORIA`, `CONO_ACIERTOS` | retos recordados y aciertos | `LogrosConocimientoService.respuestasDe` |
+| `CONO_RACHA` | la racha de hoy (el logro se da con la mejor) | `CalculoRacha.calcular` |
+| `CONO_DIAS` | días distintos con actividad | `LogrosConocimientoService.hasta` |
+| `CONO_PILDORAS` | píldoras hechas | `PildorasHechasService.progreso` |
+| `CONO_RUTAS` | rutas enteras; baja si a una le llegan píldoras | `LogrosConocimientoService.rutasCompletas` |
 
 `ENFOQUE_SEGUIDOS` termina hoy, como al otorgar termina en el día de la sesión
 nueva: quien hoy aún no ha hecho ninguna sesión ve 0.
