@@ -54,5 +54,11 @@ public final class ParametrosConocimiento {
     /** La hora del aviso diario de quien no ha elegido otra. */
     public static final LocalTime HORA_AVISO = LocalTime.of(20, 0);
 
+    /** Con esta racha (o más) y sin retos en la bandeja, el aviso diario habla de la racha. */
+    public static final int DIAS_RACHA_PARA_AVISO = 2;
+
+    /** Cuánto después de su hora sigue valiendo el aviso (barridos perdidos). */
+    public static final int MINUTOS_MARGEN_AVISO = 60;
+
     private ParametrosConocimiento() {}
 }
