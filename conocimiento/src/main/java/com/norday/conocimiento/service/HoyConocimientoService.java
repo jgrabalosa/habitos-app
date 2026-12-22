@@ -8,6 +8,8 @@ import com.norday.conocimiento.model.Temario;
 import com.norday.conocimiento.model.UsuarioPildora;
 import com.norday.conocimiento.model.dto.BandejaMinimaDTO;
 import com.norday.conocimiento.model.dto.HoyConocimientoDTO;
+import com.norday.conocimiento.model.UsuarioReto;
+import com.norday.conocimiento.model.dto.PrimerRetoDTO;
 import com.norday.conocimiento.model.dto.RachaDTO;
 import com.norday.conocimiento.model.dto.RutaEnCursoDTO;
 import com.norday.conocimiento.repository.ILecturaPildoraDAO;
@@ -15,12 +17,14 @@ import com.norday.conocimiento.repository.IPildoraDAO;
 import com.norday.conocimiento.repository.IRespuestaRetoDAO;
 import com.norday.conocimiento.repository.ITemarioDAO;
 import com.norday.conocimiento.repository.IUsuarioPildoraDAO;
+import com.norday.conocimiento.repository.IUsuarioRetoDAO;
 import com.norday.conocimiento.service.PildorasHechasService.Progreso;
 import com.norday.core.model.Usuario;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 
@@ -36,6 +40,7 @@ public class HoyConocimientoService {
     @Autowired private ILecturaPildoraDAO lecturaDAO;
     @Autowired private IRespuestaRetoDAO respuestaDAO;
     @Autowired private IUsuarioPildoraDAO usuarioPildoraDAO;
+    @Autowired private IUsuarioRetoDAO usuarioRetoDAO;
     @Autowired private IPildoraDAO pildoraDAO;
     @Autowired private ITemarioDAO temarioDAO;
     @Autowired private PildorasHechasService hechasService;
@@ -104,9 +109,23 @@ public class HoyConocimientoService {
                 siguiente == null ? null : resumenService.resumen(usuario, siguiente),
                 siguiente == null ? null : pildoraService.portadaSvg(siguiente.getPildoraId()),
                 motivo == null ? null : motivo.name(),
-                new BandejaMinimaDTO(estado.pendientes(), RETOS_POR_SESION, estado.faltan()),
+                new BandejaMinimaDTO(estado.pendientes(), RETOS_POR_SESION, estado.faltan(),
+                        estado.pendientes() > 0 ? primerReto(usuario) : null),
                 new RachaDTO(racha.dias(), racha.hoyCuenta(), racha.protectores(), racha.protegidaAyer()),
                 rutaEnCurso, hechasHoy);
+    }
+
+    /** El vencido más antiguo, el mismo que abrirá la bandeja. Solo lee. */
+    private PrimerRetoDTO primerReto(Usuario usuario) {
+        int usuarioId = usuario.getUsuarioId();
+        List<UsuarioReto> vencidos = usuarioRetoDAO.findVencidos(usuarioId, reloj.ahoraUtc(), 1);
+        if (vencidos.isEmpty()) {
+            return null;
+        }
+        Pildora pildora = vencidos.get(0).getReto().getPildora();
+        LocalDate leida = lecturaDAO.findUltimoDiaPorPildora(usuarioId).get(pildora.getPildoraId());
+        return new PrimerRetoDTO(pildora.getPildoraId(), pildora.getTitulo(), leida == null ? null : leida.toString(),
+                resumenService.rama(pildora), pildoraService.portadaSvg(pildora.getPildoraId()));
     }
 
     /** La ruta va en orden: descartarla en el match no la salta. */
