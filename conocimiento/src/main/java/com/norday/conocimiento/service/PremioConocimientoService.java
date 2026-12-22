@@ -50,6 +50,9 @@ public class PremioConocimientoService {
     @Autowired
     private LogroService logroService;
 
+    @Autowired
+    private LogrosConocimientoService logrosService;
+
     /** {@code topeAlcanzado}: si con esto el día ha llegado al tope de monedas. */
     public record Premio(int monedas, int xp, List<String> logros, boolean topeAlcanzado) {}
 
@@ -115,6 +118,9 @@ public class PremioConocimientoService {
             // Concede también los logros de fase de Nori si toca.
             mascotaService.ganarExperiencia(usuarioId, xp);
         }
+        // Logros de estado, con la fila y la XP ya dadas. Sus monedas no
+        // cuentan para el tope diario y se dan aunque el tope esté alcanzado.
+        logrosService.evaluar(usuario);
         List<String> logros = new ArrayList<>(codigosDeLogros(usuario));
         logros.removeAll(antes);
         return new Premio(monedas, xp, List.copyOf(logros),

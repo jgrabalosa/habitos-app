@@ -152,6 +152,7 @@ class LecturaConcurrenteTest {
                 "SELECT COUNT(*) FROM lectura_pildora WHERE usuario_id = :u")
                 .setParameter("u", usuarioId).getSingleResult()).longValue());
         assertEquals(1, filas);
-        assertEquals(5, usuarioMonedaService.consultarSaldo(usuarioId));
+        // 5 de la lectura y 50 de CONO_PRIMERA_PILDORA (T-322), una sola vez.
+        assertEquals(5 + 50, usuarioMonedaService.consultarSaldo(usuarioId));
     }
 }

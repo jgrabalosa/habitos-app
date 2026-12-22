@@ -107,7 +107,9 @@ class LecturasConocimientoTest {
                 .andExpect(jsonPath("$.premio.monedas").value(5))
                 .andExpect(jsonPath("$.premio.xp").value(1))
                 .andExpect(jsonPath("$.premio.topeAlcanzado").value(false))
-                .andExpect(jsonPath("$.premio.logros").isEmpty())
+                // T-322: la primera píldora trae su logro (50 monedas aparte de premio.monedas).
+                .andExpect(jsonPath("$.premio.logros.length()").value(1))
+                .andExpect(jsonPath("$.premio.logros[0]").value("CONO_PRIMERA_PILDORA"))
                 .andExpect(jsonPath("$.retosProgramados").value(2))
                 .andExpect(jsonPath("$.diasRetos.length()").value(2))
                 .andExpect(jsonPath("$.diasRetos[0]").value(1))
@@ -123,7 +125,8 @@ class LecturasConocimientoTest {
         assertEquals(LocalDateTime.of(2026, 11, 21, 21, 29), venceDe(p, "inm"));
         assertEquals(MEDIANOCHE_MADRID, venceDe(p, "a"));
         assertEquals(MEDIANOCHE_MADRID.plusDays(6), venceDe(p, "b"));
-        assertEquals(saldoAntes + 5, saldo());
+        // 5 de la lectura y 50 de CONO_PRIMERA_PILDORA (T-322).
+        assertEquals(saldoAntes + 5 + 50, saldo());
     }
 
     @Test
@@ -145,7 +148,8 @@ class LecturasConocimientoTest {
 
         assertEquals(primero.getResponse().getContentAsString(), segundo.getResponse().getContentAsString());
         assertEquals(1, filasDeLectura(p));
-        assertEquals(saldoAntes + 5, saldo());
+        // 5 de la lectura y 50 de CONO_PRIMERA_PILDORA (T-322): una sola vez.
+        assertEquals(saldoAntes + 5 + 50, saldo());
         assertEquals(3, filasDeRepaso(p));
     }
 
