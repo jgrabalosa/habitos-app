@@ -3,6 +3,7 @@ package com.norday;
 import com.norday.conocimiento.model.Categoria;
 import com.norday.conocimiento.model.EstadoPreferenciaCategoria;
 import com.norday.conocimiento.model.Fuente;
+import com.norday.conocimiento.model.LecturaPildora;
 import com.norday.conocimiento.model.Pildora;
 import com.norday.conocimiento.model.PildoraAutor;
 import com.norday.conocimiento.model.PildoraCategoria;
@@ -32,6 +33,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -162,6 +164,7 @@ class PildoraConocimientoTest {
         Pildora p = pildora(ruta, 1);
         tarjeta(p, 1, TipoTarjeta.CONTENIDO, null, null);
         atrasados(5, 0);
+        usoDeSobra();
         em.flush();
         em.clear();
 
@@ -178,6 +181,7 @@ class PildoraConocimientoTest {
     void conTreceAtrasadosPendientesSonOchoYFaltanCuatro() throws Exception {
         Pildora p = pildora(ruta, 1);
         atrasados(13, 0);
+        usoDeSobra();
         em.flush();
         em.clear();
 
@@ -227,6 +231,7 @@ class PildoraConocimientoTest {
     void contestarUnoDeCincoQuitaElFreno() throws Exception {
         Pildora p = pildora(ruta, 1);
         List<UsuarioReto> repasos = atrasados(5, 0);
+        usoDeSobra();
         em.flush();
         em.clear();
         abrir(p).andExpect(status().isConflict());
@@ -240,12 +245,33 @@ class PildoraConocimientoTest {
         abrir(p).andExpect(status().isOk());
     }
 
+    @Test
+    void laPrimeraNuevaDelDiaSeAbreSiempreYLaSegundaFrena() throws Exception {
+        Pildora primera = pildora(ruta, 1);
+        Pildora segunda = pildora(ruta, 1);
+        atrasados(5, 0);
+        usoEn(4, 3, 2, 1);
+        em.flush();
+        em.clear();
+
+        abrir(primera).andExpect(status().isOk());
+        leer(primera);
+        em.flush();
+        em.clear();
+
+        abrir(segunda).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.motivo").value("BANDEJA_LLENA"))
+                .andExpect(jsonPath("$.faltan").value(1));
+        abrir(primera).andExpect(status().isOk()).andExpect(jsonPath("$.leida").value(true));
+    }
+
     // --- 3. Guardar no abre ---
 
     @Test
     void guardadaSinLeerYConElFrenoPuestoSigueSiendo409() throws Exception {
         Pildora p = pildora(ruta, 1);
         atrasados(5, 0);
+        usoDeSobra();
         em.flush();
         em.clear();
 
@@ -610,6 +636,22 @@ class PildoraConocimientoTest {
         p.setOrdenTemario(contador);
         em.persist(p);
         return p;
+    }
+
+    /**
+     * Lo que hace falta para que el freno actúe: cuatro píldoras aparte, sin
+     * retos, leídas por primera vez hace 3 días, hace 2, ayer y hoy.
+     */
+    private void usoDeSobra() {
+        usoEn(3, 2, 1, 0);
+    }
+
+    private void usoEn(int... haceDias) {
+        for (int hace : haceDias) {
+            LocalDate dia = LocalDate.of(2026, 11, 21).minusDays(hace);
+            em.persist(new LecturaPildora(em.find(Usuario.class, usuario.getUsuarioId()), pildora(null, 1),
+                    UUID.randomUUID(), dia, dia.atTime(12, 0)));
+        }
     }
 
     private void enRama(Pildora p) {

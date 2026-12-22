@@ -111,6 +111,19 @@ public class LecturaPildoraDAO implements ILecturaPildoraDAO {
     }
 
     @Override
+    public boolean haEstrenadoPildoraEl(int usuarioId, LocalDate dia) {
+        return !em.createQuery(
+                        "SELECT l.pildora.pildoraId FROM LecturaPildora l " +
+                        "WHERE l.usuario.usuarioId = :usuarioId " +
+                        "GROUP BY l.pildora.pildoraId HAVING MIN(l.dia) = :dia",
+                        Integer.class)
+                .setParameter("usuarioId", usuarioId)
+                .setParameter("dia", dia)
+                .setMaxResults(1)
+                .getResultList().isEmpty();
+    }
+
+    @Override
     public boolean haReleidoOtroDia(int usuarioId) {
         return !em.createQuery(
                         "SELECT l.pildora.pildoraId FROM LecturaPildora l " +

@@ -1,6 +1,7 @@
 package com.norday;
 
 import com.norday.conocimiento.model.Categoria;
+import com.norday.conocimiento.model.LecturaPildora;
 import com.norday.conocimiento.model.Pildora;
 import com.norday.conocimiento.model.Reto;
 import com.norday.conocimiento.model.Temario;
@@ -27,6 +28,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -335,6 +337,7 @@ class BandejaConocimientoTest {
             r.setDificultad(4);
             r.setRepasos(2);
         }
+        usoDeSobra();
         em.flush();
         List<Integer> retoIds = repasos.stream().map(r -> r.getReto().getRetoId()).toList();
         em.clear();
@@ -389,6 +392,7 @@ class BandejaConocimientoTest {
         for (int i = 0; i < 5; i++) {
             repaso(reto(p, "h" + i, false, 3), INICIO_HOY);
         }
+        usoDeSobra();
         em.flush();
         em.clear();
         assertEstado(5, 0, 0);
@@ -424,6 +428,7 @@ class BandejaConocimientoTest {
             repaso(reto, INICIO_HOY.minusDays(1).plusMinutes(i));
             retos.add(reto);
         }
+        usoDeSobra();
         em.flush();
         em.clear();
         assertEquals(1, bandejaService.estado(usuario).faltan());
@@ -459,7 +464,172 @@ class BandejaConocimientoTest {
                 .andExpect(jsonPath("$.pildoraHecha").value(true));
     }
 
+    // --- 9. El freno desde la segunda píldora nueva del día (T-342) ---
+
+    @Test
+    void conTresDiasDeUsoElFrenoNoActuaAunqueHayaEstrenadoHoy() {
+        atrasados(6);
+        usoEn(2, 1, 0);
+        em.flush();
+        em.clear();
+
+        assertEstado(6, 6, 0);
+    }
+
+    @Test
+    void sinNingunaEstrenadaHoyNoFrenaPeroLosAtrasadosSiguenContando() {
+        atrasados(6);
+        usoEn(4, 3, 2, 1);
+        em.flush();
+        em.clear();
+
+        assertEstado(6, 6, 0);
+    }
+
+    @Test
+    void conCuatroDiasYUnaEstrenadaHoyFrena() {
+        atrasados(6);
+        usoDeSobra();
+        em.flush();
+        em.clear();
+
+        assertEstado(6, 6, 2);
+    }
+
+    @Test
+    void unaRelecturaHoyNoGastaLaPrimeraDelDia() {
+        atrasados(6);
+        usoEn(3, 2, 1);
+        Pildora deAyer = pildora();
+        lecturaGuardada(deAyer, 1);
+        lecturaGuardada(deAyer, 0);
+        em.flush();
+        em.clear();
+
+        assertEstado(6, 6, 0);
+    }
+
+    @Test
+    void elHoyDelFrenoEsElDelUsuarioYNoElDeMadrid() {
+        // En Auckland ya es 22 (10:30); en Madrid, 21.
+        em.find(Usuario.class, usuario.getUsuarioId()).setZonaHoraria("Pacific/Auckland");
+        usuario.setZonaHoraria("Pacific/Auckland");
+        atrasados(6);
+        for (int dia = 18; dia <= 21; dia++) {
+            lecturaGuardadaEl(pildora(), LocalDate.of(2026, 11, dia));
+        }
+        em.flush();
+        em.clear();
+        assertEstado(6, 6, 0);
+
+        lecturaGuardadaEl(pildora(), LocalDate.of(2026, 11, 22));
+        em.flush();
+        em.clear();
+        assertEstado(6, 6, 2);
+    }
+
+    // --- 10. La lectura es el primer repaso (T-342) ---
+
+    @Test
+    void laPrimeraRespuestaCuentaLosDiasDesdeLaLectura() throws Exception {
+        int[] desde = {1, 7, 21};
+        int[] acierta = {7, 21, 33};
+        List<Reto> aciertos = new ArrayList<>();
+        List<Reto> fallos = new ArrayList<>();
+        for (int d : desde) {
+            for (List<Reto> destino : List.of(aciertos, fallos)) {
+                Pildora p = pildora();
+                Reto reto = reto(p, "r", false, 3);
+                repaso(reto, INICIO_HOY);
+                lecturaGuardada(p, d);
+                destino.add(reto);
+            }
+        }
+        em.flush();
+        em.clear();
+
+        for (int i = 0; i < desde.length; i++) {
+            contestar(aciertos.get(i).getRetoId(), UUID.randomUUID().toString(), 1)
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.acierto").value(true))
+                    .andExpect(jsonPath("$.vuelveEnDias").value(acierta[i]));
+            contestar(fallos.get(i).getRetoId(), UUID.randomUUID().toString(), 0)
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.acierto").value(false))
+                    .andExpect(jsonPath("$.vuelveEnDias").value(1));
+        }
+        em.flush();
+        em.clear();
+        assertEquals(21.4114,
+                usuarioRetoDAO.findByUsuarioYReto(usuario.getUsuarioId(), aciertos.get(1).getRetoId())
+                        .getEstabilidad(), 0.001, "acertar a los 7 días de leerla");
+    }
+
+    @Test
+    void acertarASieteDiasDeLeerlaNoLoTraeDeVueltaALosDos() throws Exception {
+        Pildora p = pildora();
+        Reto reto = reto(p, "r", false, 3);
+        repaso(reto, INICIO_HOY);
+        lecturaGuardada(p, 7);
+        em.flush();
+        em.clear();
+
+        contestar(reto.getRetoId(), UUID.randomUUID().toString(), 1)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.vuelveEnDias").value(21));
+        em.flush();
+        em.clear();
+        assertEquals(21.4114,
+                usuarioRetoDAO.findByUsuarioYReto(usuario.getUsuarioId(), reto.getRetoId()).getEstabilidad(), 0.001);
+    }
+
+    @Test
+    void releidaElDia6YAcertadaElSieteCuentaDesdeLaRelectura() throws Exception {
+        Pildora p = pildora();
+        Reto reto = reto(p, "r", false, 3);
+        repaso(reto, INICIO_HOY);
+        lecturaGuardada(p, 7);
+        lecturaGuardada(p, 1);
+        em.flush();
+        em.clear();
+
+        contestar(reto.getRetoId(), UUID.randomUUID().toString(), 1)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.vuelveEnDias").value(7));
+    }
+
+    @Test
+    void leidaPorHttpCuentaDesdeSuDia() throws Exception {
+        Pildora p = pildora();
+        Reto reto = reto(p, "r", false, 3);
+        em.flush();
+        em.clear();
+        ponerAhora(Instant.parse("2026-11-14T21:30:00Z"));
+        leer(p, "2026-11-14T21:29:00Z");
+        em.flush();
+        em.clear();
+        // La lectura creó su repaso; se le hace vencer ya: la lectura quedó el 14, hace 7 días.
+        UsuarioReto creado = usuarioRetoDAO.findByUsuarioYReto(usuario.getUsuarioId(), reto.getRetoId());
+        assertNotNull(creado);
+        creado.setVenceEn(INICIO_HOY);
+        em.flush();
+        em.clear();
+        ponerAhora(AHORA);
+
+        contestar(reto.getRetoId(), UUID.randomUUID().toString(), 1)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.vuelveEnDias").value(21));
+    }
+
     // --- datos ---
+
+    /** n retos vencidos antes de hoy, de una píldora aparte. */
+    private void atrasados(int n) {
+        Pildora p = pildora();
+        for (int i = 0; i < n; i++) {
+            repaso(reto(p, "t" + i, false, 3), INICIO_HOY.minusDays(1).plusMinutes(i));
+        }
+    }
 
     private void assertEstado(int pendientes, int atrasados, int faltan) {
         BandejaService.Estado estado = bandejaService.estado(usuario);
@@ -477,6 +647,30 @@ class BandejaConocimientoTest {
         }
         em.flush();
         return repasos;
+    }
+
+    /**
+     * Lo que hace falta para que el freno actúe: cuatro píldoras aparte, sin
+     * retos, leídas por primera vez hace 3 días, hace 2, ayer y hoy.
+     */
+    private void usoDeSobra() {
+        usoEn(3, 2, 1, 0);
+    }
+
+    /** Una píldora sin retos, estrenada en cada uno de esos «hace n días» (el día 21 es hoy). */
+    private void usoEn(int... haceDias) {
+        for (int hace : haceDias) {
+            lecturaGuardada(pildora(), hace);
+        }
+    }
+
+    private void lecturaGuardada(Pildora p, int haceDias) {
+        lecturaGuardadaEl(p, LocalDate.of(2026, 11, 21).minusDays(haceDias));
+    }
+
+    private void lecturaGuardadaEl(Pildora p, LocalDate dia) {
+        em.persist(new LecturaPildora(em.find(Usuario.class, usuario.getUsuarioId()), p, UUID.randomUUID(), dia,
+                dia.atTime(12, 0)));
     }
 
     private List<LocalDateTime> vencimientos(List<Integer> retoIds) {

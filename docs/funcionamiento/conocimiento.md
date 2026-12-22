@@ -5,7 +5,7 @@ Una página que las tarjetas siguientes (T-317 a T-320) irán ampliando.
 ## Los números, en un sitio
 
 `ParametrosConocimiento` (`conocimiento/.../model/`): el freno (`LIMITE_ATRASADOS`
-= 5 retos atrasados), lo que enseña la bandeja de una vez y lo que se deja por
+= 5 retos atrasados, y `DIAS_SIN_FRENO` = 3 días de uso en los que no actúa), lo que enseña la bandeja de una vez y lo que se deja por
 día tras una ausencia (`RETOS_POR_SESION` = 8), a cuántos días de la lectura
 vence cada reto (`DIAS_RETOS` = 1, 7, 21), lo que pagan una lectura (5 monedas, 1 XP) y una
 respuesta (2 monedas; acertar añade 3 monedas y 1 XP), el tope diario (60
@@ -29,9 +29,22 @@ Respuesta: `{limite, pendientes, atrasados, faltan, retos}`.
 
 **Atrasado** = vencido **antes de hoy** (antes de que empiece el día del
 usuario); los que vencen hoy no lo son, así quien va al día sigue leyendo.
-`pendientes` y `atrasados` no pasan de 8. Con 5 o más atrasados actúa el freno
-(al abrir una píldora nueva, ver más abajo); `faltan` es cuántos hay que contestar para que se quite:
-0 con menos de 5 atrasados; si no, `atrasados - 4`.
+`pendientes` y `atrasados` no pasan de 8, frene o no. **La primera píldora nueva
+del día se abre siempre**; el freno actúa desde la segunda (al abrir una píldora
+nueva, ver más abajo), y **nunca en los tres primeros días de uso**. Frena si se
+dan las tres cosas:
+
+- 5 o más atrasados (`LIMITE_ATRASADOS`);
+- hoy ya ha **estrenado** una píldora: una lectura de hoy de una píldora cuya
+  primera lectura es de hoy (`ILecturaPildoraDAO.haEstrenadoPildoraEl`); releer
+  una de otro día no cuenta, y una lectura hecha sin conexión cuenta en su `dia`
+  guardado, no en el día en que llega;
+- más de `DIAS_SIN_FRENO` días distintos de uso (los que tienen lectura o
+  respuesta, `RachaService.dias`), contando hoy.
+
+`faltan` es 0 si no frena; si frena, `atrasados - 4`. Tras leer la primera del
+día puede pasar de 0 a más: es lo que se busca. «Hoy» es el del usuario en su
+zona (`zona-horaria.md`).
 `BandejaService.estado` solo lee: lo llaman lecturas de solo lectura.
 
 ## La ausencia
@@ -56,6 +69,21 @@ Contesta `{acierto, correcta, explicacion, premio, vuelveEnDias, pendientes, fal
   no a la misma hora. Los días entre repasos son **días naturales del usuario**,
   no horas: contestar de noche y repasar por la mañana es «otro día»; con horas
   sería el mismo y el reto no se alejaría nunca.
+- **Leer la píldora es el primer repaso.** En la primera respuesta a un reto no
+  inmediato, FSRS parte de lo que valdría haber acertado al leerla (el estado de
+  un primer `BIEN`) y cuenta los días desde la **última lectura** de la píldora
+  (`findUltimoDiaPorPildora`): releerla mueve ese origen. Antes lo trataba como
+  si nunca se hubiera visto y un acierto a los 7 días volvía a los 2. Sin
+  ninguna lectura guardada se queda como antes. Solo afecta a la primera
+  respuesta de cada reto; después manda lo guardado en el repaso.
+
+  | Días desde la lectura | Acierto: vuelve en | Fallo: vuelve en |
+  |---|---|---|
+  | 1 | 7 | 1 |
+  | 7 | 21 | 1 |
+  | 21 | 33 | 1 |
+
+  Acertar a los 7 días deja la estabilidad en 21,4114.
 - **El inmediato** se contesta una vez (si no, pagaría cada vez): `vuelveEnDias`
   es `null`, su estabilidad y dificultad se quedan en 0 y su `vence_en` no cambia.
   Otra vez, 409 `RETO_NO_PENDIENTE`. Si la píldora se leyó antes de tener ese
@@ -130,8 +158,10 @@ El orden de las comprobaciones:
 2. **Ya leída** (hay una `lectura_pildora`): se abre siempre, también retirada y
    con el freno puesto. No se mira nada más.
 3. Su nivel sin abrir: 409 `NIVEL_CERRADO` (`faltan`).
-4. Con 5 retos atrasados o más: 409 `BANDEJA_LLENA` (`pendientes`, `limite` 5,
-   `faltan` = `pendientes - 4`). Si se dan los dos, manda `NIVEL_CERRADO`:
+4. Si el freno actúa (5 retos atrasados o más, hoy ya ha estrenado una píldora y
+   lleva más de 3 días de uso; ver «El freno»): 409 `BANDEJA_LLENA`
+   (`pendientes`, `limite` 5, `faltan` = `atrasados - 4`). La primera píldora
+   nueva del día pasa siempre. Si se dan los dos, manda `NIVEL_CERRADO`:
    contestar retos no lo abriría.
 
 **Abrir no escribe nada**: ni fila en `usuario_pildora`, ni lectura, ni pago;
@@ -167,11 +197,12 @@ porque `habitos` ya tiene un `HoyService`.
   y `MAX(id)` si empatan) que aún no está entera (`hechas < total`); si esa
   está entera, la siguiente por lectura. Ninguna, `null`.
 - **La siguiente y su `motivo`**, lo primero que haya: `FALTA_RETO` (la leída hace
-  más tiempo sin su reto inmediato contestado), `RUTA` (la primera **no leída** de
-  un nivel abierto de la ruta en curso; haberla descartado en el match no la
-  salta), `COLA` (la primera de «Para leer» fuera de un nivel cerrado) y `NUEVA`
-  (la primera nueva de nivel 1 de una rama en Sí). Si no hay nada, `siguiente`,
-  `portadaSvg` y `motivo` son `null`.
+  más tiempo sin su reto inmediato contestado), `COLA` (la primera de «Para leer»
+  fuera de un nivel cerrado: lo ha elegido él, va antes que la ruta), `RUTA` (la
+  primera **no leída** de un nivel abierto de la ruta en curso; haberla descartado
+  en el match no la salta) y `NUEVA` (la primera nueva de nivel 1 de una rama en
+  Sí). `rutaEnCurso` sale igual aunque la siguiente venga de la cola. Si no hay
+  nada, `siguiente`, `portadaSvg` y `motivo` son `null`.
 - **El freno no la quita:** con `faltan > 0` se devuelve igual la `siguiente`; el
   freno lo aplica `GET /pildoras/{id}` y la app decide qué enseñar. `pendientes`
   llegando a `limite` no dice nada del freno.
@@ -283,7 +314,7 @@ decide por el `motivo`.
 
 | Motivo | HTTP | Cuándo |
 |---|---|---|
-| `BANDEJA_LLENA` | 409 | 5 retos atrasados o más y la píldora es nueva (lleva `pendientes`, `limite` y `faltan`, cuántos contestar para que se quite) |
+| `BANDEJA_LLENA` | 409 | El freno actúa y la píldora es nueva: 5 retos atrasados o más, ya ha estrenado una píldora hoy y lleva más de 3 días de uso (lleva `pendientes`, `limite` y `faltan`, cuántos contestar para abrir otra) |
 | `NIVEL_CERRADO` | 409 | la píldora está en un nivel sin abrir |
 | `RETO_NO_PENDIENTE` | 409 | el reto no ha vencido o no es de este usuario |
 | `CLAVE_REUTILIZADA` | 409 | esa clave ya guardó otra cosa |

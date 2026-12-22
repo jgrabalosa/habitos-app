@@ -36,6 +36,9 @@ public interface ILecturaPildoraDAO {
     /** Los días con alguna lectura, sin repetir, del más nuevo al más antiguo. */
     List<LocalDate> findDias(int usuarioId);
 
+    /** Si ha leído ese día alguna píldora por primera vez. Releer no cuenta. */
+    boolean haEstrenadoPildoraEl(int usuarioId, LocalDate dia);
+
     /** Si ha leído alguna píldora en dos días distintos o más. */
     boolean haReleidoOtroDia(int usuarioId);
 

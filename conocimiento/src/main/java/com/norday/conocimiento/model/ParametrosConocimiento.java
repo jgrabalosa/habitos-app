@@ -12,8 +12,11 @@ import java.util.List;
  */
 public final class ParametrosConocimiento {
 
-    /** Con estos retos atrasados (vencidos antes de hoy) no se abre una píldora nueva. */
+    /** Con estos retos atrasados (vencidos antes de hoy) no se abre una segunda píldora nueva en el día. */
     public static final int LIMITE_ATRASADOS = 5;
+
+    /** El freno no actúa hasta haber usado la app en más días distintos que estos, contando hoy. */
+    public static final int DIAS_SIN_FRENO = 3;
 
     /** Los que enseña la bandeja de una vez, y los que se dejan por día tras una ausencia. */
     public static final int RETOS_POR_SESION = 8;

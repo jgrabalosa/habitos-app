@@ -250,6 +250,46 @@ class HoyConocimientoTest {
                 .andExpect(jsonPath("$.rutaEnCurso").value(nullValue()));
     }
 
+    @Test
+    void conRutaEmpezadaYAlgoEnLaCola_mandaLaCola_yLaRutaSigueEnCurso() throws Exception {
+        List<Pildora> uno = pildoras(ruta, 1, 3);
+        for (Pildora p : uno) reto(p, true);
+        Pildora enCola = pildora(null, 1);
+        encolar(enCola, LocalDateTime.of(2026, 11, 1, 10, 0));
+        em.flush();
+        em.clear();
+
+        hacerEn(uno.get(0), HOY.minusDays(1));
+        em.flush();
+        em.clear();
+
+        pedir()
+                .andExpect(jsonPath("$.motivo").value("COLA"))
+                .andExpect(jsonPath("$.siguiente.id").value(enCola.getPildoraId()))
+                .andExpect(jsonPath("$.rutaEnCurso.id").value(ruta.getTemarioId()))
+                .andExpect(jsonPath("$.rutaEnCurso.hechas").value(1))
+                .andExpect(jsonPath("$.rutaEnCurso.total").value(3));
+    }
+
+    @Test
+    void conRutaEmpezadaYLaUnicaDeLaColaEnUnNivelCerrado_mandaLaRuta() throws Exception {
+        List<Pildora> uno = pildoras(ruta, 1, 3);
+        for (Pildora p : uno) reto(p, true);
+        Pildora cerrada = pildora(ruta, 2);
+        encolar(cerrada, LocalDateTime.of(2026, 11, 1, 10, 0));
+        em.flush();
+        em.clear();
+
+        hacerEn(uno.get(0), HOY.minusDays(1));
+        em.flush();
+        em.clear();
+
+        pedir()
+                .andExpect(jsonPath("$.motivo").value("RUTA"))
+                .andExpect(jsonPath("$.siguiente.id").value(uno.get(1).getPildoraId()))
+                .andExpect(jsonPath("$.rutaEnCurso.id").value(ruta.getTemarioId()));
+    }
+
     // --- 6. La racha y la zona ---
 
     @Test
@@ -358,6 +398,7 @@ class HoyConocimientoTest {
         principal(nueva);
         quiereLaRama();
         vencidos(6, LocalDateTime.of(2026, 11, 19, 10, 0));
+        usoDeSobra();
         em.flush();
         em.clear();
 
@@ -372,6 +413,7 @@ class HoyConocimientoTest {
     void conVeinteVencidos_pendientesSonOcho_yNingunoCambiaDeFecha_yLlamarDosVecesNoEscribe() throws Exception {
         vencidos(20, LocalDateTime.of(2026, 11, 19, 10, 0));
         encolar(pildora(null, 1), LocalDateTime.of(2026, 11, 1, 10, 0));
+        usoDeSobra();
         em.flush();
         em.clear();
 
@@ -423,6 +465,16 @@ class HoyConocimientoTest {
             reto.setInmediato(false);
             em.persist(reto);
             em.persist(new UsuarioReto(u, reto, venceEn.plusMinutes(i)));
+        }
+    }
+
+    /**
+     * Lo que hace falta para que el freno actúe: cuatro píldoras aparte, sin
+     * retos, leídas por primera vez hace 3 días, hace 2, ayer y hoy.
+     */
+    private void usoDeSobra() {
+        for (int hace = 3; hace >= 0; hace--) {
+            leerEn(pildora(null, 1), HOY.minusDays(hace), HOY.minusDays(hace).atTime(12, 0));
         }
     }
 

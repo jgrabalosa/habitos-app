@@ -130,7 +130,7 @@ public class RespuestaService {
         if (repaso.getReto().isInmediato()) {
             return null;
         }
-        EstadoRepaso anterior = null;
+        EstadoRepaso anterior;
         long diasDesde = 0;
         // Por la estabilidad y no por los repasos: uno que fue el inmediato y
         // ya no lo es tiene repasos, pero FSRS aún no sabe nada de él.
@@ -138,6 +138,13 @@ public class RespuestaService {
             anterior = new EstadoRepaso(repaso.getEstabilidad(), repaso.getDificultad());
             // Días del usuario, no horas: de anoche a esta mañana es un día.
             diasDesde = ChronoUnit.DAYS.between(reloj.diaDe(ultimo, usuario), hoy);
+        } else {
+            // Leer la píldora fue el primer repaso: acertar a los siete días de
+            // leerla no puede traerlo de vuelta a los dos.
+            LocalDate leida = lecturaDAO.findUltimoDiaPorPildora(usuario.getUsuarioId())
+                    .get(repaso.getReto().getPildora().getPildoraId());
+            anterior = leida == null ? null : programador.repasar(null, NotaRepaso.BIEN, 0).estado();
+            diasDesde = leida == null ? 0 : Math.max(0, ChronoUnit.DAYS.between(leida, hoy));
         }
         ResultadoRepaso resultado =
                 programador.repasar(anterior, acierto ? NotaRepaso.BIEN : NotaRepaso.OTRA_VEZ, diasDesde);

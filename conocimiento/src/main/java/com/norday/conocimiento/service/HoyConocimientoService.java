@@ -72,10 +72,7 @@ public class HoyConocimientoService {
             siguiente = pildoraDAO.findById(faltaReto.get(0));
             motivo = MotivoHoy.FALTA_RETO;
         }
-        if (siguiente == null && rutaEnCurso != null) {
-            siguiente = primeraSinLeerDeNivelAbierto(pildorasRuta, progreso);
-            motivo = siguiente == null ? null : MotivoHoy.RUTA;
-        }
+        // Lo que ha apuntado él va antes que lo que toca en la ruta.
         if (siguiente == null) {
             Set<Integer> cerradas = candadoService.cerradas(hechas);
             for (UsuarioPildora fila : usuarioPildoraDAO.findCola(usuarioId)) {
@@ -85,6 +82,10 @@ public class HoyConocimientoService {
                     break;
                 }
             }
+        }
+        if (siguiente == null && rutaEnCurso != null) {
+            siguiente = primeraSinLeerDeNivelAbierto(pildorasRuta, progreso);
+            motivo = siguiente == null ? null : MotivoHoy.RUTA;
         }
         if (siguiente == null) {
             List<Pildora> nuevas = pildoraDAO.findNuevasDeNivelUno(usuarioId, 1);

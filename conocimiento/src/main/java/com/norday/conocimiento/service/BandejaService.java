@@ -19,9 +19,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
+import static com.norday.conocimiento.model.ParametrosConocimiento.DIAS_SIN_FRENO;
 import static com.norday.conocimiento.model.ParametrosConocimiento.LIMITE_ATRASADOS;
 import static com.norday.conocimiento.model.ParametrosConocimiento.RETOS_POR_SESION;
 
@@ -32,6 +35,7 @@ public class BandejaService {
     @Autowired private IUsuarioDAO usuarioDAO;
     @Autowired private IUsuarioRetoDAO usuarioRetoDAO;
     @Autowired private ILecturaPildoraDAO lecturaDAO;
+    @Autowired private RachaService rachaService;
     @Autowired private RelojConocimiento reloj;
     @Autowired private TextosService textosService;
 
@@ -81,19 +85,33 @@ public class BandejaService {
     /**
      * Cómo está la bandeja. {@code pendientes}: vencidos; {@code atrasados}:
      * vencidos antes de hoy; los dos, ocho como mucho. {@code faltan}: cuántos
-     * hay que contestar para que se quite el freno; 0 si no frena.
+     * hay que contestar para abrir otra píldora nueva; 0 si no frena.
      */
     public record Estado(int pendientes, int atrasados, int faltan) {}
 
     /**
      * Solo lee: es lo que miran el freno y Hoy. El freno cuenta los atrasados y
-     * no los de hoy: quien va al día puede seguir leyendo.
+     * no los de hoy: quien va al día puede seguir leyendo. La primera píldora
+     * nueva del día se abre siempre, y los primeros días de uso, todas.
      */
     public Estado estado(Usuario usuario) {
         int usuarioId = usuario.getUsuarioId();
         int pendientes = (int) Math.min(usuarioRetoDAO.contarVencidos(usuarioId, reloj.ahoraUtc()), RETOS_POR_SESION);
-        LocalDateTime inicioDeHoy = reloj.inicioDeDiaUtc(reloj.hoyDe(usuario), usuario);
+        LocalDate hoy = reloj.hoyDe(usuario);
+        LocalDateTime inicioDeHoy = reloj.inicioDeDiaUtc(hoy, usuario);
         int atrasados = (int) Math.min(usuarioRetoDAO.contarAtrasados(usuarioId, inicioDeHoy), RETOS_POR_SESION);
-        return new Estado(pendientes, atrasados, Math.max(0, atrasados - LIMITE_ATRASADOS + 1));
+        int faltan = atrasados >= LIMITE_ATRASADOS && puedeFrenar(usuarioId, hoy)
+                ? atrasados - LIMITE_ATRASADOS + 1 : 0;
+        return new Estado(pendientes, atrasados, faltan);
+    }
+
+    /** Ya ha estrenado una píldora hoy y lleva más de DIAS_SIN_FRENO días de uso, contando hoy. */
+    private boolean puedeFrenar(int usuarioId, LocalDate hoy) {
+        if (!lecturaDAO.haEstrenadoPildoraEl(usuarioId, hoy)) {
+            return false;
+        }
+        Set<LocalDate> dias = new HashSet<>(rachaService.dias(usuarioId));
+        dias.add(hoy);
+        return dias.size() > DIAS_SIN_FRENO;
     }
 }
