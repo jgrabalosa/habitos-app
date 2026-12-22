@@ -43,6 +43,11 @@ public final class ParametrosConocimiento {
     public static final int DIAS_POR_PROTECTOR = 7;
     public static final int MAXIMO_PROTECTORES = 2;
 
+    /** Ánimo de Nori: «en uso» = actividad en 3 días distintos de los últimos 14; «ausente» = 3 días enteros sin ella. */
+    public static final int DIAS_EN_USO = 14;
+    public static final int DIAS_CON_ACTIVIDAD_PARA_EN_USO = 3;
+    public static final int DIAS_SIN_ACTIVIDAD_PARA_AUSENTE = 3;
+
     /** Lo más antigua que puede llegar una lectura (la cola sin conexión). */
     public static final Duration ANTIGUEDAD_MAXIMA_LECTURA = Duration.ofDays(7);
 
