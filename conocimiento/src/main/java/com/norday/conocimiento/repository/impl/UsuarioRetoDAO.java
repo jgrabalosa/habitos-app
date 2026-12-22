@@ -17,13 +17,15 @@ import java.util.Set;
 public class UsuarioRetoDAO implements IUsuarioRetoDAO {
 
     /**
-     * Lo que está en la bandeja, en un solo sitio para que el recuento (el
-     * freno) y la lista no digan cosas distintas. {@code r} es el reto.
+     * Los retos que van a la bandeja, en un solo sitio para que la lista y los
+     * recuentos no digan cosas distintas. {@code r} es el reto. Nunca el
+     * inmediato: ese va pegado a su píldora.
      */
+    static final String DE_LA_BANDEJA =
+            "r.activo = true AND r.pildora.activa = true AND r.inmediato = false ";
+
     private static final String EN_LA_BANDEJA =
-            "WHERE ur.usuario.usuarioId = :usuarioId AND ur.venceEn <= :ahora " +
-            "AND r.activo = true AND r.pildora.activa = true " +
-            "AND NOT (r.inmediato = true AND ur.repasos = 0) ";
+            "WHERE ur.usuario.usuarioId = :usuarioId AND ur.venceEn <= :ahora AND " + DE_LA_BANDEJA;
 
     @PersistenceContext
     private EntityManager em;
@@ -54,6 +56,17 @@ public class UsuarioRetoDAO implements IUsuarioRetoDAO {
                         Long.class)
                 .setParameter("usuarioId", usuarioId)
                 .setParameter("ahora", ahora)
+                .getSingleResult();
+    }
+
+    @Override
+    public long contarAtrasados(int usuarioId, LocalDateTime inicioDeHoy) {
+        return em.createQuery(
+                        "SELECT COUNT(ur) FROM UsuarioReto ur JOIN ur.reto r " +
+                        "WHERE ur.usuario.usuarioId = :usuarioId AND ur.venceEn < :inicioDeHoy AND " + DE_LA_BANDEJA,
+                        Long.class)
+                .setParameter("usuarioId", usuarioId)
+                .setParameter("inicioDeHoy", inicioDeHoy)
                 .getSingleResult();
     }
 

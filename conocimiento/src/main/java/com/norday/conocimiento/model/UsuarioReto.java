@@ -10,6 +10,8 @@ import java.time.LocalDateTime;
  * El estado del repaso espaciado (FSRS) de un reto para un usuario (tabla
  * usuario_reto, V40). Una fila por par usuario-reto; se crea al leer la
  * píldora. El reto está en la bandeja cuando {@code venceEn} ya ha pasado.
+ * El inmediato no: se contesta una vez, no se reprograma y su estabilidad y su
+ * dificultad se quedan en 0.
  *
  * {@code repasos == 0} quiere decir que todavía no se ha respondido nunca:
  * entonces estabilidad y dificultad valen 0 y no significan nada (FSRS no

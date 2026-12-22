@@ -127,7 +127,7 @@ class CimientosConocimientoTest {
     // --- 1. La bandeja ---
 
     @Test
-    void laBandejaDejaPegadoElInmediatoSinContestarYNoCuentaPildorasRetiradas() {
+    void laBandejaNoLlevaNuncaElInmediatoNiPildorasRetiradas() {
         Reto inmediato = reto(pildora, "inm", true, true);
         Reto normal = reto(pildora, "nor", false, true);
         UsuarioReto repasoInmediato = repaso(usuario, inmediato, AHORA.minusDays(2));
@@ -142,9 +142,11 @@ class CimientosConocimientoTest {
         repasoInmediato.setRepasos(1);
         em.flush();
 
-        assertEquals(List.of(repasoInmediato.getId(), repasoNormal.getId()),
+        assertEquals(List.of(repasoNormal.getId()),
                 usuarioRetoDAO.findVencidos(id, AHORA, 10).stream().map(UsuarioReto::getId).toList());
-        assertEquals(2, usuarioRetoDAO.contarVencidos(id, AHORA));
+        assertEquals(1, usuarioRetoDAO.contarVencidos(id, AHORA));
+        assertEquals(1, usuarioRetoDAO.contarAtrasados(id, AHORA));
+        assertEquals(0, usuarioRetoDAO.contarAtrasados(id, repasoNormal.getVenceEn()), "el justo no es atrasado");
 
         pildora.setActiva(false);
         em.flush();

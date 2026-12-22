@@ -2,6 +2,7 @@ package com.norday.conocimiento.model;
 
 import java.time.Duration;
 import java.time.LocalTime;
+import java.util.List;
 
 /**
  * Los números de Norday Conocimiento, en un solo sitio.
@@ -11,8 +12,14 @@ import java.time.LocalTime;
  */
 public final class ParametrosConocimiento {
 
-    /** Con estos retos esperando no se abre una píldora nueva; y los que enseña la bandeja. */
-    public static final int LIMITE_RETOS_PENDIENTES = 5;
+    /** Con estos retos atrasados (vencidos antes de hoy) no se abre una píldora nueva. */
+    public static final int LIMITE_ATRASADOS = 5;
+
+    /** Los que enseña la bandeja de una vez, y los que se dejan por día tras una ausencia. */
+    public static final int RETOS_POR_SESION = 8;
+
+    /** A cuántos días de la lectura vence cada reto no inmediato, en su orden. */
+    public static final List<Integer> DIAS_RETOS = List.of(1, 7, 21);
 
     /** Por terminar una píldora, solo la primera vez. */
     public static final int MONEDAS_LECTURA = 5;
