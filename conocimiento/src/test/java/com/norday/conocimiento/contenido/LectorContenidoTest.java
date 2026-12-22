@@ -454,6 +454,35 @@ class LectorContenidoTest {
     }
 
     @Test
+    void losCodigosEnBorradorIncluyenElBuenoYElQueTieneProblemas() throws IOException {
+        escribir(MD2, segunda(t -> sust(t, "estado: aprobada", "estado: borrador")));
+        // Un tercero a medias (un solo reto): no entra en pildoras, pero su código sí en codigosEnBorrador.
+        escribir(RUTA + "03-tercera.md", sust(sust(sust(conRetos(leerFichero(MD), 1), "estado: aprobada", "estado: borrador"),
+                "codigo: cocina-pan-duro\n", "codigo: cocina-tercera\n"), "cocina-pan-duro-r", "cocina-tercera-r"));
+
+        ContenidoLeido leido = lector.leer(carpeta);
+
+        assertEquals(java.util.Set.of("cocina-otra", "cocina-tercera"), leido.codigosEnBorrador());
+        assertEquals(List.of("cocina-pan-duro", "cocina-otra"),
+                leido.pildoras().stream().map(PildoraLeida::codigo).toList());
+    }
+
+    @Test
+    void unBorradorSinCodigoValidoEsUnErrorQueNoSeRebaja() throws IOException {
+        String borrador = sust(sust(leerFichero(MD), "estado: aprobada", "estado: borrador"),
+                "cocina-pan-duro-r", "cocina-otra-r");
+        escribir(MD2, sust(borrador, "codigo: cocina-pan-duro\n", "codigo: Código Malo\n"));
+        List<Problema> malo = problemas();
+        assertTrue(malo.stream().anyMatch(q -> q.gravedad() == Gravedad.ERROR && q.fichero().equals(MD2)
+                && "codigo".equals(q.campo()) && q.mensaje().contains("borrador")), malo.toString());
+
+        escribir(MD2, sust(borrador, "codigo: cocina-pan-duro\n", ""));
+        List<Problema> todos = problemas();
+        assertTrue(todos.stream().anyMatch(q -> q.gravedad() == Gravedad.ERROR && q.fichero().equals(MD2)
+                && "codigo".equals(q.campo()) && q.mensaje().contains("borrador")), todos.toString());
+    }
+
+    @Test
     void unBorradorConElCodigoRepetidoSigueFallando() throws IOException {
         escribir(MD2, sust(sust(leerFichero(MD), "cocina-pan-duro-r", "cocina-otra-r"), "estado: aprobada",
                 "estado: borrador"));

@@ -62,6 +62,8 @@ final class LecturaContenido {
     /** Los problemas que un borrador no rebaja a aviso: YAML ilegible y códigos repetidos. */
     private final Set<Problema> firmes = new HashSet<>();
     private final Set<String> borradores = new HashSet<>();
+    /** Los {@code codigo} legibles de todos los borradores, con problemas o sin ellos. */
+    private final Set<String> codigosEnBorrador = new LinkedHashSet<>();
     /** Dibujo o animación (relativo a la carpeta) → píldoras que lo usan. */
     private final Map<String, Set<String>> usos = new HashMap<>();
     private final Map<String, String> contenidos = new HashMap<>();
@@ -98,7 +100,7 @@ final class LecturaContenido {
             throw new ContenidoInvalidoException(problemas);
         }
         return new ContenidoLeido(List.copyOf(ramas), List.copyOf(fuentes), List.copyOf(rutas),
-                List.copyOf(pildoras), List.copyOf(problemas));
+                List.copyOf(pildoras), Set.copyOf(codigosEnBorrador), List.copyOf(problemas));
     }
 
     // ---------------------------------------------------------------- ramas
@@ -385,6 +387,12 @@ final class LecturaContenido {
                 : EstadoContenido.valueOf(estadoTexto.toUpperCase(Locale.ROOT));
         if (estado == EstadoContenido.BORRADOR) {
             borradores.add(rel);
+            if (codigo == null || m.hayError("codigo")) {
+                // Sin su código no se sabe si ya está cargada: quien importa podría retirarla por error.
+                firme(rel, "codigo", "un borrador necesita un código legible y válido: sin él no se sabe si ya está cargado");
+            } else {
+                codigosEnBorrador.add(codigo);
+            }
         } else if (estado == EstadoContenido.APROBADA) {
             aprobadas++;
         }
