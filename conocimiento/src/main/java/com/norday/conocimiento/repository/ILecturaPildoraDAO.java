@@ -36,6 +36,12 @@ public interface ILecturaPildoraDAO {
     /** Los días con alguna lectura, sin repetir, del más nuevo al más antiguo. */
     List<LocalDate> findDias(int usuarioId);
 
+    /**
+     * Los usuarios con los avisos de la app encendidos y alguna lectura o
+     * respuesta de ese día o posterior. Solo la criba de quien puede tener racha.
+     */
+    List<com.norday.core.model.Usuario> findUsuariosConActividadDesde(LocalDate dia);
+
     /** Lo pagado por las lecturas de ese día: {monedas, xp}. */
     int[] premiadoDelDia(int usuarioId, LocalDate dia);
 

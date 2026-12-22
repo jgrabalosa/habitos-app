@@ -20,6 +20,21 @@ public class AvisoConocimientoDAO implements IAvisoConocimientoDAO {
     }
 
     @Override
+    public java.util.Map<Integer, AvisoConocimiento> findByUsuarios(java.util.Collection<Integer> ids) {
+        java.util.Map<Integer, AvisoConocimiento> avisos = new java.util.HashMap<>();
+        if (ids.isEmpty()) {
+            return avisos;
+        }
+        for (AvisoConocimiento aviso : em.createQuery(
+                        "SELECT a FROM AvisoConocimiento a WHERE a.usuarioId IN :ids", AvisoConocimiento.class)
+                .setParameter("ids", ids)
+                .getResultList()) {
+            avisos.put(aviso.getUsuarioId(), aviso);
+        }
+        return avisos;
+    }
+
+    @Override
     public void save(AvisoConocimiento aviso) {
         em.persist(aviso);
     }

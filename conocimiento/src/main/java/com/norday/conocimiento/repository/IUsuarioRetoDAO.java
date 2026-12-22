@@ -25,6 +25,12 @@ public interface IUsuarioRetoDAO {
     long contarVencidos(int usuarioId, LocalDateTime ahora);
 
     /**
+     * Los usuarios distintos con los avisos de la app encendidos y al menos un
+     * reto en la bandeja, con la misma regla que {@link #contarVencidos}.
+     */
+    List<com.norday.core.model.Usuario> findUsuariosConRetosEnBandeja(LocalDateTime ahoraUtc);
+
+    /**
      * Los atrasados, los que miran el freno: de los de la bandeja, los que
      * vencieron antes de que empezara hoy para el usuario (en UTC).
      */

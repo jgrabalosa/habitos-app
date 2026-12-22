@@ -694,7 +694,7 @@ Al conseguir una identidad mediante producto, el sistema deriva el logro corresp
 
 ## Notificaciones
 
-Hay dos envíos programados: los **recordatorios** de cada hábito (los pone el usuario) y los **avisos de la app** (los manda la app, ver la sección siguiente).
+Hay tres envíos programados: los **recordatorios** de cada hábito (los pone el usuario), los **avisos de la app** (los manda la app, ver la sección siguiente) y el **aviso diario de Conocimiento**.
 
 - **Qué hábitos**: solo los activos (no los que están en pausa) con recordatorio activado y una hora elegida.
 - **Cuándo**: cada 5 minutos. La hora del hábito se redondea hacia arriba al múltiplo de 5 minutos siguiente, y se compara con la ventana de 5 minutos en curso en la hora local del dueño del hábito.
@@ -705,7 +705,7 @@ Hay dos envíos programados: los **recordatorios** de cada hábito (los pone el 
 
 El aviso de racha en peligro (`NotificadorRachaEnPeligro`), que estaba sin programar, se retiró con la racha (T-150).
 
-Ningún otro envío programado existe en el backend.
+Hay un tercer envío programado, el **aviso diario de Norday Conocimiento** (sección «Aviso de Conocimiento», más abajo). Ningún otro envío programado existe en el backend.
 
 ---
 
@@ -736,6 +736,28 @@ Dos avisos que la app manda por iniciativa propia, aparte de los recordatorios: 
 **Textos.** `push.aviso.*` en `mensajes/habitos*.properties` (es, en y pt): `vuelta1` (3 variantes), `vuelta2` (2) y `momentodebil.uno` / `momentodebil.varios` (2 cada una). Se guarda la `variante` en `aviso_app`. **Nunca la misma dos veces seguidas** al mismo usuario: la variante nueva es la siguiente de la última del mismo tipo, por turno; sin anterior, una según el id del usuario (`CalculoAvisos.variante`). Las claves del momento débil se leen siempre con argumentos (pasan por `MessageFormat`, el apóstrofo se dobla); las de vuelta, sin ellos. Redacción: lo hecho al principio y lo que falta al final, el fallo no se nombra, se dice la causa, se invita y no se ordena. Sin deep link: tocar el aviso abre la app.
 
 **Qué no hace.** No hay aviso de racha en peligro (retirado en T-150). El reloj del barrido se inyecta (`setReloj`) y `enviarAvisos(Instant)` lo ejecuta para un instante dado.
+
+---
+
+## Aviso de Conocimiento
+
+Como mucho **un aviso al día** a quien usa Norday Conocimiento, a la hora que elija (por defecto las 20:00, su hora local) y solo si ese día aún no ha leído ni contestado nada. Lo manda `AvisoConocimientoScheduler` (módulo `conocimiento`) cada 5 minutos para todos. Es aparte de los avisos de la app de Habits y no comparte sus límites.
+
+**La preferencia.** Tabla `aviso_conocimiento` (V52): `activo`, `hora` y `ultimo_aviso` (el día, en su zona, del último). Quien no la ha tocado no tiene fila y vale lo de salida: encendido, a las 20:00. `GET /api/conocimiento/aviso` no crea la fila; `PUT` sí, bloqueando antes al usuario (dos `PUT` a la vez no chocan) y sin tocar `ultimo_aviso`: cambiar la hora el mismo día no trae un segundo aviso. La hora es exactamente `HH:mm` en 24 horas; un campo ausente o `null` se queda como estaba.
+
+**A quién.** Todas estas condiciones, con el día y la hora del usuario en su zona (`ZonaUsuarioService`) y el instante del barrido:
+
+- `avisosApp = true` y el aviso encendido, y `ultimo_aviso` no es hoy;
+- es su hora: la hora local entre su hora (incluida) y 60 minutos después (sin incluir), sin pasar de medianoche (con las 23:30, hasta las 23:59). El margen cubre un barrido perdido por un reinicio;
+- tiene token de Norday Conocimiento (`tokensDe(ids, AppNorday.CONOCIMIENTO)`), nunca el de otra app;
+- hoy **no** aparece en sus días con actividad (`RachaService.dias`): no ha leído ni contestado nada;
+- y hay algo que decirle: retos en la bandeja (`contarVencidos` > 0, la misma regla que la bandeja) **o** una racha de 2 días o más (`DIAS_RACHA_PARA_AVISO`, con protectores, `CalculoRacha`).
+
+Los candidatos salen de dos consultas (`findUsuariosConRetosEnBandeja` y `findUsuariosConActividadDesde`, esta desde el día UTC del barrido menos 4) y se criban después por usuario. El barrido nunca llama a `BandejaService.bandeja`: reprograma retos.
+
+**El texto.** Con retos, el de retos (uno: «Nori te guarda un reto…»; varios: su número, con máximo `RETOS_POR_SESION` = 8); sin ellos, el de la racha con sus días en el título. Con racha **y** retos, solo el de retos: nunca dos avisos el mismo día. Voz de Nori y sin culpa: nada de «vas a perder». Claves `push.conocimiento.aviso.*` en `mensajes/conocimiento*.properties`.
+
+**Por qué se apunta antes de enviar.** `AvisoConocimientoService.apuntar` (otro bean, su propia transacción, con el usuario bloqueado) pone `ultimo_aviso = hoy` y devuelve `false` si el aviso se apagó entretanto o ya había uno hoy; solo con `true` se envía. Si el envío falla después, ese día no se repite: mejor perder un aviso que mandar dos. El barrido no es transaccional (ninguna transacción abierta mientras se llama a Firebase) y el fallo de un usuario se registra sin cortar a los demás. Con el token dado de baja, `olvidarToken` del de Conocimiento (el día queda apuntado).
 
 ---
 
