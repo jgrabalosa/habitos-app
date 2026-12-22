@@ -82,6 +82,40 @@ miran las lecturas.
 terminar de leer una píldora guardada no la saca de «Guardadas». Las `GUARDADA`
 de antes quedan `VISTA` y guardada.
 
+## Rutas y candado (T-319)
+
+Las píldoras van en **rutas** (en la base y en el código, `temario`) con
+niveles 1, 2 y 3. `GET /api/conocimiento/rutas[?ramaId=]` da las rutas con
+`hechas` y `total`; `GET /api/conocimiento/rutas/{id}`, los niveles con sus
+píldoras. Una ruta sin píldoras activas no sale; una que no existe o está
+retirada es 404 `NO_ENCONTRADO`. Mirar el mapa no abre nada: el freno no se
+aplica a las rutas.
+
+**El candado suave.** El nivel siguiente se abre con la mitad de las píldoras
+del anterior **hechas**, redondeada hacia arriba, con un mínimo de 3; si el
+anterior tiene menos de 3, con todas (`CandadoNiveles.necesarias`). Con 7 hay
+que hacer 4; con 5, 3; con 2, las 2. Un nivel sin píldoras no bloquea: cada
+nivel mira al anterior que tenga píldoras. El primero siempre está abierto.
+Las sueltas (sin ruta o de una ruta retirada) no tienen candado.
+
+- **Se calcula al pedirlo; no se guarda** (ni el candado ni el progreso).
+- **Puede volver a cerrarse:** si se añaden píldoras a un nivel, el siguiente
+  puede cerrarse otra vez. Lo ya leído se abre siempre: su estado es `HECHA` o
+  `FALTA_RETO`, nunca `BLOQUEADA`.
+- `faltan` es cuántas más del nivel anterior hay que hacer; 0 si está abierto.
+
+## El resumen de píldora (T-319)
+
+`PildoraResumenDTO` es lo que pintan **todas** las listas: sin contenido ni
+tarjetas, a propósito, porque si viajara ahí se saltaría el freno. `estado`, por
+este orden: `HECHA` → `FALTA_RETO` (leída, sin contestar el inmediato) →
+`BLOQUEADA` (nivel cerrado) → `EN_COLA` → `NUEVA`. `guardada` va aparte del
+estado. `ruta` es null en una suelta; `rama`, la categoría principal.
+
+Quien haga una lista usa `ResumenPildoraService.resumenes(usuario, pildoras)`:
+hace las consultas una vez por lista y no una por píldora. No montes el
+resumen a mano.
+
 ## Errores con `motivo`
 
 `ManejadorErroresConocimiento` (solo `/api/conocimiento`, antes que
