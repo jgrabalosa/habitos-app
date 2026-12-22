@@ -137,4 +137,15 @@ public class LecturaPildoraDAO implements ILecturaPildoraDAO {
                 .setParameter("usuarioId", usuarioId)
                 .getResultList();
     }
+
+    @Override
+    public List<Integer> findRutasPorUltimaLectura(int usuarioId) {
+        return em.createQuery(
+                        "SELECT t.temarioId FROM LecturaPildora l JOIN l.pildora p JOIN p.temario t " +
+                        "WHERE l.usuario.usuarioId = :usuarioId AND p.activa = true AND t.activo = true " +
+                        "GROUP BY t.temarioId ORDER BY MAX(l.leidaEn) DESC, MAX(l.id) DESC",
+                        Integer.class)
+                .setParameter("usuarioId", usuarioId)
+                .getResultList();
+    }
 }

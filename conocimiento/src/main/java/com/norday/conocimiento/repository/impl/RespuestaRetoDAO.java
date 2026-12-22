@@ -82,6 +82,18 @@ public class RespuestaRetoDAO implements IRespuestaRetoDAO {
     }
 
     @Override
+    public Set<Integer> findPildorasContestadasPorPrimeraVezEl(int usuarioId, LocalDate dia) {
+        return new LinkedHashSet<>(em.createQuery(
+                        "SELECT r.reto.pildora.pildoraId FROM RespuestaReto r " +
+                        "WHERE r.usuario.usuarioId = :usuarioId AND r.reto.inmediato = true " +
+                        "GROUP BY r.reto.pildora.pildoraId HAVING MIN(r.dia) = :dia",
+                        Integer.class)
+                .setParameter("usuarioId", usuarioId)
+                .setParameter("dia", dia)
+                .getResultList());
+    }
+
+    @Override
     public int[] premiadoDelDia(int usuarioId, LocalDate dia) {
         Object[] fila = em.createQuery(
                         "SELECT COALESCE(SUM(r.premioMonedas), 0), COALESCE(SUM(r.premioXp), 0) " +
