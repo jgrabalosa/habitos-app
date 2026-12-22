@@ -1,14 +1,13 @@
 package com.norday.conocimiento.service;
 
-import com.norday.conocimiento.model.EstadoPildora;
 import com.norday.conocimiento.model.Pildora;
 import com.norday.conocimiento.model.PildoraCategoria;
-import com.norday.conocimiento.model.UsuarioPildora;
 import com.norday.conocimiento.model.ValoracionPildora;
+import com.norday.conocimiento.repository.ILecturaPildoraDAO;
 import com.norday.conocimiento.repository.IPildoraDAO;
-import com.norday.conocimiento.repository.IUsuarioPildoraDAO;
 import com.norday.conocimiento.repository.IValoracionPildoraDAO;
 import com.norday.core.model.Usuario;
+import com.norday.core.service.TextosService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
@@ -23,10 +22,13 @@ public class ValoracionService {
     private static final double PESO_ESTRELLA = 2;
 
     @Autowired
+    private TextosService textosService;
+
+    @Autowired
     private IPildoraDAO pildoraDAO;
 
     @Autowired
-    private IUsuarioPildoraDAO usuarioPildoraDAO;
+    private ILecturaPildoraDAO lecturaDAO;
 
     @Autowired
     private IValoracionPildoraDAO valoracionDAO;
@@ -48,9 +50,8 @@ public class ValoracionService {
             throw new IllegalArgumentException("La puntuación debe estar entre 1 y 5");
         }
 
-        UsuarioPildora interaccion = usuarioPildoraDAO.findByUsuarioYPildora(usuario, pildoraId);
-        if (interaccion == null || interaccion.getEstado() == EstadoPildora.DESCARTADA) {
-            throw new IllegalArgumentException("No puedes valorar una píldora que no has leído");
+        if (lecturaDAO.findPrimeraDe(usuario.getUsuarioId(), pildoraId) == null) {
+            throw new IllegalArgumentException(textosService.texto("conocimiento.valoracion.sin.leer", usuario));
         }
 
         LocalDateTime ahora = reloj.ahoraUtc();
