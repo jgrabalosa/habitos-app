@@ -34,8 +34,11 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 /** Terminar una píldora: la lectura, su premio y sus retos, todo en una transacción. */
 @Service
@@ -103,9 +106,9 @@ public class LecturaService {
         LecturaPildora lectura = new LecturaPildora(usuario, pildora, clave, dia, leidaEn);
         lecturaDAO.save(lectura);
         marcarLeida(usuario, pildora);
-        int programados = pildora.isActiva() ? programarRetos(usuario, pildora, leidaEn, dia) : 0;
+        List<Integer> diasRetos = pildora.isActiva() ? programarRetos(usuario, pildora, leidaEn, dia) : List.of();
         Premio premio = premioService.pagarLectura(usuario, lectura, primera);
-        return new Resultado(respuesta(usuarioId, pildora, premio, programados), true);
+        return new Resultado(respuesta(usuarioId, pildora, premio, diasRetos), true);
     }
 
     private void marcarLeida(Usuario usuario, Pildora pildora) {
@@ -123,46 +126,58 @@ public class LecturaService {
 
     /**
      * Un repaso por cada reto activo que el usuario no tenga ya: el inmediato,
-     * vencido desde que terminó de leer; los demás, al empezar su día
-     * siguiente (así el freno no puede saltar el primer día).
+     * vencido desde que terminó de leer; los demás, en su orden, al empezar el
+     * día 1, 7 y 21 desde la lectura (ParametrosConocimiento.DIAS_RETOS).
      *
-     * @return cuántos ha creado sin contar el inmediato.
+     * @return a cuántos días vence cada uno que ha creado, sin el inmediato.
      */
-    private int programarRetos(Usuario usuario, Pildora pildora, LocalDateTime leidaEn, LocalDate dia) {
+    private List<Integer> programarRetos(Usuario usuario, Pildora pildora, LocalDateTime leidaEn, LocalDate dia) {
         Set<Integer> yaTiene = usuarioRetoDAO.findRetosProgramados(usuario.getUsuarioId(), pildora.getPildoraId());
-        LocalDateTime manana = reloj.inicioDeDiaUtc(dia.plusDays(1), usuario);
-        int programados = 0;
+        List<Integer> diasRetos = new ArrayList<>();
+        int puesto = 0;
         for (Reto reto : retoDAO.findActivosDePildora(pildora.getPildoraId())) {
+            // El puesto lo gasta también el que ya tiene: uno nuevo no se cuela en su sitio.
+            int dias = reto.isInmediato() ? 0 : diasDelReto(puesto++);
             if (yaTiene.contains(reto.getRetoId())) {
                 continue;
             }
-            usuarioRetoDAO.save(new UsuarioReto(usuario, reto, reto.isInmediato() ? leidaEn : manana));
+            usuarioRetoDAO.save(new UsuarioReto(usuario, reto,
+                    reto.isInmediato() ? leidaEn : reloj.inicioDeDiaUtc(dia.plusDays(dias), usuario)));
             if (!reto.isInmediato()) {
-                programados++;
+                diasRetos.add(dias);
             }
         }
-        return programados;
+        return diasRetos;
+    }
+
+    /** A cuántos días de la lectura vence el reto no inmediato de ese puesto, desde 0. */
+    private static int diasDelReto(int puesto) {
+        List<Integer> dias = ParametrosConocimiento.DIAS_RETOS;
+        return dias.get(Math.min(puesto, dias.size() - 1));
     }
 
     /**
      * El reintento: el premio, el de la fila; los retos programados, los que
      * creó esa lectura si fue la primera (releer no programa); el reto
-     * inmediato y el estado, como están ahora.
+     * inmediato y el estado, como están ahora. Los días, los que les tocaban
+     * por su puesto: vence_en no sirve, cambia al contestarlos.
      */
     private RespuestaLecturaDTO yaGuardada(LecturaPildora lectura) {
         int usuarioId = lectura.getUsuario().getUsuarioId();
         int pildoraId = lectura.getPildora().getPildoraId();
         boolean primera = lecturaDAO.findPrimeraDe(usuarioId, pildoraId).getId() == lectura.getId();
         int programados = primera ? (int) usuarioRetoDAO.contarNoInmediatos(usuarioId, pildoraId) : 0;
-        return respuesta(usuarioId, lectura.getPildora(), PremioConocimientoService.guardado(lectura), programados);
+        return respuesta(usuarioId, lectura.getPildora(), PremioConocimientoService.guardado(lectura),
+                IntStream.range(0, programados).mapToObj(LecturaService::diasDelReto).toList());
     }
 
-    private RespuestaLecturaDTO respuesta(int usuarioId, Pildora pildora, Premio premio, int programados) {
+    private RespuestaLecturaDTO respuesta(int usuarioId, Pildora pildora, Premio premio, List<Integer> diasRetos) {
         int pildoraId = pildora.getPildoraId();
         Reto inmediato = respuestaDAO.findPildorasConInmediatoContestado(usuarioId).contains(pildoraId)
                 ? null : retoDAO.findInmediatoActivo(pildoraId);
         EstadoResumen estado = inmediato == null ? EstadoResumen.HECHA : EstadoResumen.FALTA_RETO;
-        return new RespuestaLecturaDTO(PremioDTO.de(premio), RetoDTO.de(inmediato), programados, estado.name());
+        return new RespuestaLecturaDTO(PremioDTO.de(premio), RetoDTO.de(inmediato), diasRetos.size(), diasRetos,
+                estado.name());
     }
 
     private Instant fecha(String texto, Usuario usuario) {

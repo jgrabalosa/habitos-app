@@ -16,15 +16,19 @@ public interface IUsuarioRetoDAO {
      * como mucho {@code limite}. Con el reto cargado. Los retos retirados
      * ({@code activo = false}) y los de una píldora retirada no salen.
      *
-     * Tampoco un reto inmediato que no se ha contestado nunca
-     * ({@code repasos = 0}): ese se queda pegado a su píldora («te falta el
-     * reto») y no cuenta para el freno. Una vez contestado, vuelve aquí cuando
-     * le toca, como los demás.
+     * Tampoco un reto inmediato, contestado o no: va pegado a su píldora («te
+     * falta el reto»), se contesta una vez y no vuelve.
      */
     List<UsuarioReto> findVencidos(int usuarioId, LocalDateTime ahora, int limite);
 
     /** Cuántos retos vencidos tiene el usuario, con el mismo criterio que {@link #findVencidos}. */
     long contarVencidos(int usuarioId, LocalDateTime ahora);
+
+    /**
+     * Los atrasados, los que miran el freno: de los de la bandeja, los que
+     * vencieron antes de que empezara hoy para el usuario (en UTC).
+     */
+    long contarAtrasados(int usuarioId, LocalDateTime inicioDeHoy);
 
     /** Todos los repasos del usuario, con su reto cargado: para la exportación RGPD. */
     List<UsuarioReto> findByUsuario(int usuarioId);

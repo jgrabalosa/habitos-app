@@ -109,6 +109,9 @@ class LecturasConocimientoTest {
                 .andExpect(jsonPath("$.premio.topeAlcanzado").value(false))
                 .andExpect(jsonPath("$.premio.logros").isEmpty())
                 .andExpect(jsonPath("$.retosProgramados").value(2))
+                .andExpect(jsonPath("$.diasRetos.length()").value(2))
+                .andExpect(jsonPath("$.diasRetos[0]").value(1))
+                .andExpect(jsonPath("$.diasRetos[1]").value(7))
                 .andExpect(jsonPath("$.estado").value("FALTA_RETO"))
                 .andExpect(jsonPath("$.retoInmediato.id").value(inmediato.getRetoId()))
                 .andExpect(jsonPath("$.retoInmediato.opciones.length()").value(3))
@@ -117,11 +120,9 @@ class LecturasConocimientoTest {
         em.flush();
         em.clear();
 
-        for (Reto reto : retosDe(p)) {
-            LocalDateTime vence = usuarioRetoDAO.findByUsuarioYReto(usuario.getUsuarioId(), reto.getRetoId())
-                    .getVenceEn();
-            assertEquals(reto.isInmediato() ? LocalDateTime.of(2026, 11, 21, 21, 29) : MEDIANOCHE_MADRID, vence);
-        }
+        assertEquals(LocalDateTime.of(2026, 11, 21, 21, 29), venceDe(p, "inm"));
+        assertEquals(MEDIANOCHE_MADRID, venceDe(p, "a"));
+        assertEquals(MEDIANOCHE_MADRID.plusDays(6), venceDe(p, "b"));
         assertEquals(saldoAntes + 5, saldo());
     }
 
@@ -184,7 +185,8 @@ class LecturasConocimientoTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.premio.monedas").value(0))
                 .andExpect(jsonPath("$.premio.xp").value(0))
-                .andExpect(jsonPath("$.retosProgramados").value(0));
+                .andExpect(jsonPath("$.retosProgramados").value(0))
+                .andExpect(jsonPath("$.diasRetos").isEmpty());
         em.flush();
         em.clear();
 
@@ -211,7 +213,8 @@ class LecturasConocimientoTest {
         enviar(usuario, primera, p.getPildoraId(), "2026-11-21T20:00:00Z")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.premio.monedas").value(5))
-                .andExpect(jsonPath("$.retosProgramados").value(2));
+                .andExpect(jsonPath("$.retosProgramados").value(2))
+                .andExpect(jsonPath("$.diasRetos[1]").value(7));
     }
 
     // --- 5. El día ---
@@ -249,13 +252,10 @@ class LecturasConocimientoTest {
         assertEquals(0, filasDeLectura(antigua));
         assertEquals(0, filasDeRepaso(antigua));
 
-        // Los retos de la de ayer vencen al empezar hoy en Madrid (las 23:00Z del día 20).
-        for (Reto reto : retosDe(ayer)) {
-            if (!reto.isInmediato()) {
-                assertEquals(LocalDateTime.of(2026, 11, 20, 23, 0),
-                        usuarioRetoDAO.findByUsuarioYReto(usuario.getUsuarioId(), reto.getRetoId()).getVenceEn());
-            }
-        }
+        // Se cuenta desde el día de la lectura: el primero de la de ayer vence
+        // al empezar hoy en Madrid (las 23:00Z del día 20), y el segundo, seis después.
+        assertEquals(LocalDateTime.of(2026, 11, 20, 23, 0), venceDe(ayer, "a"));
+        assertEquals(LocalDateTime.of(2026, 11, 26, 23, 0), venceDe(ayer, "b"));
     }
 
     // --- 6. El tope ---
@@ -341,6 +341,7 @@ class LecturasConocimientoTest {
         Pildora p = pildora();
         retoSuelto(p, "a", false);
         retoSuelto(p, "b", false);
+        retoSuelto(p, "c", false);
         em.flush();
         em.clear();
 
@@ -348,7 +349,8 @@ class LecturasConocimientoTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.retoInmediato").doesNotExist())
                 .andExpect(jsonPath("$.estado").value("HECHA"))
-                .andExpect(jsonPath("$.retosProgramados").value(2));
+                .andExpect(jsonPath("$.retosProgramados").value(3))
+                .andExpect(jsonPath("$.diasRetos[2]").value(21));
     }
 
     @Test
@@ -452,6 +454,11 @@ class LecturasConocimientoTest {
     private List<Reto> retosDe(Pildora p) {
         return em.createQuery("SELECT r FROM Reto r WHERE r.pildora.pildoraId = :p", Reto.class)
                 .setParameter("p", p.getPildoraId()).getResultList();
+    }
+
+    private LocalDateTime venceDe(Pildora p, String marca) {
+        Reto reto = retosDe(p).stream().filter(r -> r.getCodigo().endsWith("-" + marca)).findFirst().orElseThrow();
+        return usuarioRetoDAO.findByUsuarioYReto(usuario.getUsuarioId(), reto.getRetoId()).getVenceEn();
     }
 
     private Reto retoDe(Pildora p, boolean inmediato) {
