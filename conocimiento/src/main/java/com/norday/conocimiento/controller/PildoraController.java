@@ -1,7 +1,5 @@
 package com.norday.conocimiento.controller;
 
-import com.norday.conocimiento.model.dto.PildoraResumenDTO;
-import com.norday.conocimiento.service.BucleService;
 import com.norday.conocimiento.service.PildoraService;
 import com.norday.conocimiento.service.ValoracionService;
 import com.norday.core.model.Usuario;
@@ -9,15 +7,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-import java.util.HashMap;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/conocimiento/pildoras")
 public class PildoraController {
-
-    @Autowired
-    private BucleService bucleService;
 
     @Autowired
     private PildoraService pildoraService;
@@ -27,32 +21,6 @@ public class PildoraController {
 
     @Autowired
     private UsuarioDelToken usuarioDelToken;
-
-    /**
-     * `hayContenido` viaja aparte porque el cliente necesita distinguir "aún
-     * no ha llegado" de "no queda nada": la pantalla vacía se pinta distinto.
-     * La portada va fuera del resumen, que es el de todas las listas.
-     */
-    @GetMapping("/siguiente")
-    public ResponseEntity<?> siguiente(Authentication authentication) {
-        Usuario usuario = usuarioDelToken.usuario(authentication);
-        PildoraResumenDTO pildora = bucleService.obtenerSiguientePildora(usuario);
-
-        Map<String, Object> respuesta = new HashMap<>();
-        respuesta.put("pildora", pildora);
-        respuesta.put("portadaSvg", pildora == null ? null : pildoraService.portadaSvg(pildora.id()));
-        respuesta.put("hayContenido", pildora != null);
-        return ResponseEntity.ok(respuesta);
-    }
-
-    /**
-     * Las portadas entre las que elegir la primera píldora. Solo lee. Es una
-     * ruta literal: Spring la prefiere a {@code /{id}}.
-     */
-    @GetMapping("/primeras")
-    public ResponseEntity<?> primeras(Authentication authentication) {
-        return ResponseEntity.ok(pildoraService.primeras(usuarioDelToken.usuario(authentication)));
-    }
 
     /** 409 BANDEJA_LLENA o NIVEL_CERRADO si es nueva y no toca. */
     @GetMapping("/{id}")
@@ -116,11 +84,4 @@ public class PildoraController {
         return ResponseEntity.ok().build();
     }
 
-    @GetMapping("/coleccion")
-    public ResponseEntity<?> coleccion(@RequestParam(required = false) Integer categoriaId,
-                                       @RequestParam(required = false) String estado,
-                                       Authentication authentication) {
-        return ResponseEntity.ok(pildoraService.obtenerColeccion(
-                usuarioDelToken.usuario(authentication), categoriaId, estado));
-    }
 }

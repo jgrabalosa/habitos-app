@@ -1,19 +1,14 @@
 package com.norday.conocimiento.service;
 
 import com.norday.conocimiento.model.EstadoPildora;
-import com.norday.conocimiento.model.FiltroColeccion;
 import com.norday.conocimiento.model.MotivosConocimiento;
 import com.norday.conocimiento.model.ParametrosConocimiento;
 import com.norday.conocimiento.model.Pildora;
 import com.norday.conocimiento.model.PildoraAutor;
-import com.norday.conocimiento.model.PildoraCategoria;
 import com.norday.conocimiento.model.Reto;
 import com.norday.conocimiento.model.UsuarioPildora;
 import com.norday.conocimiento.model.dto.FuenteDTO;
 import com.norday.conocimiento.model.dto.PildoraDetalleDTO;
-import com.norday.conocimiento.model.dto.PildoraResumenDTO;
-import com.norday.conocimiento.model.dto.PrimeraDTO;
-import com.norday.conocimiento.model.dto.PrimerasDTO;
 import com.norday.conocimiento.model.dto.RetoDTO;
 import com.norday.conocimiento.model.dto.TarjetaDTO;
 import com.norday.conocimiento.repository.IContenidoPildoraDAO;
@@ -31,23 +26,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 @Service
 public class PildoraService {
-
-    /** Afinidad que da querer leer una píldora (el match a la derecha), la primera vez. */
-    private static final double AFINIDAD_COLA = 1;
-
-    /** Guardar es la señal fuerte: el usuario dice que quiere volver a esto. */
-    private static final double AFINIDAD_GUARDAR = 5;
-
-    /** Portadas que se ofrecen para elegir la primera píldora. */
-    private static final int MAX_PRIMERAS = 3;
 
     @Autowired private IUsuarioDAO usuarioDAO;
     @Autowired private IPildoraDAO pildoraDAO;
@@ -56,7 +38,6 @@ public class PildoraService {
     @Autowired private ILecturaPildoraDAO lecturaDAO;
     @Autowired private IRespuestaRetoDAO respuestaDAO;
     @Autowired private IRetoDAO retoDAO;
-    @Autowired private PreferenciaCategoriaService preferenciaCategoriaService;
     @Autowired private SubtemasService subtemasService;
     @Autowired private BandejaService bandejaService;
     @Autowired private InterruptorRetos retos;
@@ -103,40 +84,6 @@ public class PildoraService {
                 leida, RetoDTO.de(inmediato));
     }
 
-    /** El dibujo de la portada, que se ve antes de abrirla (el match y Hoy); null si no tiene. */
-    public String portadaSvg(int pildoraId) {
-        return contenidoDAO.findPortadaSvg(pildoraId);
-    }
-
-    /**
-     * Las portadas entre las que elige su primera píldora quien entra por primera
-     * vez: la primera nueva de nivel 1 de cada rama en QUIERE (el mismo criterio y
-     * orden que el match y Hoy), tres como mucho. Solo lee.
-     */
-    @Transactional(readOnly = true)
-    public PrimerasDTO primeras(Usuario usuario) {
-        List<Pildora> nuevas = pildoraDAO.findNuevasDeNivelUno(usuario.getUsuarioId(), Integer.MAX_VALUE);
-        Map<Integer, Integer> ramaDe = new HashMap<>();
-        for (PildoraCategoria principal : pildoraDAO.findPrincipales(
-                nuevas.stream().map(Pildora::getPildoraId).toList())) {
-            ramaDe.put(principal.getPildora().getPildoraId(), principal.getCategoria().getCategoriaId());
-        }
-        // Llegan por el orden de la rama: la primera de cada una es la que se queda.
-        Map<Integer, Pildora> primeraDeRama = new LinkedHashMap<>();
-        for (Pildora pildora : nuevas) {
-            Integer rama = ramaDe.get(pildora.getPildoraId());
-            if (rama != null) {
-                primeraDeRama.putIfAbsent(rama, pildora);
-            }
-        }
-        List<Pildora> elegidas = primeraDeRama.values().stream().limit(MAX_PRIMERAS).toList();
-        List<PrimeraDTO> primeras = new ArrayList<>();
-        for (PildoraResumenDTO resumen : resumenService.resumenes(usuario, elegidas)) {
-            primeras.add(new PrimeraDTO(resumen, portadaSvg(resumen.id())));
-        }
-        return new PrimerasDTO(primeras);
-    }
-
     private void comprobarNivel(Usuario usuario, Pildora pildora) {
         int faltan = subtemasService.faltanPara(usuario, pildora);
         if (faltan > 0) {
@@ -164,12 +111,11 @@ public class PildoraService {
             fila.setFechaUltimaInteraccion(ahora);
             usuarioPildoraDAO.update(fila);
         }
-        sumarAfinidadCategoriaPrincipal(usuario, pildoraId, AFINIDAD_COLA);
     }
 
     /**
-     * Fuera de «Para leer»: cuenta como un descarte, así que vuelve al match
-     * más adelante. Si no estaba en la cola, no hace nada.
+     * Deja de estar «por leer»: cuenta como un «No», así que vuelve a Match
+     * más adelante. Si no lo estaba, no hace nada.
      */
     @Transactional
     public void quitarDeCola(Usuario usuario, int pildoraId) {
@@ -184,16 +130,7 @@ public class PildoraService {
         usuarioPildoraDAO.update(fila);
     }
 
-    @Transactional(readOnly = true)
-    public List<PildoraResumenDTO> cola(Usuario usuario) {
-        return resumenService.resumenes(usuario, usuarioPildoraDAO.findCola(usuario.getUsuarioId()).stream()
-                .map(UsuarioPildora::getPildora).toList());
-    }
-
-    /**
-     * El usuario aparta una píldora sin leerla. No toca la afinidad: es una
-     * señal demasiado débil — puede no apetecerle ahora y sí mañana.
-     */
+    /** «No» en Match: aparta una píldora sin leerla. Vuelve cuando se acaban las demás. */
     @Transactional
     public void descartar(Usuario usuario, int pildoraId) {
         bloquear(usuario);
@@ -234,8 +171,7 @@ public class PildoraService {
     /**
      * Marca o desmarca como guardada, la haya leído o no: el botón está en la
      * píldora desde el principio. Guardar una sin leer la deja «por leer»: si la
-     * quiere guardada, la quiere. Desmarcar no resta afinidad: lo
-     * ganado no se retira, solo deja de sumar.
+     * quiere guardada, la quiere.
      */
     @Transactional
     public void guardar(Usuario usuario, int pildoraId, boolean guardar) {
@@ -260,31 +196,12 @@ public class PildoraService {
             }
             usuarioPildoraDAO.update(fila);
         }
-        if (guardar) {
-            sumarAfinidadCategoriaPrincipal(usuario, pildoraId, AFINIDAD_GUARDAR);
-        }
     }
 
     /** Por leer, salvo que ya la haya leído (sin fila que lo diga) o que su nivel no esté abierto. */
     private EstadoPildora estadoAlGuardar(Usuario usuario, Pildora pildora) {
         return lecturaDAO.findPrimeraDe(usuario.getUsuarioId(), pildora.getPildoraId()) == null
                 && subtemasService.faltanPara(usuario, pildora) == 0 ? EstadoPildora.EN_COLA : EstadoPildora.VISTA;
-    }
-
-    /** La biblioteca. {@code estado}: LEIDA, GUARDADA, o vacío para las dos. */
-    @Transactional(readOnly = true)
-    public List<PildoraResumenDTO> obtenerColeccion(Usuario usuario, Integer categoriaId, String estado) {
-        FiltroColeccion filtro = null;
-        if (estado != null && !estado.isBlank()) {
-            try {
-                filtro = FiltroColeccion.valueOf(estado.trim());
-            } catch (IllegalArgumentException e) {
-                throw new PeticionConocimientoException(MotivosConocimiento.PETICION_INVALIDA,
-                        textosService.texto("conocimiento.coleccion.estado", usuario));
-            }
-        }
-        return resumenService.resumenes(usuario, usuarioPildoraDAO.findParaColeccion(usuario, categoriaId, filtro)
-                .stream().map(UsuarioPildora::getPildora).toList());
     }
 
     /** Dos toques a la vez no crean dos filas del mismo par usuario-píldora. */
@@ -306,12 +223,4 @@ public class PildoraService {
         return new RecursoNoEncontradoException(textosService.texto("conocimiento.pildora.no.encontrada", usuario));
     }
 
-    private void sumarAfinidadCategoriaPrincipal(Usuario usuario, int pildoraId, double delta) {
-        PildoraCategoria principal = pildoraDAO.findCategoriaPrincipal(pildoraId);
-        if (principal == null) {
-            return; // píldora sin principal marcada: no hay a quién sumarle
-        }
-        preferenciaCategoriaService.sumarAfinidad(
-                usuario, principal.getCategoria().getCategoriaId(), delta);
-    }
 }

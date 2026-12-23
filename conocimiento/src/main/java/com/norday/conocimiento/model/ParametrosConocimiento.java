@@ -49,9 +49,6 @@ public final class ParametrosConocimiento {
     /** Cuántas píldoras da Match de una vez. */
     public static final int PILDORAS_POR_MATCH = 5;
 
-    /** El nivel siguiente se abre con la mitad de este hecha, y nunca con menos de estas. */
-    public static final int MINIMO_PARA_ABRIR_NIVEL = 3;
-
     /** La racha gana un protector al llegar a estos días y a cada múltiplo de los siguientes. */
     public static final int DIAS_PRIMER_PROTECTOR = 3;
     public static final int DIAS_POR_PROTECTOR = 7;

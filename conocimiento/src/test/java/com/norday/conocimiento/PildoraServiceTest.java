@@ -8,7 +8,6 @@ import com.norday.conocimiento.repository.IPildoraDAO;
 import com.norday.conocimiento.repository.IUsuarioPildoraDAO;
 import com.norday.conocimiento.repository.IValoracionPildoraDAO;
 import com.norday.conocimiento.service.PildoraService;
-import com.norday.conocimiento.service.PreferenciaCategoriaService;
 import com.norday.conocimiento.service.RelojConocimiento;
 import com.norday.conocimiento.service.SubtemasService;
 import com.norday.core.model.Usuario;
@@ -38,9 +37,6 @@ class PildoraServiceTest {
 
     @Mock
     private IValoracionPildoraDAO valoracionDAO;
-
-    @Mock
-    private PreferenciaCategoriaService preferenciaCategoriaService;
 
     @Mock
     private RelojConocimiento reloj;
