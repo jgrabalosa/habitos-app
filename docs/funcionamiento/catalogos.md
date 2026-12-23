@@ -23,6 +23,10 @@ prendas, desde un método propio (`inicializarComidas`); las demás no llevan
 oferta y se venden siempre. Cambiar el nombre de un producto que ya existe
 exige migración (el initializer no toca lo creado): V37 con `COMIDA_BASICA`.
 
+Los logros `CONO_SUBTEMA_…` (las medallas de los subtemas, T-387) no están en
+ningún array: los pone y los retira `LogrosSubtemas`, y ningún otro
+inicializador los toca.
+
 La comprobación de idempotencia de logros y productos es **por código,
 fila a fila** (`findByCodigo(...) != null` → saltar), no una guarda
 todo-o-nada sobre la tabla entera: el catálogo de logros lo siembran dos

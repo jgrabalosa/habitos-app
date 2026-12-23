@@ -69,7 +69,8 @@ public class BibliotecaService {
             s.activas().forEach(p -> pildoras.add(celdas.de(p, p.getNivel() <= s.nivel())));
             pildoras.sort(Comparator.comparing(c -> EstadoColeccion.valueOf(c.estado())));
             List<Medalla> medallas = ReglasSubtema.cuartos(s.total()).stream()
-                    .map(c -> new Medalla(c, ReglasSubtema.pildorasPara(c, s.total()), c <= s.medallas())).toList();
+                    .map(c -> new Medalla(c, ReglasSubtema.pildorasPara(c, s.total()), c <= s.medallas(),
+                            LogrosSubtemas.codigo(s.id(), c))).toList();
             tema(temas, s.temario()).subtemas().add(new BibliotecaDTO.Subtema(s.id(), s.temario().getCodigo(),
                     s.temario().getTitulo(), s.elegido(), false, s.leidas(), s.total(), medallas, pildoras));
         }
@@ -100,7 +101,8 @@ public class BibliotecaService {
     /** Las medallas que ganó, y ninguna por ganar. */
     private static BibliotecaDTO.Subtema retirado(Temario temario, List<Celda> pildoras, UsuarioTemario guardado) {
         List<Medalla> medallas = IntStream.rangeClosed(1, guardado == null ? 0 : guardado.getMedallas())
-                .mapToObj(c -> new Medalla(c, pildoras.size(), true)).toList();
+                .mapToObj(c -> new Medalla(c, pildoras.size(), true,
+                        LogrosSubtemas.codigo(temario.getTemarioId(), c))).toList();
         return new BibliotecaDTO.Subtema(temario.getTemarioId(), temario.getCodigo(), temario.getTitulo(), false,
                 true, pildoras.size(), pildoras.size(), medallas, pildoras);
     }

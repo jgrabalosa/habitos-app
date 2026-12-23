@@ -39,6 +39,17 @@ Un nivel vacío no bloquea. Con menos de cuatro píldoras, las medallas que pedi
 
 **Cuándo se guarda `usuario_temario`:** al terminar una lectura (`LecturaService`) y al juntar un invitado con una cuenta (`FusionadorConocimiento`), las dos veces por `SubtemasService.ponerAlDia`. Mira todos los subtemas, no solo el de la lectura: al juntar pueden subir varios a la vez. Siempre con la transacción abierta y el usuario ya bloqueado (dos lecturas a la vez no dan la misma medalla; lo prueba `LecturaConcurrenteTest`), y nunca hacia abajo: solo escribe si el nivel o las medallas calculados superan a los guardados.
 
+### Las medallas son logros (T-387)
+
+Cada medalla de un subtema (bronce, plata, oro y diamante) es un logro de verdad: sale en Logros, se celebra y se paga como los demás. Antes solo era el número guardado en `usuario_temario.medallas`; ese número sigue siendo la fuente y los logros van detrás.
+
+- **El catálogo sale del contenido** (`LogrosSubtemas.ponerCatalogoAlDia`): al arrancar (`LogrosSubtemasInitializer`) y al terminar `ImportadorContenido.importar` crea los que falten (nombre «Farolas · Bronce», recortado a 100 caracteres sin cortar el metal) y pone al día nombre, descripción, monedas y escalón, que sube si el subtema crece. Los de un subtema retirado se desactivan (si vuelve, se reactivan); los ya ganados se quedan en su dueño. Repetirlo no cambia nada. Con menos de cuatro píldoras hay menos logros, como medallas en la Biblioteca (`ReglasSubtema.cuartos`).
+- **Código y serie llevan el id del subtema**, que no cambia: `CONO_SUBTEMA_12_BRONCE` (`_PLATA`, `_ORO`, `_DIAMANTE`) y serie `CONO_SUBTEMA_12`. El escalón es la cuenta de píldoras que pide cada cuarto.
+- **Monedas:** 50, 100, 250 y 250 (`ParametrosConocimiento.PUNTOS_MEDALLAS`), las mismas que las series de Habits y Focus. Van aparte de las de la lectura y, como las de cualquier logro, no gastan el tope diario. Cambiar la cifra pone al día el catálogo en el siguiente arranque; a quien ya la tenga no se le paga la diferencia.
+- **Cuándo se conceden:** en `SubtemasService.ponerAlDia`, donde ya se guardan las medallas: con la lectura, en su transacción y con el usuario bloqueado (`LogrosSubtemas.conceder`, que no da dos veces el mismo). Al juntar un invitado con una cuenta, los logros los junta el motor; lo que falte sale en la siguiente lectura.
+- **Quien ya tenía medallas** recibe sus logros en el siguiente arranque (`LogrosSubtemasInitializer`, con `findUsuariosConMedallasSinLogro` y `SubtemasService.ponerAlDiaDe`, uno a uno en su transacción), sin celebración.
+- **Campos nuevos en las respuestas (solo añadidos):** `POST /lecturas` mete los códigos en `premio.logros`, detrás de los demás (es lo que se celebra), y devuelve `logrosMedallas` junto a `medallas`, con el código de cada una (se calcula de `medallas`; un reintento contesta lo mismo, porque `premio_logros` de la fila los lleva). `GET /biblioteca` lleva `logro` en cada medalla. `GET /api/gamificacion/logros/progreso/{id}` lleva `nombre` en cada serie (null en las de siempre; el de las de subtema, el título, vía `ProgresoSeriesPort.nombres`) y una serie por subtema, con las píldoras que lleva leídas.
+
 ## «Tus temas»
 
 `GET /api/conocimiento/temas` da los temas con sus subtemas (`elegido`, `leidas`, `total`), `nuevo` (aquí no ha elegido ni leído nada) y `retosActivos`. `PUT` con `{"apagados": [ids]}` deja esos apagados y los demás encendidos: se guarda **lo apagado**, así que un subtema nuevo nace encendido. Un id que ya no existe no cuenta; todos apagados, 400 `FALTA_UN_TEMA`. Si los únicos que tenía encendidos se retiran, valen todos: no se queda sin nada.
@@ -90,7 +101,7 @@ Código: `BibliotecaService`, `BibliotecaDTO`.
 {"porLeer": [31, 18],
  "temas": [{"id": 5, "codigo": "…", "nombre": "…", "icono": null, "color": "#D9663F",
    "subtemas": [{"id": 5, "codigo": "…", "titulo": "…", "elegido": true, "retirado": false, "leidas": 1, "total": 12,
-     "medallas": [{"cuarto": 1, "pildoras": 3, "conseguida": false}],
+     "medallas": [{"cuarto": 1, "pildoras": 3, "conseguida": false, "logro": "CONO_SUBTEMA_5_BRONCE"}],
      "pildoras": [{"id": 6, "estado": "LEIDA", "abierta": true, "titulo": "…", "minutos": 4, "guardada": false, "version": 1, "portadaSvg": "<svg…>"},
                   {"id": 18, "estado": "POR_LEER", "abierta": true, "titulo": "…", "minutos": 2, "guardada": true, "version": 3, "portadaSvg": null},
                   {"id": 7, "estado": "TAPADA", "abierta": true, "titulo": null, "minutos": null, "guardada": false, "version": null, "portadaSvg": null}]}]}]}
@@ -107,7 +118,8 @@ Código: `BibliotecaService`, `BibliotecaDTO`.
 - **`abierta`:** si le puede salir ya en Match (su nivel está abierto). Las
   leídas y las por leer son siempre `true`.
 - **`medallas`:** una por cuarto (1 a 4), con `pildoras`, cuántas hay que leer
-  para ella (`ReglasSubtema.pildorasPara`), y `conseguida`. Una medalla ganada no
+  para ella (`ReglasSubtema.pildorasPara`), `conseguida` y `logro`, el código de
+  su logro (T-387, ver «Las medallas son logros»). Una medalla ganada no
   se quita aunque el subtema crezca (se toma la mayor entre la guardada y la que
   toca).
 - **Lo apagado:** un subtema apagado sale igual, con `elegido: false`, y lo leído
@@ -451,7 +463,7 @@ microsegundos; los días son los del usuario, en su zona (`ZonaUsuarioService`).
 
 `POST /api/conocimiento/lecturas` con `{clave, pildoraId, leidaUtc}` (`LecturaService`).
 201 si es nueva y 200 si la clave ya estaba guardada. Contesta
-`{premio, retoInmediato, retosProgramados, diasRetos, estado, subtema, medallas, hanSalido, racha}`.
+`{premio, retoInmediato, retosProgramados, diasRetos, estado, subtema, medallas, logrosMedallas, hanSalido, racha}`.
 
 - **Lo que se ha ganado en el subtema (T-371)**: `subtema` es `{id, titulo, leidas, total}`
   tal como queda tras la lectura (null si la píldora no tiene subtema o está
@@ -459,8 +471,9 @@ microsegundos; los días son los del usuario, en su zona (`ZonaUsuarioService`).
   `medallas` son los cuartos (1 a 4) ganados **con esta lectura**: los que antes
   no tenía y ahora sí. `hanSalido` es verdadero si se ha abierto un nivel en el que
   hay alguna píldora aún sin leer (abrir un nivel vacío no cuenta). `racha` es
-  la de «La racha» (`RachaDTO.de`). Releer no da medallas, y las medallas no dan
-  monedas ni XP.
+  la de «La racha» (`RachaDTO.de`). Releer no da medallas. Cada medalla es un
+  logro (T-387): `logrosMedallas` trae su código y también va al final de
+  `premio.logros`; sus monedas las paga el logro, no la lectura.
 
 - **Hecha** = lectura terminada + reto inmediato contestado, acierte o no
   (`PildorasHechasService`, que sale de lecturas y respuestas). Una leída sin
@@ -514,4 +527,6 @@ miran.
 Conocimiento tiene el suyo (T-343): `conocimiento.email.bienvenida.*` en los
 tres bundles `conocimiento*.properties`, con el mismo juego de claves que el de
 Focus. Se manda con la cabecera `X-Norday-App: conocimiento`; ver
-`docs/funcionamiento/textos.md`.
+`docs/funcionamiento/textos.md`. El segundo párrafo (T-385) cuenta lo que la app
+hace hoy: en Match se muestran unas cuantas píldoras, la persona elige cuál leer
+y las leídas se quedan en la Biblioteca.

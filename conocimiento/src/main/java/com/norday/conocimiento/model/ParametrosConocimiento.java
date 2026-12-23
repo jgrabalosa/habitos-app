@@ -76,6 +76,14 @@ public final class ParametrosConocimiento {
     /** La hora del aviso diario de quien no ha elegido otra. */
     public static final LocalTime HORA_AVISO = LocalTime.of(20, 0);
 
+    /**
+     * Las monedas de cada medalla de un subtema (bronce, plata, oro y diamante):
+     * las mismas que las series de Norday Habits y Norday Focus. Como todo logro,
+     * no gastan el tope diario. Al cambiarlo, el catálogo se pone al día en el
+     * siguiente arranque; a quien ya la tenga no se le paga la diferencia.
+     */
+    public static final List<Integer> PUNTOS_MEDALLAS = List.of(50, 100, 250, 250);
+
     /** El aviso diario se calla si lleva más de estos días sin leer: no se persigue a quien se ha ido. */
     public static final int DIAS_CON_AVISO = 14;
 
