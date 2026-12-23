@@ -27,8 +27,8 @@ public record BibliotecaDTO(List<Integer> porLeer, List<Tema> temas) {
     public record Subtema(int id, String codigo, String titulo, boolean elegido, boolean retirado, int leidas,
                           int total, List<Medalla> medallas, List<Celda> pildoras) {}
 
-    /** {@code cuarto}: de 1 a 4. {@code pildoras}: cuántas hay que leer para ella. */
-    public record Medalla(int cuarto, int pildoras, boolean conseguida) {}
+    /** {@code cuarto}: de 1 a 4. {@code pildoras}: cuántas hay que leer para ella. {@code logro}: su código. */
+    public record Medalla(int cuarto, int pildoras, boolean conseguida, String logro) {}
 
     /**
      * Una píldora en la rejilla. De una TAPADA solo viajan el id, el estado y si

@@ -9,6 +9,7 @@ import com.norday.conocimiento.repository.IPildoraDAO;
 import com.norday.conocimiento.repository.ITemarioDAO;
 import com.norday.conocimiento.repository.IUsuarioTemarioDAO;
 import com.norday.core.model.Usuario;
+import com.norday.core.repository.IUsuarioDAO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -32,6 +34,8 @@ public class SubtemasService {
     @Autowired private IPildoraDAO pildoraDAO;
     @Autowired private ILecturaPildoraDAO lecturaDAO;
     @Autowired private IUsuarioTemarioDAO usuarioTemarioDAO;
+    @Autowired private LogrosSubtemas logrosSubtemas;
+    @Autowired private IUsuarioDAO usuarioDAO;
 
     /**
      * Un subtema para un usuario.
@@ -98,13 +102,23 @@ public class SubtemasService {
      *
      * @param medallas   los cuartos que ha ganado con ella, de menor a mayor.
      * @param hanSalido  si ha abierto un nivel con píldoras que aún no tiene.
+     * @param logros     los códigos de los logros que le han dado esas medallas.
      */
-    public record Avance(Subtema subtema, List<Integer> medallas, boolean hanSalido) {}
+    public record Avance(Subtema subtema, List<Integer> medallas, boolean hanSalido, List<String> logros) {}
+
+    /** {@link #ponerAlDia} para un usuario suelto, con su transacción y su bloqueo. */
+    @Transactional
+    public void ponerAlDiaDe(int usuarioId) {
+        if (usuarioDAO.bloquear(usuarioId)) {
+            ponerAlDia(usuarioDAO.findById(usuarioId), null, Set.of());
+        }
+    }
 
     /**
      * Guarda lo que ya está abierto y ganado, para que no se pierda si los
-     * subtemas crecen. Mira todos y no solo el de la lectura: al juntar un
-     * invitado con una cuenta pueden haber subido varios de golpe.
+     * subtemas crecen, y da los logros de esas medallas. Mira todos y no solo
+     * el de la lectura: al juntar un invitado con una cuenta pueden haber subido
+     * varios de golpe.
      *
      * Quien llama tiene la transacción abierta y el usuario bloqueado: dos
      * lecturas a la vez no pueden dar la misma medalla.
@@ -136,6 +150,9 @@ public class SubtemasService {
             fila.setMedallas(subtema.medallas());
             usuarioTemarioDAO.update(fila);
         }
+        Map<Integer, Integer> ganadas = new LinkedHashMap<>();
+        ahora.forEach(s -> ganadas.put(s.id(), s.medallas()));
+        List<String> logros = logrosSubtemas.conceder(usuario, ganadas);
         if (elDeAntes == null) {
             return null;
         }
@@ -145,7 +162,7 @@ public class SubtemasService {
         boolean hanSalido = despues.activas().stream()
                 .anyMatch(p -> p.getNivel() > elDeAntes.nivel() && p.getNivel() <= despues.nivel()
                         && !leidas.contains(p.getPildoraId()));
-        return new Avance(despues, medallas, hanSalido);
+        return new Avance(despues, medallas, hanSalido, logros);
     }
 
     private static Subtema buscar(List<Subtema> subtemas, int id) {

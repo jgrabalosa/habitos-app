@@ -123,6 +123,8 @@ public class LecturaService {
         if (avance != null) {
             lectura.setMedallas(textoDeMedallas(avance.medallas()));
             lectura.setAbrioNivel(avance.hanSalido());
+            // Los de las medallas, detrás de los demás: se celebran juntos y una vez.
+            premio = premioService.conLogros(lectura, premio, avance.logros());
         }
         return new Resultado(respuesta(usuario, lectura, premio, diasRetos,
                 avance == null ? null : avance.subtema()), true);
@@ -207,6 +209,12 @@ public class LecturaService {
                 : Arrays.stream(texto.split(",")).map(Integer::valueOf).toList();
     }
 
+    private static List<String> logrosDeMedallas(LecturaPildora lectura) {
+        Integer temarioId = temarioDe(lectura.getPildora());
+        return temarioId == null ? List.of() : listaDeMedallas(lectura.getMedallas()).stream()
+                .map(cuarto -> LogrosSubtemas.codigo(temarioId, cuarto)).toList();
+    }
+
     private RespuestaLecturaDTO respuesta(Usuario usuario, LecturaPildora lectura, Premio premio,
                                           List<Integer> diasRetos, Subtema subtema) {
         int usuarioId = usuario.getUsuarioId();
@@ -217,7 +225,7 @@ public class LecturaService {
         EstadoResumen estado = inmediato == null ? EstadoResumen.HECHA : EstadoResumen.FALTA_RETO;
         return new RespuestaLecturaDTO(PremioDTO.de(premio), RetoDTO.de(inmediato), diasRetos.size(), diasRetos,
                 estado.name(), subtema == null ? null : CuentaSubtemaDTO.de(subtema),
-                listaDeMedallas(lectura.getMedallas()), lectura.isAbrioNivel(),
+                listaDeMedallas(lectura.getMedallas()), logrosDeMedallas(lectura), lectura.isAbrioNivel(),
                 RachaDTO.de(rachaService.de(usuario)));
     }
 
