@@ -17,6 +17,8 @@ public final class MotivosConocimiento {
     public static final String PETICION_INVALIDA = "PETICION_INVALIDA";
     /** 400: la lectura es de hace más de siete días. */
     public static final String LECTURA_ANTIGUA = "LECTURA_ANTIGUA";
+    /** 400: ha apagado todos los temas; al menos uno encendido. */
+    public static final String FALTA_UN_TEMA = "FALTA_UN_TEMA";
     /** 404. */
     public static final String NO_ENCONTRADO = "NO_ENCONTRADO";
     /** 503: se reintenta más tarde con la misma clave. */

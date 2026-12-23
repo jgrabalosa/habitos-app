@@ -3,12 +3,13 @@ package com.norday.conocimiento;
 import com.norday.conocimiento.model.EstadoPildora;
 import com.norday.conocimiento.model.Pildora;
 import com.norday.conocimiento.model.UsuarioPildora;
+import com.norday.conocimiento.repository.ILecturaPildoraDAO;
 import com.norday.conocimiento.repository.IPildoraDAO;
 import com.norday.conocimiento.repository.IUsuarioPildoraDAO;
 import com.norday.conocimiento.repository.IValoracionPildoraDAO;
 import com.norday.conocimiento.service.PildoraService;
-import com.norday.conocimiento.service.PreferenciaCategoriaService;
 import com.norday.conocimiento.service.RelojConocimiento;
+import com.norday.conocimiento.service.SubtemasService;
 import com.norday.core.model.Usuario;
 import com.norday.core.repository.IUsuarioDAO;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,13 +39,16 @@ class PildoraServiceTest {
     private IValoracionPildoraDAO valoracionDAO;
 
     @Mock
-    private PreferenciaCategoriaService preferenciaCategoriaService;
-
-    @Mock
     private RelojConocimiento reloj;
 
     @Mock
     private IUsuarioDAO usuarioDAO;
+
+    @Mock
+    private ILecturaPildoraDAO lecturaDAO;
+
+    @Mock
+    private SubtemasService subtemasService;
 
     @InjectMocks
     private PildoraService pildoraService;
@@ -111,7 +115,7 @@ class PildoraServiceTest {
     }
 
     @Test
-    void guardarUnaSinLeerLaDejaGuardadaPeroNoLeida() {
+    void guardarUnaSinLeerLaDejaGuardadaYPorLeer() {
         Usuario usuario = new Usuario();
         usuario.setUsuarioId(1);
 
@@ -123,7 +127,7 @@ class PildoraServiceTest {
         ArgumentCaptor<UsuarioPildora> guardada = ArgumentCaptor.forClass(UsuarioPildora.class);
         verify(usuarioPildoraDAO).save(guardada.capture());
         assertTrue(guardada.getValue().isGuardada());
-        assertEquals(EstadoPildora.VISTA, guardada.getValue().getEstado());
+        assertEquals(EstadoPildora.EN_COLA, guardada.getValue().getEstado());
     }
 
     private Pildora pildoraActiva(int id) {

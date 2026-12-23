@@ -16,14 +16,6 @@ public class TemarioDAO implements ITemarioDAO {
     private EntityManager em;
 
     @Override
-    public Temario findById(int id) {
-        return em.createQuery("SELECT t FROM Temario t JOIN FETCH t.categoria WHERE t.temarioId = :id",
-                        Temario.class)
-                .setParameter("id", id)
-                .getResultStream().findFirst().orElse(null);
-    }
-
-    @Override
     public List<Temario> findActivos(Integer ramaId) {
         return em.createQuery(
                         "SELECT t FROM Temario t JOIN FETCH t.categoria c WHERE t.activo = true " +

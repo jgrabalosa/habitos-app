@@ -8,6 +8,7 @@ import com.norday.conocimiento.model.Temario;
 import com.norday.conocimiento.model.UsuarioReto;
 import com.norday.conocimiento.repository.IUsuarioRetoDAO;
 import com.norday.conocimiento.service.BandejaService;
+import com.norday.conocimiento.service.InterruptorRetos;
 import com.norday.conocimiento.service.RelojConocimiento;
 import com.norday.core.model.Usuario;
 import com.norday.core.security.JwtUtil;
@@ -69,6 +70,7 @@ class BandejaConocimientoTest {
     @Autowired private MascotaService mascotaService;
 
     @MockitoSpyBean private RelojConocimiento reloj;
+    @MockitoSpyBean private InterruptorRetos retos;
 
     @PersistenceContext
     private EntityManager em;
@@ -80,6 +82,7 @@ class BandejaConocimientoTest {
     @BeforeEach
     void preparar() {
         ponerAhora(AHORA);
+        doReturn(true).when(retos).activos();
         usuario = nuevoUsuario();
         String sufijo = String.valueOf(System.nanoTime());
         Categoria rama = new Categoria("RAMA_BAN_" + sufijo, "Rama de prueba", null, null, null, 1);

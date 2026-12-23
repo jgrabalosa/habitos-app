@@ -12,6 +12,14 @@ import java.util.List;
  */
 public final class ParametrosConocimiento {
 
+    /**
+     * El interruptor de los retos. Con {@code false} no se enseñan ni cuentan
+     * (ni el pegado a la píldora, ni la bandeja, ni el freno, ni sus logros) y
+     * leer una píldora no programa ninguno; el código, las tablas y los retos
+     * del contenido siguen ahí. Se pregunta a InterruptorRetos, no aquí.
+     */
+    public static final boolean RETOS_ACTIVOS = false;
+
     /** Con estos retos atrasados (vencidos antes de hoy) no se abre una segunda píldora nueva en el día. */
     public static final int LIMITE_ATRASADOS = 5;
 
@@ -38,8 +46,8 @@ public final class ParametrosConocimiento {
     public static final int TOPE_MONEDAS_DIA = 60;
     public static final int TOPE_XP_DIA = 12;
 
-    /** El nivel siguiente se abre con la mitad de este hecha, y nunca con menos de estas. */
-    public static final int MINIMO_PARA_ABRIR_NIVEL = 3;
+    /** Cuántas píldoras da Match de una vez. */
+    public static final int PILDORAS_POR_MATCH = 5;
 
     /** La racha gana un protector al llegar a estos días y a cada múltiplo de los siguientes. */
     public static final int DIAS_PRIMER_PROTECTOR = 3;
@@ -68,8 +76,8 @@ public final class ParametrosConocimiento {
     /** La hora del aviso diario de quien no ha elegido otra. */
     public static final LocalTime HORA_AVISO = LocalTime.of(20, 0);
 
-    /** Con esta racha (o más) y sin retos en la bandeja, el aviso diario habla de la racha. */
-    public static final int DIAS_RACHA_PARA_AVISO = 2;
+    /** El aviso diario se calla si lleva más de estos días sin leer: no se persigue a quien se ha ido. */
+    public static final int DIAS_CON_AVISO = 14;
 
     /** Cuánto después de su hora sigue valiendo el aviso (barridos perdidos). */
     public static final int MINUTOS_MARGEN_AVISO = 60;

@@ -10,6 +10,7 @@ import com.norday.conocimiento.model.UsuarioPildora;
 import com.norday.conocimiento.repository.ILecturaPildoraDAO;
 import com.norday.conocimiento.repository.IUsuarioPildoraDAO;
 import com.norday.conocimiento.repository.IUsuarioRetoDAO;
+import com.norday.conocimiento.service.InterruptorRetos;
 import com.norday.conocimiento.service.RelojConocimiento;
 import com.norday.core.model.Usuario;
 import com.norday.core.security.JwtUtil;
@@ -67,6 +68,7 @@ class LecturasConocimientoTest {
     @Autowired private MascotaService mascotaService;
 
     @MockitoSpyBean private RelojConocimiento reloj;
+    @MockitoSpyBean private InterruptorRetos retos;
 
     @PersistenceContext
     private EntityManager em;
@@ -79,6 +81,7 @@ class LecturasConocimientoTest {
     @BeforeEach
     void preparar() {
         doReturn(AHORA).when(reloj).ahora();
+        doReturn(true).when(retos).activos();
         usuario = nuevoUsuario("a");
         otro = nuevoUsuario("b");
         String sufijo = String.valueOf(System.nanoTime());

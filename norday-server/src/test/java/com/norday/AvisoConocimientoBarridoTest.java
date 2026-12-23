@@ -1,14 +1,20 @@
 package com.norday;
 
 import com.norday.conocimiento.model.AvisoConocimiento;
+import com.norday.conocimiento.model.Categoria;
+import com.norday.conocimiento.model.EstadoPildora;
 import com.norday.conocimiento.model.LecturaPildora;
 import com.norday.conocimiento.model.Pildora;
 import com.norday.conocimiento.model.RespuestaReto;
 import com.norday.conocimiento.model.Reto;
+import com.norday.conocimiento.model.Temario;
+import com.norday.conocimiento.model.UsuarioPildora;
 import com.norday.conocimiento.model.UsuarioReto;
 import com.norday.conocimiento.repository.IAvisoConocimientoDAO;
 import com.norday.conocimiento.service.AvisoConocimientoScheduler;
 import com.norday.conocimiento.service.AvisoConocimientoService;
+import com.norday.conocimiento.service.InterruptorRetos;
+import com.norday.conocimiento.service.RelojConocimiento;
 import com.norday.core.model.AppNorday;
 import com.norday.core.model.Usuario;
 import com.norday.core.service.DispositivoService;
@@ -22,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -42,6 +49,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -71,14 +79,20 @@ class AvisoConocimientoBarridoTest {
     @Autowired PlatformTransactionManager transacciones;
     @PersistenceContext EntityManager em;
 
+    // Los mismos espías que los demás tests de Conocimiento: comparten contexto.
+    @MockitoSpyBean RelojConocimiento reloj;
+    @MockitoSpyBean InterruptorRetos retos;
+
     NotificacionService envio;
     NotificacionService envioReal;
     final List<Integer> creados = new ArrayList<>();
     final List<Integer> pildoras = new ArrayList<>();
     int contador;
+    Integer temaId;
 
     @BeforeEach
     void envioFalso() {
+        doReturn(true).when(retos).activos();
         envioReal = (NotificacionService) ReflectionTestUtils.getField(scheduler, "notificacionService");
         envio = mock(NotificacionService.class);
         ReflectionTestUtils.setField(scheduler, "notificacionService", envio);
@@ -97,6 +111,12 @@ class AvisoConocimientoBarridoTest {
                         .setParameter("ids", pildoras).executeUpdate();
                 em.createQuery("DELETE FROM Pildora p WHERE p.pildoraId IN :ids")
                         .setParameter("ids", pildoras).executeUpdate();
+                if (temaId != null) {
+                    em.createQuery("DELETE FROM Temario t WHERE t.categoria.categoriaId = :id")
+                            .setParameter("id", temaId).executeUpdate();
+                    em.createQuery("DELETE FROM CategoriaConocimiento c WHERE c.categoriaId = :id")
+                            .setParameter("id", temaId).executeUpdate();
+                }
                 return null;
             });
         }
@@ -183,6 +203,31 @@ class AvisoConocimientoBarridoTest {
         enTransaccion(() -> {
             em.persist(new LecturaPildora(em.find(Usuario.class, usuarioId), em.find(Pildora.class, p),
                     UUID.randomUUID(), dia, dia.atTime(9, 0)));
+            return null;
+        });
+    }
+
+    /** Una píldora «por leer» con ese título, desde ese día de noviembre. */
+    void porLeer(int usuarioId, String titulo, int dia) {
+        int p = pildora();
+        enTransaccion(() -> {
+            em.find(Pildora.class, p).setTitulo(titulo);
+            em.persist(new UsuarioPildora(em.find(Usuario.class, usuarioId), em.find(Pildora.class, p),
+                    EstadoPildora.EN_COLA, 0, LocalDateTime.of(2026, 11, dia, 8, 0)));
+            return null;
+        });
+    }
+
+    /** Un subtema publicado con una píldora que nadie tiene. */
+    void subtema(String titulo) {
+        int p = pildora();
+        enTransaccion(() -> {
+            Categoria tema = new Categoria("TEMA_AVC_" + System.nanoTime(), "Tema de prueba", null, null, null, 1);
+            em.persist(tema);
+            temaId = tema.getCategoriaId();
+            Temario subtema = new Temario("temario-avc-" + System.nanoTime(), tema, titulo, null, 1);
+            em.persist(subtema);
+            em.find(Pildora.class, p).setTemario(subtema);
             return null;
         });
     }
@@ -363,7 +408,7 @@ class AvisoConocimientoBarridoTest {
     }
 
     @Test
-    void noSale_sinRetosVencidosYSinRacha() {
+    void noSale_sinRetosVencidosNiActividad() {
         int id = usuario();
         int r = reto(pildora(), false);
         enTransaccion(() -> {
@@ -410,20 +455,40 @@ class AvisoConocimientoBarridoTest {
         assertEquals("Nori te guarda 8 retos. Unos minutos y listo.", textos(once)[1]);
     }
 
+    // --- Lo «por leer» y los subtemas (T-372) ---
+
     @Test
-    void laRacha_dosDias_saleConUnDosEnElTitulo() {
+    void conAlgoPorLeer_diceElTituloDeLaUltimaQueDejo() {
+        doReturn(false).when(retos).activos();
         int id = usuario();
         lectura(id, HOY.minusDays(1));
-        lectura(id, HOY.minusDays(2));
+        porLeer(id, "La primera", 1);
+        porLeer(id, "La última", 2);
+        retosVencidos(id, 1); // apagados, no cuentan
 
         sale(id, MADRID_20_00);
-        String[] t = textos(id);
-        assertEquals("Vas por 2 días", t[0]);
-        assertEquals("Nori tiene una píldora corta para hoy, por si te apetece.", t[1]);
+        assertEquals("Tienes «La última» esperándote", textos(id)[0]);
+        assertEquals("La dejaste por leer. Son un par de minutos.", textos(id)[1]);
+        assertEquals(HOY, avisoDAO.findByUsuario(id).getUltimoAviso());
+        clearInvocations(envio);
+        noSale(id, MADRID_20_00.plusSeconds(300));
     }
 
     @Test
-    void laRacha_soloAyer_noSale() {
+    void sinNadaPorLeer_preguntaPorUnSubtemaDelQueLeQuedan() {
+        doReturn(false).when(retos).activos();
+        int id = usuario();
+        lectura(id, HOY.minusDays(3));
+        subtema("Subtema de prueba");
+
+        sale(id, MADRID_20_00);
+        assertEquals("¿Una de Subtema de prueba?", textos(id)[0]);
+        assertEquals("Te enseño unas cuantas y tú eliges.", textos(id)[1]);
+    }
+
+    @Test
+    void sinNadaPorLeerNiPorConseguir_noSale() {
+        doReturn(false).when(retos).activos();
         int id = usuario();
         lectura(id, HOY.minusDays(1));
 
@@ -431,29 +496,27 @@ class AvisoConocimientoBarridoTest {
     }
 
     @Test
-    void laRacha_tresDiasYAyerNada_saleSalvadaPorElProtector() {
-        int id = usuario();
-        lectura(id, HOY.minusDays(4));
-        lectura(id, HOY.minusDays(3));
-        lectura(id, HOY.minusDays(2));
+    void aLosCatorceDiasSale_yALosQuinceYaNo_niAQuienNuncaHaLeido() {
+        doReturn(false).when(retos).activos();
+        subtema("Subtema de prueba");
+        int catorce = usuario();
+        lectura(catorce, HOY.minusDays(14));
+        int quince = usuario();
+        lectura(quince, HOY.minusDays(15));
+        int nunca = usuario();
+        porLeer(nunca, "Una", 1);
 
-        sale(id, MADRID_20_00);
-        assertEquals("Vas por 3 días", textos(id)[0]);
+        sale(catorce, MADRID_20_00);
+        clearInvocations(envio);
+        noSale(quince, MADRID_20_00);
+        noSale(nunca, MADRID_20_00);
     }
 
     @Test
-    void laRacha_dichaHaceTresDiasSinProtector_noSale() {
-        int id = usuario();
-        lectura(id, HOY.minusDays(3));
-
-        noSale(id, MADRID_20_00);
-    }
-
-    @Test
-    void conRachaYUnReto_soloElDeRetos() {
+    void conRetosEncendidos_vanAntesQueLoPorLeer() {
         int id = usuario();
         lectura(id, HOY.minusDays(1));
-        lectura(id, HOY.minusDays(2));
+        porLeer(id, "Una", 1);
         retosVencidos(id, 1);
 
         sale(id, MADRID_20_00);

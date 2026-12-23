@@ -11,7 +11,8 @@ import java.util.Set;
 
 /**
  * Qué píldoras ha hecho un usuario. Hecha = lectura terminada y reto inmediato
- * contestado, acertara o no. Sale de las lecturas y las respuestas, nunca de
+ * contestado, acertara o no; con los retos apagados (InterruptorRetos), con
+ * leerla basta. Sale de las lecturas y las respuestas, nunca de
  * usuario_pildora.estado.
  */
 @Service
@@ -26,11 +27,17 @@ public class PildorasHechasService {
     @Autowired
     private IRetoDAO retoDAO;
 
+    @Autowired
+    private InterruptorRetos retos;
+
     /** {@code leidas} incluye las hechas; una leída que no está hecha tiene el reto pendiente. */
     public record Progreso(Set<Integer> leidas, Set<Integer> hechas) {}
 
     public Progreso progreso(int usuarioId) {
         Set<Integer> leidas = lecturaDAO.findPildorasLeidas(usuarioId);
+        if (!retos.activos()) {
+            return new Progreso(leidas, new HashSet<>(leidas));
+        }
         Set<Integer> contestadas = respuestaDAO.findPildorasConInmediatoContestado(usuarioId);
         Set<Integer> conInmediato = retoDAO.findPildorasConInmediatoActivo();
         Set<Integer> hechas = new HashSet<>();

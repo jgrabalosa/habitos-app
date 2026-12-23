@@ -37,10 +37,15 @@ public class BandejaService {
     @Autowired private ILecturaPildoraDAO lecturaDAO;
     @Autowired private RachaService rachaService;
     @Autowired private RelojConocimiento reloj;
+    @Autowired private InterruptorRetos retos;
     @Autowired private TextosService textosService;
 
+    /** Con los retos apagados, vacía. */
     @Transactional
     public BandejaDTO bandeja(Usuario usuario) {
+        if (!retos.activos()) {
+            return new BandejaDTO(RETOS_POR_SESION, 0, 0, 0, List.of());
+        }
         int usuarioId = usuario.getUsuarioId();
         LocalDateTime ahora = reloj.ahoraUtc();
         // Casi nunca hay más de ocho: solo entonces se bloquea.
@@ -49,17 +54,17 @@ public class BandejaService {
         }
         List<UsuarioReto> vencidos = usuarioRetoDAO.findVencidos(usuarioId, ahora, RETOS_POR_SESION);
         Map<Integer, LocalDate> leidas = lecturaDAO.findUltimoDiaPorPildora(usuarioId);
-        List<RetoBandejaDTO> retos = new ArrayList<>();
+        List<RetoBandejaDTO> aLaVista = new ArrayList<>();
         for (UsuarioReto vencido : vencidos) {
             Reto reto = vencido.getReto();
             Pildora pildora = reto.getPildora();
             LocalDate leida = leidas.get(pildora.getPildoraId());
-            retos.add(new RetoBandejaDTO(reto.getRetoId(), reto.getEnunciado(), List.copyOf(reto.getOpciones()),
+            aLaVista.add(new RetoBandejaDTO(reto.getRetoId(), reto.getEnunciado(), List.copyOf(reto.getOpciones()),
                     new PildoraMinimaDTO(pildora.getPildoraId(), pildora.getTitulo()),
                     leida == null ? null : leida.toString()));
         }
         Estado estado = estado(usuario);
-        return new BandejaDTO(RETOS_POR_SESION, estado.pendientes(), estado.atrasados(), estado.faltan(), retos);
+        return new BandejaDTO(RETOS_POR_SESION, estado.pendientes(), estado.atrasados(), estado.faltan(), aLaVista);
     }
 
     /**
@@ -92,9 +97,13 @@ public class BandejaService {
     /**
      * Solo lee: es lo que miran el freno y Hoy. El freno cuenta los atrasados y
      * no los de hoy: quien va al día puede seguir leyendo. La primera píldora
-     * nueva del día se abre siempre, y los primeros días de uso, todas.
+     * nueva del día se abre siempre, y los primeros días de uso, todas. Con los
+     * retos apagados, todo a cero: nunca frena.
      */
     public Estado estado(Usuario usuario) {
+        if (!retos.activos()) {
+            return new Estado(0, 0, 0);
+        }
         int usuarioId = usuario.getUsuarioId();
         int pendientes = (int) Math.min(usuarioRetoDAO.contarVencidos(usuarioId, reloj.ahoraUtc()), RETOS_POR_SESION);
         LocalDate hoy = reloj.hoyDe(usuario);

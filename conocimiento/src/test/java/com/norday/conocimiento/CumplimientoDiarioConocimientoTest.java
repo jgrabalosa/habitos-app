@@ -3,6 +3,7 @@ package com.norday.conocimiento;
 import com.norday.conocimiento.repository.IUsuarioRetoDAO;
 import com.norday.conocimiento.service.CumplimientoDiarioConocimiento;
 import com.norday.conocimiento.service.RachaService;
+import com.norday.conocimiento.service.InterruptorRetos;
 import com.norday.conocimiento.service.RelojConocimiento;
 import com.norday.core.model.Usuario;
 import com.norday.core.repository.IUsuarioDAO;
@@ -45,6 +46,7 @@ class CumplimientoDiarioConocimientoTest {
     @Mock private IUsuarioRetoDAO usuarioRetoDAO;
     @Mock private RachaService rachaService;
     @Mock private RelojConocimiento reloj;
+    @Mock private InterruptorRetos retos;
     @Mock private ZonaUsuarioService zonaUsuarioService;
 
     private CumplimientoDiarioConocimiento cumplimiento;
@@ -58,6 +60,8 @@ class CumplimientoDiarioConocimientoTest {
         ReflectionTestUtils.setField(cumplimiento, "usuarioRetoDAO", usuarioRetoDAO);
         ReflectionTestUtils.setField(cumplimiento, "rachaService", rachaService);
         ReflectionTestUtils.setField(cumplimiento, "reloj", reloj);
+        ReflectionTestUtils.setField(cumplimiento, "retos", retos);
+        when(retos.activos()).thenReturn(true);
         ReflectionTestUtils.setField(cumplimiento, "zonaUsuarioService", zonaUsuarioService);
         usuario = new Usuario();
         usuario.setUsuarioId(7);

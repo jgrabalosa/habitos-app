@@ -3,8 +3,6 @@ package com.norday;
 import com.norday.conocimiento.model.AvisoConocimiento;
 import com.norday.conocimiento.model.Categoria;
 import com.norday.conocimiento.model.EstadoPildora;
-import com.norday.conocimiento.model.EstadoPreferenciaCategoria;
-import com.norday.conocimiento.model.FiltroColeccion;
 import com.norday.conocimiento.model.Fuente;
 import com.norday.conocimiento.model.LecturaPildora;
 import com.norday.conocimiento.model.Pildora;
@@ -16,7 +14,6 @@ import com.norday.conocimiento.model.RespuestaReto;
 import com.norday.conocimiento.model.Reto;
 import com.norday.conocimiento.model.Temario;
 import com.norday.conocimiento.model.TipoFuente;
-import com.norday.conocimiento.model.UsuarioCategoriaPreferencia;
 import com.norday.conocimiento.model.UsuarioPildora;
 import com.norday.conocimiento.model.UsuarioReto;
 import com.norday.conocimiento.repository.IAvisoConocimientoDAO;
@@ -29,8 +26,9 @@ import com.norday.conocimiento.repository.ITemarioDAO;
 import com.norday.conocimiento.repository.IUsuarioPildoraDAO;
 import com.norday.conocimiento.repository.IUsuarioRetoDAO;
 import com.norday.conocimiento.service.FusionadorConocimiento;
-import com.norday.conocimiento.service.PreferenciaCategoriaService;
+import com.norday.conocimiento.service.InterruptorRetos;
 import com.norday.conocimiento.service.RelojConocimiento;
+import com.norday.conocimiento.service.TemasService;
 import com.norday.core.model.Usuario;
 import com.norday.core.security.JwtUtil;
 import com.norday.core.service.ExportacionDatosService;
@@ -100,7 +98,8 @@ class CimientosConocimientoTest {
     @Autowired private ExportacionDatosService exportacionDatosService;
 
     @MockitoSpyBean private RelojConocimiento reloj;
-    @MockitoSpyBean private PreferenciaCategoriaService preferenciaSpy;
+    @MockitoSpyBean private InterruptorRetos retos;
+    @MockitoSpyBean private TemasService temasSpy;
 
     @PersistenceContext
     private EntityManager em;
@@ -114,6 +113,7 @@ class CimientosConocimientoTest {
 
     @BeforeEach
     void prepararDatos() {
+        doReturn(true).when(retos).activos();
         usuario = nuevoUsuario("a", "Europe/Madrid");
         otro = nuevoUsuario("b", "Europe/Madrid");
         String sufijo = String.valueOf(System.nanoTime());
@@ -224,27 +224,15 @@ class CimientosConocimientoTest {
         assertEquals(acierto.getId(), respuestaDAO.findByClave(claveRespuesta).getId());
     }
 
-    // --- 4. Cola, biblioteca y nuevas ---
+    // --- 4. Lo «por leer» ---
 
     @Test
-    void laColaLaBibliotecaYLasElegiblesLeenLaLecturaYNoElEstado() {
+    void laColaLeeLaLecturaYNoElEstado() {
         Pildora enCola = pildoraEnRama(1, null);
         Pildora colaYLeida = pildoraEnRama(1, null);
-        Pildora soloLeida = pildoraEnRama(1, null);
-        Pildora guardadaSinLeer = pildoraEnRama(1, null);
-        Pildora fresca = pildoraEnRama(1, null);
         em.persist(new UsuarioPildora(usuario, enCola, EstadoPildora.EN_COLA, 0, AHORA));
         em.persist(new UsuarioPildora(usuario, colaYLeida, EstadoPildora.EN_COLA, 0, AHORA.plusMinutes(1)));
         em.persist(new LecturaPildora(usuario, colaYLeida, UUID.randomUUID(), HOY, AHORA));
-        em.persist(new UsuarioPildora(usuario, soloLeida, EstadoPildora.VISTA, 0, AHORA.plusMinutes(3)));
-        em.persist(new LecturaPildora(usuario, soloLeida, UUID.randomUUID(), HOY, AHORA));
-        // Una lectura sin fila de estado (no debería pasar, pero la consulta no se fía de la fila).
-        Pildora soloLectura = pildoraEnRama(1, null);
-        em.persist(new LecturaPildora(usuario, soloLectura, UUID.randomUUID(), HOY, AHORA));
-        UsuarioPildora guardada = new UsuarioPildora(usuario, guardadaSinLeer, EstadoPildora.VISTA, 0,
-                AHORA.plusMinutes(2));
-        guardada.setGuardada(true);
-        em.persist(guardada);
         em.flush();
         em.clear();
         usuario = em.find(Usuario.class, usuario.getUsuarioId());
@@ -252,48 +240,6 @@ class CimientosConocimientoTest {
         assertEquals(List.of(enCola.getPildoraId()),
                 usuarioPildoraDAO.findCola(usuario.getUsuarioId()).stream()
                         .map(up -> up.getPildora().getPildoraId()).toList());
-
-        List<Integer> elegibles = pildoraDAO.findActivasElegibles(usuario, rama.getCategoriaId()).stream()
-                .map(Pildora::getPildoraId).toList();
-        assertTrue(elegibles.contains(fresca.getPildoraId()));
-        assertFalse(elegibles.contains(enCola.getPildoraId()));
-        assertFalse(elegibles.contains(colaYLeida.getPildoraId()));
-        assertFalse(elegibles.contains(soloLeida.getPildoraId()));
-        assertFalse(elegibles.contains(soloLectura.getPildoraId()), "leída sin fila de estado tampoco");
-        assertFalse(elegibles.contains(guardadaSinLeer.getPildoraId()));
-
-        assertEquals(Set.of(colaYLeida.getPildoraId(), soloLeida.getPildoraId()),
-                biblioteca(FiltroColeccion.LEIDA));
-        assertEquals(Set.of(guardadaSinLeer.getPildoraId()), biblioteca(FiltroColeccion.GUARDADA));
-        assertEquals(Set.of(colaYLeida.getPildoraId(), soloLeida.getPildoraId(), guardadaSinLeer.getPildoraId()),
-                biblioteca(null));
-    }
-
-    @Test
-    void lasNuevasDeNivelUnoRespetanElOrdenYPonenLasSueltasAlFinal() {
-        Temario segunda = new Temario("temario-cim2-" + System.nanoTime(), rama, "Otra ruta", null, 2);
-        em.persist(segunda);
-        em.persist(new UsuarioCategoriaPreferencia(usuario, rama, EstadoPreferenciaCategoria.QUIERE, AHORA));
-        Pildora a1 = pildoraDeRuta(ruta, 1, 2, true);
-        Pildora a2 = pildoraDeRuta(ruta, 1, 1, true);
-        Pildora b1 = pildoraDeRuta(segunda, 1, 1, true);
-        Pildora suelta = pildoraDeRuta(null, 1, 1, true);
-        Pildora descartada = pildoraDeRuta(ruta, 1, 3, true);
-        Pildora nivelDos = pildoraDeRuta(ruta, 2, 4, true);
-        Pildora leida = pildoraDeRuta(ruta, 1, 5, true);
-        Pildora retirada = pildoraDeRuta(ruta, 1, 6, false);
-        for (Pildora p : List.of(a1, a2, b1, suelta, descartada, nivelDos, leida, retirada)) {
-            em.persist(new PildoraCategoria(p, rama, true));
-        }
-        em.persist(new UsuarioPildora(usuario, descartada, EstadoPildora.DESCARTADA, 1, AHORA));
-        em.persist(new LecturaPildora(usuario, leida, UUID.randomUUID(), HOY, AHORA));
-        em.flush();
-
-        assertEquals(List.of(a2.getPildoraId(), a1.getPildoraId(), b1.getPildoraId(), suelta.getPildoraId()),
-                pildoraDAO.findNuevasDeNivelUno(usuario.getUsuarioId(), 10).stream()
-                        .map(Pildora::getPildoraId).toList());
-        assertEquals(2, pildoraDAO.findNuevasDeNivelUno(usuario.getUsuarioId(), 2).size());
-        assertEquals(0, pildoraDAO.findNuevasDeNivelUno(otro.getUsuarioId(), 10).size());
     }
 
     // --- 5. Las demás consultas nuevas ---
@@ -319,10 +265,10 @@ class CimientosConocimientoTest {
         int id = usuario.getUsuarioId();
 
         assertEquals(List.of(pildora.getPildoraId(), nivelDos.getPildoraId()),
-                pildoraDAO.findActivasDeRuta(ruta.getTemarioId()).stream().map(Pildora::getPildoraId).toList());
-        assertFalse(pildoraDAO.findActivasDeRuta(ruta.getTemarioId()).stream()
-                .anyMatch(p -> p.getPildoraId() == retirada.getPildoraId()));
-        assertTrue(pildoraDAO.findActivasConRuta().stream().anyMatch(p -> p.getPildoraId() == pildora.getPildoraId()));
+                pildoraDAO.findActivasConRuta().stream()
+                        .filter(p -> p.getTemario().getTemarioId() == ruta.getTemarioId())
+                        .map(Pildora::getPildoraId).toList());
+        assertNotEquals(retirada.getPildoraId(), pildora.getPildoraId());
         assertEquals(List.of(pildora.getPildoraId()),
                 pildoraDAO.findPrincipales(List.of(pildora.getPildoraId(), nivelDos.getPildoraId())).stream()
                         .map(pc -> pc.getPildora().getPildoraId()).toList());
@@ -336,8 +282,6 @@ class CimientosConocimientoTest {
         assertTrue(retoDAO.findPildorasConInmediatoActivo().contains(pildora.getPildoraId()));
         assertNotEquals(apagado.getRetoId(), inmediato.getRetoId());
 
-        assertEquals(ruta.getTemarioId(), temarioDAO.findById(ruta.getTemarioId()).getTemarioId());
-        assertNull(temarioDAO.findById(-1));
         assertTrue(temarioDAO.findActivos(null).stream().anyMatch(t -> t.getTemarioId() == ruta.getTemarioId()));
         assertEquals(List.of(ruta.getTemarioId()),
                 temarioDAO.findActivos(rama.getCategoriaId()).stream().map(Temario::getTemarioId).toList());
@@ -427,8 +371,8 @@ class CimientosConocimientoTest {
     // --- 8. Los errores ---
 
     @Test
-    void unaListaVaciaEsUn400ConMotivo() throws Exception {
-        preferencias("[]")
+    void unCuerpoSinSuCampoEsUn400ConMotivo() throws Exception {
+        temas("{}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.motivo").value("PETICION_INVALIDA"))
                 .andExpect(jsonPath("$.mensaje").isString());
@@ -436,7 +380,7 @@ class CimientosConocimientoTest {
 
     @Test
     void unCuerpoMalFormadoEsUn400ConMotivoYTextoPropio() throws Exception {
-        preferencias("{no")
+        temas("{no")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.motivo").value("PETICION_INVALIDA"))
                 .andExpect(jsonPath("$.mensaje").value("La petición no tiene el formato esperado."));
@@ -445,9 +389,9 @@ class CimientosConocimientoTest {
     @Test
     void unFalloDeLaBaseDeDatosEsUn503NuncaUn400() throws Exception {
         doThrow(new DataAccessResourceFailureException("caída de prueba"))
-                .when(preferenciaSpy).actualizarPreferencias(any(), any());
+                .when(temasSpy).guardar(any(), any());
 
-        preferencias("[]")
+        temas("{\"apagados\":[]}")
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.motivo").value("TEMPORAL"));
     }
@@ -455,9 +399,9 @@ class CimientosConocimientoTest {
     @Test
     void unErrorDeProgramacionEsUn500NuncaUn400() throws Exception {
         doThrow(new IllegalStateException("fallo de prueba"))
-                .when(preferenciaSpy).actualizarPreferencias(any(), any());
+                .when(temasSpy).guardar(any(), any());
 
-        preferencias("[]")
+        temas("{\"apagados\":[]}")
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.motivo").value("TEMPORAL"));
     }
@@ -505,8 +449,8 @@ class CimientosConocimientoTest {
 
     // --- datos ---
 
-    private ResultActions preferencias(String cuerpo) throws Exception {
-        return mockMvc.perform(put("/api/conocimiento/preferencias")
+    private ResultActions temas(String cuerpo) throws Exception {
+        return mockMvc.perform(put("/api/conocimiento/temas")
                 .header("Authorization", "Bearer " + token(usuario))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(cuerpo));
@@ -514,12 +458,6 @@ class CimientosConocimientoTest {
 
     private String token(Usuario u) {
         return jwtUtil.generateToken(u.getUsuarioId(), u.getEmail());
-    }
-
-    private Set<Integer> biblioteca(FiltroColeccion filtro) {
-        return usuarioPildoraDAO.findParaColeccion(usuario, null, filtro).stream()
-                .map(up -> up.getPildora().getPildoraId())
-                .collect(java.util.stream.Collectors.toSet());
     }
 
     private int id() {

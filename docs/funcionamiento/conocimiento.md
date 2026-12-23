@@ -13,6 +13,112 @@ monedas, 12 XP), el mínimo para abrir el nivel siguiente (3), lo más antigua
 que puede llegar una lectura (7 días, la cola sin conexión) y la hora del
 aviso por defecto (20:00). Ningún otro fichero lleva estos números.
 
+## El interruptor de los retos
+
+`ParametrosConocimiento.RETOS_ACTIVOS = false`: hasta que tengan su pantalla, los retos no se enseñan ni cuentan. Se pregunta siempre a `InterruptorRetos.activos()`, nunca a la constante: es un bean para que los tests de los retos lo enciendan (`@MockitoSpyBean`). Nada está borrado: el código, las tablas y los retos del contenido siguen.
+
+Apagado: hecha = leída; `retoInmediato` siempre `null`; terminar una lectura no crea `usuario_reto`; la bandeja, vacía y a cero; el freno no actúa; contestar, 409 `RETO_NO_PENDIENTE`; cumplir el día es leer; los diez logros de `LogrosConocimientoInitializer.DE_RETOS`, inactivos (se alinean en cada arranque), y las series `CONO_MEMORIA` y `CONO_ACIERTOS`, fuera del progreso.
+
+**Al encenderlos habrá que decidir qué pasa con lo leído mientras tanto:** esas píldoras no tienen filas en `usuario_reto` y pasarían de golpe de `HECHA` a `FALTA_RETO`.
+
+Las secciones de abajo que hablan de la bandeja, el freno, la ausencia y contestar un reto cuentan cómo va **con los retos encendidos**.
+
+## Temas y subtemas (V54)
+
+Tema = `categoria_conocimiento` (la rama). **Subtema = `temario`** (la ruta). En la base y en el contenido los nombres no cambian; en pantalla nunca se dice «rama», «ruta» ni «nivel».
+
+`SubtemasService` es la única cuenta de cómo va un usuario en cada subtema: las píldoras activas, cuántas ha leído, hasta qué nivel lo tiene abierto, cuántas medallas lleva y si lo tiene elegido. Las reglas están en `ReglasSubtema`, todas por proporción y hacia arriba:
+
+| | Con cuántas leídas del subtema | Con 6 + 4 + 2 |
+|---|---|---|
+| Nivel 2 | un tercio de las de nivel 1 | 2 |
+| Nivel 3 | la mitad de las de nivel 1 y 2 | 5 |
+| Medallas | 1/4, 2/4, 3/4 y 4/4 del total | 3, 6, 9 y 12 |
+
+Un nivel vacío no bloquea. Con menos de cuatro píldoras, las medallas que pedirían lo mismo se quedan en una, la más alta. **Lo abierto no se cierra y lo ganado no se quita:** `usuario_temario` guarda `nivel_abierto` y `medallas`, y vale el mayor entre eso y lo que salga de contar.
+
+**Cuándo se guarda `usuario_temario`:** al terminar una lectura (`LecturaService`) y al juntar un invitado con una cuenta (`FusionadorConocimiento`), las dos veces por `SubtemasService.ponerAlDia`. Mira todos los subtemas, no solo el de la lectura: al juntar pueden subir varios a la vez. Siempre con la transacción abierta y el usuario ya bloqueado (dos lecturas a la vez no dan la misma medalla; lo prueba `LecturaConcurrenteTest`), y nunca hacia abajo: solo escribe si el nivel o las medallas calculados superan a los guardados.
+
+## «Tus temas»
+
+`GET /api/conocimiento/temas` da los temas con sus subtemas (`elegido`, `leidas`, `total`), `nuevo` (aquí no ha elegido ni leído nada) y `retosActivos`. `PUT` con `{"apagados": [ids]}` deja esos apagados y los demás encendidos: se guarda **lo apagado**, así que un subtema nuevo nace encendido. Un id que ya no existe no cuenta; todos apagados, 400 `FALTA_UN_TEMA`. Si los únicos que tenía encendidos se retiran, valen todos: no se queda sin nada.
+
+## Match (T-369)
+
+`GET /api/conocimiento/match[?subtemaId=&excluir=12,15]` (`MatchService`) da unas
+cuantas píldoras de golpe, para que la app no espere entre una y otra. **Solo lee:
+no escribe nada en la base.** La app lo pide al abrirse y cada vez que le quedan
+dos o menos en la mano, con `excluir` = las que ya tiene.
+
+```json
+{"pildoras": [{"pildora": {"id": 36, "titulo": "…", "gancho": "…", "nivel": 1, "minutos": 4, "imagenUrl": null,
+                           "rama": {"id": 6, "codigo": "…", "nombre": "…", "icono": null, "color": "#2F8F83"},
+                           "ruta": {"id": 9, "titulo": "…"}, "estado": "NUEVA", "guardada": false, "version": 1},
+               "libro": "…", "autor": "…", "portadaSvg": "<svg…>",
+               "subtema": {"id": 9, "titulo": "…", "leidas": 0, "total": 6}}],
+ "fin": null, "porLeer": 0, "hayMas": false}
+```
+
+- **Cuáles:** las que el usuario aún no tiene (ni leídas ni por leer), de los
+  subtemas que tiene elegidos y solo de los niveles abiertos. Máximo
+  `PILDORAS_POR_MATCH` (5, en `ParametrosConocimiento`).
+- **El orden:** primero las nuevas, al azar (`SorteoConocimiento`, su propio bean
+  para que los tests lo fijen); al final las que apartó con un «No», primero la de
+  hace más tiempo. Un «No» no es para siempre.
+- **`subtemaId`:** solo ese subtema, lo tenga elegido o no. Sin él, los elegidos.
+  Si no es un número, 400.
+- **`excluir`:** ids separados por comas; no salen. Con la lista vacía y `fin`
+  null, las que quedan son justo las excluidas: no es un final.
+- **«Por leer» = `EN_COLA`:** lo que dejan «Leer» y «Luego» (`POST /pildoras/{id}/cola`,
+  que no cambia). Nunca se cierra, aunque su nivel sí. `porLeer` cuenta las de todos
+  los subtemas; `hayMas`, si le quedan por conseguir en subtemas que no está mirando.
+- **`libro` y `autor`:** los de la primera fuente, o null. `portadaSvg`: null si
+  no tiene dibujo. El texto de la píldora no viaja: sale solo por `GET /pildoras/{id}`.
+- **`fin`**, solo sin píldoras (`FinMatch`), en este orden de comprobación:
+  `SIN_PILDORAS` (no hay ninguna publicada), `CERRADAS` (quedan, pero en niveles
+  sin abrir: salen al leer alguna de las que tiene por leer), `SUBTEMA` (se pidió
+  uno solo y no le queda nada por conseguir), `POR_LEER` (las tiene todas y le
+  falta leer) y `TODO_LEIDO`.
+
+## La Biblioteca (T-370)
+
+`GET /api/conocimiento/biblioteca` da la colección entera en una llamada. **Solo
+lee**: la app la pide al abrir la pestaña y cada vez que cambia algo del usuario.
+Código: `BibliotecaService`, `BibliotecaDTO`.
+
+```json
+{"porLeer": [31, 18],
+ "temas": [{"id": 5, "codigo": "…", "nombre": "…", "icono": null, "color": "#D9663F",
+   "subtemas": [{"id": 5, "codigo": "…", "titulo": "…", "elegido": true, "retirado": false, "leidas": 1, "total": 12,
+     "medallas": [{"cuarto": 1, "pildoras": 3, "conseguida": false}],
+     "pildoras": [{"id": 6, "estado": "LEIDA", "abierta": true, "titulo": "…", "minutos": 4, "guardada": false, "version": 1, "portadaSvg": "<svg…>"},
+                  {"id": 18, "estado": "POR_LEER", "abierta": true, "titulo": "…", "minutos": 2, "guardada": true, "version": 3, "portadaSvg": null},
+                  {"id": 7, "estado": "TAPADA", "abierta": true, "titulo": null, "minutos": null, "guardada": false, "version": null, "portadaSvg": null}]}]}]}
+```
+
+- **`porLeer`:** los ids de las que tiene por leer (en cola y sin leer, de
+  subtemas que se publican), **de la más reciente a la más antigua** (por
+  `fechaUltimaInteraccion`, y a igual fecha, por id).
+- **`pildoras` de cada subtema:** primero las `LEIDA`, después las `POR_LEER` y
+  al final las `TAPADA`; dentro de cada grupo, el orden del subtema.
+- **De una `TAPADA` no viaja nada que diga cuál es:** solo `id`, `estado` y
+  `abierta`; título, minutos, versión y dibujo van a null. Se consiguen en Match.
+  `BibliotecaConocimientoTest` mira el JSON entero, no solo esos campos.
+- **`abierta`:** si le puede salir ya en Match (su nivel está abierto). Las
+  leídas y las por leer son siempre `true`.
+- **`medallas`:** una por cuarto (1 a 4), con `pildoras`, cuántas hay que leer
+  para ella (`ReglasSubtema.pildorasPara`), y `conseguida`. Una medalla ganada no
+  se quita aunque el subtema crezca (se toma la mayor entre la guardada y la que
+  toca).
+- **Lo apagado:** un subtema apagado sale igual, con `elegido: false`, y lo leído
+  se puede releer. Si todos los encendidos se retiran, valen todos (`elegido: true`),
+  como en Match.
+- **Lo retirado:** la píldora retirada (o de un subtema retirado) que leyó sale
+  como `LEIDA` en su subtema, sin contar en `leidas` ni `total` mientras el
+  subtema siga publicado. Si ya no queda ninguna publicada, el subtema sale con
+  `retirado: true`, `elegido: false`, `leidas` = `total` = lo que leyó, y solo las
+  medallas que ganó.
+
 ## La bandeja
 
 `GET /api/conocimiento/bandeja` (`BandejaService`): los retos vencidos
@@ -104,7 +210,10 @@ que un reto esté **contestado**, de `respuesta_reto`. Motivo: al juntar un
 invitado con una cuenta (`FusionadorConocimiento`) las lecturas y respuestas
 pasan todas, pero de la fila de estado se queda la de la cuenta, que puede no
 saber de la lectura. Por eso la cola, las elegibles, las nuevas y la biblioteca
-miran las lecturas.
+miran las lecturas. **Excepción:** lo que el invitado tenía **por leer**
+(`EN_COLA`) sigue por leer aunque la cuenta tuviera esa píldora apartada
+(`DESCARTADA`) o vista (`VISTA`): la fila de la cuenta pasa a `EN_COLA` con la
+fecha del invitado. Una que la cuenta ya tiene `LEIDA` no cambia.
 
 **Guardada** es la columna `usuario_pildora.guardada` (V52), no un estado:
 terminar de leer una píldora guardada no la saca de «Guardadas». Las `GUARDADA`
@@ -113,33 +222,35 @@ de antes quedan `VISTA` y guardada.
 ## Rutas y candado (T-319)
 
 Las píldoras van en **rutas** (en la base y en el código, `temario`) con
-niveles 1, 2 y 3. `GET /api/conocimiento/rutas[?ramaId=]` da las rutas con
-`hechas`, `total` y `portadaSvg` (el dibujo de su primera píldora activa que tenga,
-o null); `GET /api/conocimiento/rutas/{id}`, lo mismo y los niveles con sus
-píldoras. Una ruta sin píldoras activas no sale; una que no existe o está
-retirada es 404 `NO_ENCONTRADO`. Mirar el mapa no abre nada: el freno no se
-aplica a las rutas.
+niveles 1, 2 y 3. Ya no hay endpoint de rutas (`GET /rutas` y `/rutas/{id}`
+se quitaron en T-373): se ven como subtemas en `GET /temas`.
 
-**El candado suave.** El nivel siguiente se abre con la mitad de las píldoras
-del anterior **hechas**, redondeada hacia arriba, con un mínimo de 3; si el
-anterior tiene menos de 3, con todas (`CandadoNiveles.necesarias`). Con 7 hay
-que hacer 4; con 5, 3; con 2, las 2. Un nivel sin píldoras no bloquea: cada
-nivel mira al anterior que tenga píldoras. El primero siempre está abierto.
-Las sueltas (sin ruta o de una ruta retirada) no tienen candado.
+**El candado.** Es el de `ReglasSubtema` (ver «Temas y subtemas»), el mismo para
+todos: cuenta lo **leído de todo el subtema** (no solo del nivel anterior). El
+nivel 2 se abre con un tercio de las de nivel 1 y el 3 con la mitad de las de
+nivel 1 y 2, siempre hacia arriba (`ReglasSubtema.pildorasParaNivel`). Un nivel
+sin píldoras no bloquea y el primero siempre está abierto. Las sueltas (sin
+ruta o de una ruta retirada) no tienen candado. `SubtemasService.cerradas` y
+`SubtemasService.faltanPara` lo aplican; `CandadoService` ya no existe.
 
-- **Se calcula al pedirlo; no se guarda** (ni el candado ni el progreso).
-- **Puede volver a cerrarse:** si se añaden píldoras a un nivel, el siguiente
-  puede cerrarse otra vez. Lo ya leído se abre siempre: su estado es `HECHA` o
-  `FALTA_RETO`, nunca `BLOQUEADA`.
-- `faltan` es cuántas más del nivel anterior hay que hacer; 0 si está abierto.
+- **Lo ya abierto no se cierra** (`usuario_temario.nivel_abierto`).
+- **Lo que está por leer (`EN_COLA`) se abre siempre**, aunque su nivel esté
+  cerrado; también lo ya leído (`HECHA` o `FALTA_RETO`). Nunca son `BLOQUEADA`.
+- `faltan` (en el 409 `NIVEL_CERRADO`) es cuántas más del subtema hay que leer
+  para que le salga esa píldora.
+- El texto del 409 es «Esta aún no ha salido…»: no habla de niveles.
+- `CandadoNiveles` ya no existe (T-373): el logro «Tanda completa» agrupa las
+  píldoras de la ruta por nivel y mira que todas estén hechas.
 
 ## El resumen de píldora (T-319)
 
 `PildoraResumenDTO` es lo que pintan **todas** las listas: sin contenido ni
 tarjetas, a propósito, porque si viajara ahí se saltaría el freno. `estado`, por
 este orden: `HECHA` → `FALTA_RETO` (leída, sin contestar el inmediato) →
-`BLOQUEADA` (nivel cerrado) → `EN_COLA` → `NUEVA`. `guardada` va aparte del
+`EN_COLA` (por leer) → `BLOQUEADA` (nivel cerrado) → `NUEVA`. `guardada` va aparte del
 estado. `ruta` es null en una suelta; `rama`, la categoría principal.
+`version` (la de la píldora) sube cuando cambia el texto: la app la mira para
+saber si la copia que guarda está al día. También va en el detalle.
 
 Quien haga una lista usa `ResumenPildoraService.resumenes(usuario, pildoras)`:
 hace las consultas una vez por lista y no una por píldora. No montes el
@@ -150,14 +261,15 @@ resumen a mano.
 `GET /api/conocimiento/pildoras/{id}` (`PildoraService.abrir`) es **el único
 punto por el que sale el contenido**: los campos del resumen, a la misma altura,
 y `tipo`, `tarjetas`, `fuentes`, `autores`, `audioUrl`, `audioSegundos`, `leida` y
-`retoInmediato` (null si no tiene o ya está contestado; nunca lleva la correcta).
-Hay una excepción, `portadaSvg`, que viaja en `GET /pildoras/siguiente`.
+`retoInmediato` (null si no tiene o ya está contestado; nunca lleva la correcta);
+los campos del resumen incluyen `version`.
 
 El orden de las comprobaciones:
 1. No existe, o está retirada y **no la ha leído**: 404 `NO_ENCONTRADO`.
 2. **Ya leída** (hay una `lectura_pildora`): se abre siempre, también retirada y
    con el freno puesto. No se mira nada más.
-3. Su nivel sin abrir: 409 `NIVEL_CERRADO` (`faltan`).
+3. Su nivel sin abrir, y no la tiene por leer (`EN_COLA`): 409 `NIVEL_CERRADO`
+   (`faltan`). La que tiene por leer se abre aunque su nivel esté cerrado.
 4. Si el freno actúa (5 retos atrasados o más, hoy ya ha estrenado una píldora y
    lleva más de 3 días de uso; ver «El freno»): 409 `BANDEJA_LLENA`
    (`pendientes`, `limite` 5, `faltan` = `atrasados - 4`). La primera píldora
@@ -165,75 +277,37 @@ El orden de las comprobaciones:
    contestar retos no lo abriría.
 
 **Abrir no escribe nada**: ni fila en `usuario_pildora`, ni lectura, ni pago;
-eso es terminar la lectura (`LecturaService`). **Guardar una sin leer no la abre**:
-el freno y el candado miran solo `lectura_pildora`.
+eso es terminar la lectura (`LecturaService`). **Guardar una sin leer no la lee**:
+el freno y el candado miran `lectura_pildora` (y el candado, además, si está por leer).
 
 ## Para leer, guardar y la biblioteca (T-320)
 
-- **El match** (`GET /pildoras/siguiente`) da `{pildora (resumen o null), portadaSvg,
-  hayContenido}`: solo niveles abiertos, y sin freno. **`POST /pildoras/{id}/match`
-  ya no existe**: entregaba el contenido sin pasar por el freno.
-- **«Para leer»** (el match a la derecha): `POST /pildoras/{id}/cola` (204; la
-  primera vez suma afinidad; ya en cola o leída no cambia nada; nivel cerrado,
-  409), `DELETE /pildoras/{id}/cola` (204; cuenta como un descarte y vuelve al
-  match más adelante; si no estaba, nada) y `GET /cola` (de la que lleva más
-  tiempo a la más nueva, sin las leídas). Repetir una acción no cambia nada ni falla.
-- **Guardar** (`PUT /pildoras/{id}/guardar`) vale también sin haber leído, no
-  saca de la cola ni cambia su puesto. La **valoración** exige haber leído (400 si no).
-- **La biblioteca** (`GET /pildoras/coleccion?categoriaId=&estado=`): lista de
-  resúmenes; `estado` es `LEIDA`, `GUARDADA` o vacío (las dos); otro, 400.
+- **El match** lo da `GET /match` (ver «Match»). **`POST /pildoras/{id}/match`
+  ya no existe**: entregaba el contenido sin pasar por el freno. Tampoco existen
+  `GET /pildoras/siguiente`, `/pildoras/primeras`, `/pildoras/coleccion`, `/cola`,
+  `/hoy`, `/rutas`, `/categorias` ni `/preferencias` (T-373): los sustituyen Match,
+  la Biblioteca y «Tus temas».
+- **«Por leer»** (el «Sí» de Match): `POST /pildoras/{id}/cola` (204; ya en cola o
+  leída no cambia nada; nivel cerrado, 409) y `DELETE /pildoras/{id}/cola` (204;
+  cuenta como un «No» y vuelve a Match más adelante; si no estaba, nada). Repetir
+  una acción no cambia nada ni falla. **Ninguna acción suma afinidad:** ya no hay
+  afinidad por categoría.
+- **Guardar** (`PUT /pildoras/{id}/guardar`) vale también sin haber leído. Una
+  sin leer, con el nivel abierto, queda además **por leer** (`EN_COLA`): tendría
+  que poder verse en alguna parte; con el nivel cerrado, `VISTA`. Una ya por leer
+  no cambia de puesto. La **valoración** exige haber leído (400 si no).
+- **«No»** (`POST /pildoras/{id}/descartar`, 200): la aparta (`DESCARTADA`,
+  `num_descartes` + 1, fecha nueva). Una por leer o leída no se aparta.
+  **«Deshacer»** (`DELETE /pildoras/{id}/descartar`, 204): la deja `VISTA` con un
+  descarte menos (nunca por debajo de 0); si no estaba apartada, no hace nada,
+  así que repetirlo es inofensivo.
+- **La biblioteca** es `GET /biblioteca` (ver «La Biblioteca»).
 
-## Las tres primeras portadas (T-350)
+## La racha
 
-`GET /api/conocimiento/pildoras/primeras` da a quien entra por primera vez las
-portadas entre las que elegir su primera píldora:
-`{"pildoras": [{"pildora": <resumen>, "portadaSvg": "<svg…>" | null}]}`, con la
-lista siempre presente (vacía si no hay nada) y `portadaSvg` `null` presente si no
-hay dibujo.
+`GET /api/conocimiento/hoy` ya no existe: la racha viaja en la respuesta de la
+lectura (`POST /lecturas`, ver «Terminar una lectura»). Es `RachaDTO.de`.
 
-- **Una por rama** de las que el usuario tiene en `QUIERE`, por el orden de la
-  rama, **tres como mucho**. De cada rama, la primera de `findNuevasDeNivelUno`
-  (mismo criterio y orden que el match y Hoy: ni leídas, ni descartadas, ni
-  inactivas, solo nivel 1). Una rama sin píldoras no deja hueco: sale lo que haya.
-- **Solo lee** (`PildoraService.primeras`, `readOnly`): no crea ni reprograma nada.
-  La app lo pide una vez por usuario; si falla o llegan menos de dos, sigue como hoy.
-- La elegida se abre con `GET /pildoras/{id}` y las otras van a «Para leer» con
-  `POST /pildoras/{id}/cola`: son de nivel 1, así que las tres se pueden abrir.
-- No choca con `/{id}`: Spring prefiere la ruta literal.
-
-## Hoy y la racha (T-321)
-
-`GET /api/conocimiento/hoy` pinta la primera pestaña con una sola llamada:
-`{siguiente, portadaSvg, motivo, bandeja{pendientes,limite,faltan,primero},
-racha{dias,hoyCuenta,protectores,protegidaAyer}, rutaEnCurso{id,titulo,hechas,total},
-hechasHoy}`, con los `null` presentes. **Solo lee** (`HoyConocimientoService`):
-no bloquea, no reprograma retos (usa `BandejaService.estado`, nunca `bandeja`) y
-no crea filas; dos llamadas a la vez dan lo mismo. El servicio se llama así
-porque `habitos` ya tiene un `HoyService`.
-
-- **`bandeja.primero`** (T-345) es el reto que espera, para enseñarlo en grande:
-  `{pildoraId, titulo, leidaEl, rama, portadaSvg}`, con `leidaEl` en `yyyy-MM-dd`
-  o `null`, `rama` como en el resumen y `portadaSvg` `null` si la píldora no tiene
-  dibujo. Es el vencido más antiguo (`findVencidos(..., 1)`), el mismo que será el
-  primero de `GET /bandeja`. Sin pendientes es `null` y sigue presente en el JSON.
-  No lleva enunciado, opciones ni respuesta correcta. Es un campo añadido: la app
-  instalada lo ignora.
-
-- **La ruta en curso** es la ruta activa de la lectura más reciente (`MAX(leidaEn)`,
-  y `MAX(id)` si empatan) que aún no está entera (`hechas < total`); si esa
-  está entera, la siguiente por lectura. Ninguna, `null`.
-- **La siguiente y su `motivo`**, lo primero que haya: `FALTA_RETO` (la leída hace
-  más tiempo sin su reto inmediato contestado), `COLA` (la primera de «Para leer»
-  fuera de un nivel cerrado: lo ha elegido él, va antes que la ruta), `RUTA` (la
-  primera **no leída** de un nivel abierto de la ruta en curso; haberla descartado
-  en el match no la salta) y `NUEVA` (la primera nueva de nivel 1 de una rama en
-  Sí). `rutaEnCurso` sale igual aunque la siguiente venga de la cola. Si no hay
-  nada, `siguiente`, `portadaSvg` y `motivo` son `null`.
-- **El freno no la quita:** con `faltan > 0` se devuelve igual la `siguiente`; el
-  freno lo aplica `GET /pildoras/{id}` y la app decide qué enseñar. `pendientes`
-  llegando a `limite` no dice nada del freno.
-- **`hechasHoy`:** las píldoras hechas cuya **primera** respuesta a un reto
-  inmediato es de hoy. Releer o recontestar una de ayer no suma.
 - **La racha** no se guarda: sale de los días con alguna lectura o respuesta
   (`CalculoRacha`, `RachaService`), así que una lectura que llega tarde con su
   `dia` de verdad rellena su hueco sola. Se recorren los días del más antiguo a
@@ -259,6 +333,10 @@ Son logros **de estado**: se miran cada vez, así que una lectura que llega tard
 se retiran nunca. Sus monedas no cuentan para el tope diario y se dan aunque el tope esté alcanzado.
 Por qué son estos: `docs/decisiones/2026-12-22-logros-conocimiento.md`.
 
+**Con los retos apagados** (ver «El interruptor de los retos»), 10 de los 26 están inactivos
+(`activo = false`: no salen en la lista ni se conceden; quien ya tenga uno lo conserva) y
+`COMPLETO` es haber leído hoy: la bandeja ya no cuenta.
+
 | Código | Nombre | Categoría | Nivel | Medalla | Puntos | Se da cuando | De dónde sale |
 |---|---|---|---|---|---:|---|---|
 | `CONO_PRIMERA_PILDORA` | Primera píldora | Inicio | Fácil | — | 50 | hay alguna píldora **leída** | `lectura_pildora` |
@@ -279,22 +357,22 @@ Por qué son estos: `docs/decisiones/2026-12-22-logros-conocimiento.md`.
 | `CONO_50_ACIERTOS` | Memoria en forma | Volumen | Medio | bronce | 100 | 50 aciertos en total, contando los repetidos | `respuesta_reto` |
 | `CONO_150_ACIERTOS` | Memoria de elefante | Volumen | Medio | plata | 100 | 150 aciertos en total, contando los repetidos | `respuesta_reto` |
 | `CONO_300_ACIERTOS` | Trescientos aciertos | Volumen | Medio | oro | 100 | 300 aciertos en total, contando los repetidos | `respuesta_reto` |
-| `CONO_PILDORAS_10` | Diez píldoras | Volumen | Medio | bronce | 100 | 10 píldoras **hechas** | `lectura_pildora`, `respuesta_reto`, `reto` |
-| `CONO_PILDORAS_20` | Veinte píldoras | Volumen | Medio | plata | 100 | 20 píldoras **hechas** | `lectura_pildora`, `respuesta_reto`, `reto` |
-| `CONO_PILDORAS_30` | Treinta píldoras | Volumen | Medio | oro | 100 | 30 píldoras **hechas** | `lectura_pildora`, `respuesta_reto`, `reto` |
-| `CONO_NIVEL_COMPLETO` | Nivel completo | Volumen | Medio | — | 100 | un nivel activo con **3 píldoras o más**, todas hechas | `pildora`, lecturas y respuestas |
-| `CONO_RUTAS_1` | Ruta completa | Volumen | Medio | bronce | 100 | 1 ruta activa con **5 píldoras o más**, entera | `pildora`, lecturas y respuestas |
-| `CONO_RUTAS_3` | Tres rutas | Volumen | Medio | plata | 100 | 3 rutas activas con **5 píldoras o más**, enteras | `pildora`, lecturas y respuestas |
-| `CONO_TRES_RAMAS` | Tres ramas | Variedad | Medio | — | 100 | hechas en 3 ramas principales distintas | `pildora_categoria`, lecturas y respuestas |
+| `CONO_PILDORAS_10` | Diez píldoras | Volumen | Medio | bronce | 100 | 10 píldoras **leídas** (con los retos apagados, hecha = leída) | `lectura_pildora`, `respuesta_reto`, `reto` |
+| `CONO_PILDORAS_20` | Veinte píldoras | Volumen | Medio | plata | 100 | 20 píldoras **leídas** (ídem) | `lectura_pildora`, `respuesta_reto`, `reto` |
+| `CONO_PILDORAS_30` | Treinta píldoras | Volumen | Medio | oro | 100 | 30 píldoras **leídas** (ídem) | `lectura_pildora`, `respuesta_reto`, `reto` |
+| `CONO_NIVEL_COMPLETO` | Tanda completa | Volumen | Medio | — | 100 | una tanda (nivel) activa con **3 píldoras o más**, todas hechas | `pildora`, lecturas y respuestas |
+| `CONO_RUTAS_1` | Colección completa | Volumen | Medio | bronce | 100 | 1 colección (ruta) activa con **5 píldoras o más**, entera | `pildora`, lecturas y respuestas |
+| `CONO_RUTAS_3` | Tres colecciones | Volumen | Medio | plata | 100 | 3 colecciones activas con **5 píldoras o más**, enteras | `pildora`, lecturas y respuestas |
+| `CONO_TRES_RAMAS` | Un poco de todo | Variedad | Medio | — | 100 | hechas en 3 temas (ramas principales) distintos | `pildora_categoria`, lecturas y respuestas |
 | `CONO_RELECTURA` | Otra vez, otro día | Exploración | Fácil | — | 50 | alguna píldora leída en 2 días distintos | `lectura_pildora` |
 
 - **Recordado** = un reto que no es el inmediato, acertado tras 7 días o más
   (`DIAS_PARA_RECORDAR`) sin contestarlo **ni leer su píldora**. Cada reto cuenta una vez. Fallar no
   resta: solo lo retrasa. Lo saca una sola consulta (`IRespuestaRetoDAO.resumenParaLogros`).
 - **Los mínimos** (`MINIMO_NIVEL_PARA_LOGRO` = 3, `MINIMO_RUTA_PARA_LOGRO` = 5): con una sola
-  píldora por nivel, «Nivel completo» saltaba con la primera lectura. El 3 es el mismo número con el
-  que se abre el nivel siguiente. **Una ruta de menos de 5 píldoras no da «Ruta completa».**
-- **La racha** es la que enseña Hoy, con sus protectores: un día salvado no suma pero no la corta.
+  píldora por tanda, «Tanda completa» saltaba con la primera lectura. **Una colección de menos de 5
+  píldoras no da «Colección completa».**
+- **La racha** es la de «La racha», con sus protectores: un día salvado no suma pero no la corta.
   Se mira la mejor y no la de hoy, para que cuente la lectura que llega tarde y rellena un hueco.
 - Una leída sin hacer (reto inmediato pendiente) no cuenta para píldoras, ramas, niveles ni rutas.
 - **Consultas.** Cada una se hace solo si falta algún logro que salga de ella: nueve como mucho
@@ -303,7 +381,9 @@ Por qué son estos: `docs/decisiones/2026-12-22-logros-conocimiento.md`.
 - **El progreso de las series** (`ProgresoSeriesConocimiento`) usa las mismas cuentas. La racha que
   enseña es la de hoy, no la mejor.
 - **Los textos de los que ya existen no se tocan al arrancar**, solo su serie: cambiar un nombre en
-  una base con datos pide migración. La app traduce por código, así que ahí no se nota.
+  una base con datos pide migración. La app traduce por código, así que ahí no se nota. Es lo que
+  pasa con los cuatro nombres de T-373: en una base con datos el logro sigue con su texto de antes
+  y la app enseña el nuevo.
 
 **Ánimo.** `CumplimientoDiarioConocimiento` es el puerto de Conocimiento para
 `CumplimientoCombinado`. «Actividad» = un día con alguna lectura o respuesta. Solo lee; no guarda
@@ -347,6 +427,7 @@ decide por el `motivo`.
 | `OPCION_INVALIDA` | 400 | la opción no es del reto |
 | `PETICION_INVALIDA` | 400 | falta un campo, no tiene su formato o el JSON está mal formado |
 | `LECTURA_ANTIGUA` | 400 | la lectura es de hace más de siete días |
+| `FALTA_UN_TEMA` | 400 | ha apagado todos los temas |
 | `NO_ENCONTRADO` | 404 | el recurso no existe |
 | `TEMPORAL` | 503 / 500 | fallo de la base de datos o espera de bloqueo (503); error no previsto (500) |
 
@@ -370,7 +451,16 @@ microsegundos; los días son los del usuario, en su zona (`ZonaUsuarioService`).
 
 `POST /api/conocimiento/lecturas` con `{clave, pildoraId, leidaUtc}` (`LecturaService`).
 201 si es nueva y 200 si la clave ya estaba guardada. Contesta
-`{premio, retoInmediato, retosProgramados, diasRetos, estado}`.
+`{premio, retoInmediato, retosProgramados, diasRetos, estado, subtema, medallas, hanSalido, racha}`.
+
+- **Lo que se ha ganado en el subtema (T-371)**: `subtema` es `{id, titulo, leidas, total}`
+  tal como queda tras la lectura (null si la píldora no tiene subtema o está
+  retirado; una píldora retirada no cuenta en `leidas` ni en `total`).
+  `medallas` son los cuartos (1 a 4) ganados **con esta lectura**: los que antes
+  no tenía y ahora sí. `hanSalido` es verdadero si se ha abierto un nivel en el que
+  hay alguna píldora aún sin leer (abrir un nivel vacío no cuenta). `racha` es
+  la de «La racha» (`RachaDTO.de`). Releer no da medallas, y las medallas no dan
+  monedas ni XP.
 
 - **Hecha** = lectura terminada + reto inmediato contestado, acierte o no
   (`PildorasHechasService`, que sale de lecturas y respuestas). Una leída sin
@@ -393,7 +483,9 @@ microsegundos; los días son los del usuario, en su zona (`ZonaUsuarioService`).
 - **El reintento**: el usuario se bloquea antes de mirar la clave, así dos envíos
   a la vez van de uno en uno. Con la clave ya guardada, `premio`,
   `retosProgramados` y `diasRetos` son los de la primera vez (los días, los que
-  les tocaban por su puesto: `vence_en` cambia al contestarlos); `retoInmediato` y `estado`, los
+  les tocaban por su puesto: `vence_en` cambia al contestarlos); `medallas` y
+  `hanSalido`, los de la fila de la lectura (columnas `medallas` y `abrio_nivel`
+  de `lectura_pildora`, V54); `retoInmediato`, `estado`, `subtema` y `racha`, los
   de ahora. Una clave de otra píldora o de otra cuenta, 409 `CLAVE_REUTILIZADA`.
   No hay freno ni candado aquí: ya la ha leído.
 - La clave debe ser un UUID canónico (`ClavesConocimiento`); si no, 400
@@ -405,6 +497,11 @@ microsegundos; los días son los del usuario, en su zona (`ZonaUsuarioService`).
 `ultimo_aviso`, el día en su zona). Sin fila vale lo de salida: activo, a las
 20:00. La borra `LimpiadorConocimiento`, la exporta `ExportadorConocimiento`
 (`aviso`) y `FusionadorConocimiento` la pasa a la cuenta si esta no tiene una.
+
+**Qué dice (T-372).** Con los retos encendidos, los pendientes primero; si no,
+«Tienes «…» esperándote» si hay algo por leer y «¿Una de …?» con un subtema
+de `MatchService.elegibles`; sin nada de eso, calla, y se calla a los 14 días
+sin leer (`DIAS_CON_AVISO`). Detalle en `docs/Logicas/03-calculos-y-logica.md`.
 
 **Un solo interruptor (T-343).** El aviso de Conocimiento manda solo
 `aviso_conocimiento.activo`. «Avisos de Norday» (`usuario.avisos_app`) es un

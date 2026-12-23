@@ -1,5 +1,6 @@
 package com.norday.conocimiento.config;
 
+import com.norday.conocimiento.service.InterruptorRetos;
 import com.norday.core.model.AppNorday;
 import com.norday.gamificacion.model.Logro;
 import com.norday.gamificacion.repository.ILogroDAO;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Component;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.IntFunction;
 
 /**
@@ -96,16 +98,24 @@ public class LogrosConocimientoInitializer implements CommandLineRunner {
             {aciertos(50), "Memoria en forma", "Acierta 50 retos. Los apunto uno a uno.", "Volumen", "Medio", "100"},
             {aciertos(150), "Memoria de elefante", "Acierta 150 retos. Voy a necesitar otra libreta.", "Volumen", "Medio", "100"},
             {aciertos(300), "Trescientos aciertos", "Acierta 300 retos. Los tengo todos apuntados.", "Volumen", "Medio", "100"},
-            {pildoras(10), "Diez píldoras", "Termina 10 píldoras con su reto. Voy haciendo sitio.", "Volumen", "Medio", "100"},
-            {pildoras(20), "Veinte píldoras", "Termina 20 píldoras con su reto. Me hace falta otra balda.", "Volumen", "Medio", "100"},
-            {pildoras(30), "Treinta píldoras", "Termina 30 píldoras con su reto. Menuda colección tenemos.", "Volumen", "Medio", "100"},
-            {NIVEL_COMPLETO, "Nivel completo", "Termina todas las píldoras de un nivel que tenga 3 o más. Te espero al final.", "Volumen", "Medio", "100"},
-            {rutas(1), "Ruta completa", "Termina una ruta entera, de 5 píldoras o más. Voy contigo.", "Volumen", "Medio", "100"},
-            {rutas(3), "Tres rutas", "Termina 3 rutas enteras, de 5 píldoras o más. Ya me sé el camino.", "Volumen", "Medio", "100"},
+            {pildoras(10), "Diez píldoras", "Lee 10 píldoras. Voy haciendo sitio.", "Volumen", "Medio", "100"},
+            {pildoras(20), "Veinte píldoras", "Lee 20 píldoras. Me hace falta otra balda.", "Volumen", "Medio", "100"},
+            {pildoras(30), "Treinta píldoras", "Lee 30 píldoras. Menuda colección tenemos.", "Volumen", "Medio", "100"},
+            {NIVEL_COMPLETO, "Tanda completa", "Las píldoras de un tema salen por tandas. Lee una entera, de 3 o más, y te espero al final.", "Volumen", "Medio", "100"},
+            {rutas(1), "Colección completa", "Completa la colección de un tema, de 5 píldoras o más. Voy contigo.", "Volumen", "Medio", "100"},
+            {rutas(3), "Tres colecciones", "Completa 3 colecciones, de 5 píldoras o más. Ya no caben en la balda.", "Volumen", "Medio", "100"},
             // Variedad y exploración
-            {TRES_RAMAS, "Tres ramas", "Termina una píldora en 3 ramas distintas. Me gusta variar.", "Variedad", "Medio", "100"},
+            {TRES_RAMAS, "Un poco de todo", "Lee píldoras de 3 temas distintos. Me gusta variar.", "Variedad", "Medio", "100"},
             {RELECTURA, "Otra vez, otro día", "Relee otro día una píldora que ya terminaste. Siempre pillo algo nuevo.", "Exploración", "Facil", "50"},
     };
+
+    /**
+     * Los que piden contestar retos. Con los retos apagados nadie los puede
+     * ganar, así que no están activos: no salen en la lista ni se conceden.
+     * Quien ya tenga uno lo conserva.
+     */
+    static final Set<String> DE_RETOS = Set.of(PRIMER_ACIERTO, PRIMER_REPASO, PRIMERA_A_7_DIAS, DEL_FALLO,
+            memoria(10), memoria(25), memoria(40), aciertos(50), aciertos(150), aciertos(300));
 
     /** Medallas de cada escalón, en su orden. */
     private static final String[] MEDALLAS = {"BRONCE", "PLATA", "ORO"};
@@ -136,16 +146,20 @@ public class LogrosConocimientoInitializer implements CommandLineRunner {
     @Autowired
     private ILogroDAO logroDAO;
 
+    @Autowired
+    private InterruptorRetos retos;
+
     @Override
     public void run(String... args) {
         int creados = 0;
         int corregidos = 0;
         for (String[] datos : LOGROS) {
             String[] serie = SERIES.get(datos[0]);
+            boolean activo = retos.activos() || !DE_RETOS.contains(datos[0]);
             Logro existente = logroDAO.findByCodigo(datos[0]);
             if (existente != null) {
-                // Ya existe: solo se ponen al día serie, escalón y medalla.
-                if (alinear(existente, serie)) {
+                // Ya existe: solo se ponen al día serie, escalón, medalla y si está activo.
+                if (alinear(existente, serie, activo)) {
                     logroDAO.update(existente);
                     corregidos++;
                 }
@@ -153,12 +167,12 @@ public class LogrosConocimientoInitializer implements CommandLineRunner {
             }
             Logro nuevo = new Logro(datos[0], datos[1], datos[2], datos[3], datos[4],
                     Integer.parseInt(datos[5]), null, APP);
-            alinear(nuevo, serie);
+            alinear(nuevo, serie, activo);
             logroDAO.save(nuevo);
             creados++;
         }
         if (corregidos > 0) {
-            log.info("Logros de Norday Conocimiento con la serie puesta al día: {}", corregidos);
+            log.info("Logros de Norday Conocimiento puestos al día (serie o activo): {}", corregidos);
         }
         if (creados > 0) {
             log.info("Logros de Norday Conocimiento nuevos creados: {}", creados);
@@ -167,18 +181,20 @@ public class LogrosConocimientoInitializer implements CommandLineRunner {
         }
     }
 
-    /** Pone serie, escalón y medalla; devuelve true si algo cambió. {@code serie} null = suelto. */
-    private static boolean alinear(Logro logro, String[] serie) {
+    /** Pone serie, escalón, medalla y activo; devuelve true si algo cambió. {@code serie} null = suelto. */
+    private static boolean alinear(Logro logro, String[] serie, boolean activo) {
         String s = serie == null ? null : serie[0];
         Integer e = serie == null ? null : Integer.valueOf(serie[1]);
         String m = serie == null ? null : serie[2];
         boolean igual = Objects.equals(logro.getSerie(), s)
                 && Objects.equals(logro.getEscalon(), e)
-                && Objects.equals(logro.getMedalla(), m);
+                && Objects.equals(logro.getMedalla(), m)
+                && logro.isActivo() == activo;
         if (igual) return false;
         logro.setSerie(s);
         logro.setEscalon(e);
         logro.setMedalla(m);
+        logro.setActivo(activo);
         return true;
     }
 }

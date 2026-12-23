@@ -24,7 +24,8 @@ Implementaciones actuales, siete:
   cuelgan del email y no del id.
 - `LimpiadorConocimiento` — píldoras vistas, preferencias de categoría,
   valoraciones y, desde V40, lecturas, repasos y respuestas a los retos; desde
-  V52, el aviso diario (`aviso_conocimiento`).
+  V52, el aviso diario (`aviso_conocimiento`); desde V54, lo de cada subtema
+  (`usuario_temario`).
 - `LimpiadorDispositivos` — los tokens de notificaciones de todas las apps
   (`usuario_dispositivo`).
 - `LimpiadorEnfoque` — las sesiones de Norday Focus (`sesion_enfoque`). Los

@@ -30,7 +30,7 @@ import static com.norday.conocimiento.model.ParametrosConocimiento.DIAS_SIN_ACTI
  * <ul>
  *   <li>En uso: actividad en 3 días distintos de los últimos 14, contando hoy.</li>
  *   <li>Uso reciente: alguna actividad en esos 14 días.</li>
- *   <li>COMPLETO: actividad hoy y la bandeja de retos vacía.</li>
+ *   <li>COMPLETO: actividad hoy y la bandeja de retos vacía (o los retos apagados).</li>
  *   <li>EMPEZADO: actividad hoy, con retos aún en la bandeja.</li>
  *   <li>AUSENTE: 3 días enteros o más sin actividad antes de hoy, contando desde
  *       el último día con actividad o desde el alta si es posterior o no hay
@@ -50,6 +50,7 @@ public class CumplimientoDiarioConocimiento implements CumplimientoDiarioPort {
     @Autowired private RachaService rachaService;
     @Autowired private RelojConocimiento reloj;
     @Autowired private ZonaUsuarioService zonaUsuarioService;
+    @Autowired private InterruptorRetos retos;
 
     @Override
     public boolean enUso(int usuarioId) {
@@ -83,7 +84,7 @@ public class CumplimientoDiarioConocimiento implements CumplimientoDiarioPort {
         LocalDate hoy = reloj.hoyDe(usuario);
         Set<LocalDate> dias = rachaService.dias(usuarioId);
         if (dias.contains(hoy)) {
-            return usuarioRetoDAO.contarVencidos(usuarioId, reloj.ahoraUtc()) == 0
+            return !retos.activos() || usuarioRetoDAO.contarVencidos(usuarioId, reloj.ahoraUtc()) == 0
                     ? AvanceDeHoy.COMPLETO : AvanceDeHoy.EMPEZADO;
         }
         return sinActividadEl(hoy, referencia(usuario, ultimoAntesDe(dias, hoy)));

@@ -31,6 +31,8 @@ import static com.norday.conocimiento.config.LogrosConocimientoInitializer.*;
  *   <li>CONO_RUTAS: las rutas enteras. Puede bajar si a una ruta le llegan
  *       píldoras nuevas; la medalla no se pierde.</li>
  * </ul>
+ *
+ * Con los retos apagados, las dos primeras no salen.
  */
 @Component
 public class ProgresoSeriesConocimiento implements ProgresoSeriesPort {
@@ -40,6 +42,7 @@ public class ProgresoSeriesConocimiento implements ProgresoSeriesPort {
     @Autowired private PildorasHechasService hechasService;
     @Autowired private RachaService rachaService;
     @Autowired private RelojConocimiento reloj;
+    @Autowired private InterruptorRetos retos;
 
     @Override
     public String app() {
@@ -53,12 +56,14 @@ public class ProgresoSeriesConocimiento implements ProgresoSeriesPort {
         Usuario usuario = usuarioDAO.findById(usuarioId);
         if (usuario == null) return valores;
 
-        ResumenRespuestas respuestas = logrosService.respuestasDe(usuarioId);
         LocalDate hoy = reloj.hoyDe(usuario);
         Set<LocalDate> dias = rachaService.dias(usuarioId);
         Set<Integer> hechas = hechasService.progreso(usuarioId).hechas();
-        valores.put(SERIE_MEMORIA, (int) respuestas.recordados());
-        valores.put(SERIE_ACIERTOS, (int) respuestas.aciertos());
+        if (retos.activos()) {
+            ResumenRespuestas respuestas = logrosService.respuestasDe(usuarioId);
+            valores.put(SERIE_MEMORIA, (int) respuestas.recordados());
+            valores.put(SERIE_ACIERTOS, (int) respuestas.aciertos());
+        }
         valores.put(SERIE_RACHA, CalculoRacha.calcular(dias, hoy).dias());
         valores.put(SERIE_DIAS, LogrosConocimientoService.hasta(dias, hoy));
         valores.put(SERIE_PILDORAS, hechas.size());

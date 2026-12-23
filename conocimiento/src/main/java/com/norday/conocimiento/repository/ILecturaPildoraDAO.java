@@ -58,9 +58,4 @@ public interface ILecturaPildoraDAO {
      */
     List<Integer> findPildorasConRetoPendiente(int usuarioId);
 
-    /**
-     * Los ids de las rutas activas en las que ha leído alguna píldora activa:
-     * la de la lectura más reciente, primero.
-     */
-    List<Integer> findRutasPorUltimaLectura(int usuarioId);
 }
