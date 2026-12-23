@@ -1,9 +1,7 @@
 package com.norday.conocimiento.repository;
 
-import com.norday.conocimiento.model.FiltroColeccion;
 import com.norday.conocimiento.model.UsuarioPildora;
 import com.norday.core.model.Usuario;
-import java.time.LocalDateTime;
 import java.util.List;
 
 public interface IUsuarioPildoraDAO {
@@ -13,16 +11,6 @@ public interface IUsuarioPildoraDAO {
 
     void save(UsuarioPildora usuarioPildora);
     void update(UsuarioPildora usuarioPildora);
-
-    /** Cuántas píldoras ha tocado el usuario después de un instante dado. */
-    long contarInteraccionesDesde(Usuario usuario, LocalDateTime fecha);
-
-    /**
-     * La biblioteca: lo que el usuario ha leído y lo que ha guardado, de lo
-     * último que tocó a lo más antiguo. Los dos filtros son opcionales (null =
-     * sin filtrar). Una píldora retirada sigue saliendo si la leyó.
-     */
-    List<UsuarioPildora> findParaColeccion(Usuario usuario, Integer categoriaId, FiltroColeccion filtro);
 
     /**
      * «Para leer»: las píldoras activas que están en cola y no ha leído, de la

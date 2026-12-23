@@ -5,7 +5,9 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 /**
- * Preferencia del usuario sobre una categoría.
+ * Preferencia del usuario sobre una categoría. Ya no manda: lo que sale en
+ * Match lo dice UsuarioTemario, por subtema. No se escribe ninguna nueva; las
+ * que hay se siguen borrando, exportando y juntando con la cuenta.
  *
  * La regla de "mínimo una categoría en QUIERE por usuario" se valida en el
  * service, no aquí: no es una restricción que la BD pueda expresar por fila.

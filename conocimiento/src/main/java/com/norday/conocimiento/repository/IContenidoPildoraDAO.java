@@ -13,15 +13,6 @@ public interface IContenidoPildoraDAO {
 
     List<PildoraTarjeta> findTarjetas(int pildoraId);
 
-    /** El dibujo de la tarjeta de apertura; null si no hay apertura o no lleva dibujo. */
-    String findPortadaSvg(int pildoraId);
-
-    /**
-     * Por id de ruta, el dibujo de portada de su primera píldora activa que lo tenga, en el orden de
-     * la ruta. Una ruta sin ninguno no sale. En una sola consulta para todas.
-     */
-    Map<Integer, String> findPortadasDeRutas(Collection<Integer> temarioIds);
-
     /** Por id de píldora, el dibujo de su apertura. La que no lo tenga no sale. En una sola consulta. */
     Map<Integer, String> findPortadas(Collection<Integer> pildoraIds);
 

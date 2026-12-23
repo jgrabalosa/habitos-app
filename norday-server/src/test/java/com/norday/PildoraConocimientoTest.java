@@ -1,19 +1,16 @@
 package com.norday;
 
 import com.norday.conocimiento.model.Categoria;
-import com.norday.conocimiento.model.EstadoPreferenciaCategoria;
 import com.norday.conocimiento.model.Fuente;
 import com.norday.conocimiento.model.LecturaPildora;
 import com.norday.conocimiento.model.Pildora;
 import com.norday.conocimiento.model.PildoraAutor;
-import com.norday.conocimiento.model.PildoraCategoria;
 import com.norday.conocimiento.model.PildoraFuente;
 import com.norday.conocimiento.model.PildoraTarjeta;
 import com.norday.conocimiento.model.Reto;
 import com.norday.conocimiento.model.Temario;
 import com.norday.conocimiento.model.TipoFuente;
 import com.norday.conocimiento.model.TipoTarjeta;
-import com.norday.conocimiento.model.UsuarioCategoriaPreferencia;
 import com.norday.conocimiento.model.UsuarioReto;
 import com.norday.conocimiento.service.InterruptorRetos;
 import com.norday.conocimiento.service.RelojConocimiento;
@@ -40,8 +37,6 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.hasItem;
-import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.doReturn;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -92,8 +87,6 @@ class PildoraConocimientoTest {
         em.persist(rama);
         ruta = new Temario("temario-pil-" + sufijo, rama, "Ruta de prueba", null, 1);
         em.persist(ruta);
-        em.persist(new UsuarioCategoriaPreferencia(usuario, rama, EstadoPreferenciaCategoria.QUIERE,
-                LocalDateTime.of(2026, 11, 1, 8, 0)));
         mascotaService.obtenerOCrear(usuario.getUsuarioId());
         em.flush();
         em.clear();
@@ -359,44 +352,6 @@ class PildoraConocimientoTest {
     // --- 6. Para leer ---
 
     @Test
-    void laColaVaPorOrdenDeLlegadaYGuardarNoCambiaElPuesto() throws Exception {
-        Pildora a = pildora(ruta, 1);
-        Pildora b = pildora(ruta, 1);
-        enRama(a);
-        enRama(b);
-        em.flush();
-        em.clear();
-
-        cola(a).andExpect(status().isNoContent());
-        doReturn(AHORA.plusSeconds(10)).when(reloj).ahora();
-        cola(b).andExpect(status().isNoContent());
-        doReturn(AHORA.plusSeconds(60)).when(reloj).ahora();
-        guardar(a, true).andExpect(status().isOk());
-
-        mockMvc.perform(get("/api/conocimiento/cola").header("Authorization", token()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].id").value(a.getPildoraId()))
-                .andExpect(jsonPath("$[0].estado").value("EN_COLA"))
-                .andExpect(jsonPath("$[0].guardada").value(true))
-                .andExpect(jsonPath("$[1].id").value(b.getPildoraId()));
-    }
-
-    @Test
-    void ponerEnColaDosVecesSumaLaAfinidadUnaVez() throws Exception {
-        Pildora a = pildora(ruta, 1);
-        enRama(a);
-        em.flush();
-        em.clear();
-
-        cola(a).andExpect(status().isNoContent());
-        cola(a).andExpect(status().isNoContent());
-
-        assertEquals(1.0, afinidad(), 0.0001);
-        assertEquals(1, filasUsuarioPildora());
-    }
-
-    @Test
     void quitarDeColaLaDescartaYQuitarUnaQueNoEstabaNoHaceNada() throws Exception {
         Pildora a = pildora(ruta, 1);
         Pildora nunca = pildora(ruta, 1);
@@ -411,8 +366,6 @@ class PildoraConocimientoTest {
                         .header("Authorization", token()))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(get("/api/conocimiento/cola").header("Authorization", token()))
-                .andExpect(jsonPath("$.length()").value(0));
         assertEquals(1, em.createQuery("SELECT up.numDescartes FROM UsuarioPildora up "
                         + "WHERE up.usuario.usuarioId = :u AND up.pildora.pildoraId = :p", Integer.class)
                 .setParameter("u", usuario.getUsuarioId()).setParameter("p", a.getPildoraId())
@@ -430,99 +383,13 @@ class PildoraConocimientoTest {
         em.clear();
 
         cola(leida).andExpect(status().isNoContent());
-        mockMvc.perform(get("/api/conocimiento/cola").header("Authorization", token()))
-                .andExpect(jsonPath("$.length()").value(0));
         mockMvc.perform(delete("/api/conocimiento/pildoras/" + leida.getPildoraId() + "/cola")
                         .header("Authorization", token()))
                 .andExpect(status().isNoContent());
         abrir(leida).andExpect(jsonPath("$.leida").value(true));
     }
 
-    // --- 7. Guardar y la biblioteca ---
-
-    @Test
-    void guardarSinLeerYDesguardarYLaBibliotecaConCadaFiltro() throws Exception {
-        Pildora guardada = pildora(ruta, 1);
-        Pildora leida = pildora(ruta, 1);
-        em.flush();
-        em.clear();
-        leer(leida);
-        em.flush();
-        em.clear();
-
-        guardar(guardada, true).andExpect(status().isOk());
-        guardar(guardada, true).andExpect(status().isOk());
-
-        coleccion("estado=GUARDADA").andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value(guardada.getPildoraId()))
-                .andExpect(jsonPath("$[0].guardada").value(true))
-                .andExpect(jsonPath("$[0].estado").value("EN_COLA"));
-        coleccion("estado=LEIDA")
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value(leida.getPildoraId()));
-        coleccion("")
-                .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[*].id").value(hasItem(guardada.getPildoraId())))
-                .andExpect(jsonPath("$[*].id").value(hasItem(leida.getPildoraId())));
-        coleccion("estado=X").andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.motivo").value("PETICION_INVALIDA"));
-
-        guardar(guardada, false).andExpect(status().isOk());
-        guardar(guardada, false).andExpect(status().isOk());
-        coleccion("estado=GUARDADA").andExpect(jsonPath("$.length()").value(0));
-    }
-
-    // --- 8. El match ---
-
-    @Test
-    void siguienteSoloDaUnaQuePuedaLeerYConElFrenoPuestoSigueDandola() throws Exception {
-        Pildora abierta = pildora(ruta, 1);
-        Pildora leida = pildora(ruta, 1);
-        Pildora cerrada = pildora(ruta, 2);
-        enRama(abierta);
-        enRama(leida);
-        enRama(cerrada);
-        // Con cuatro de nivel 1, una leída no abre el 2.
-        pildoras(ruta, 1, 2);
-        tarjeta(abierta, 1, TipoTarjeta.NORI_APERTURA, "<svg id=\"portada\"/>", null);
-        em.flush();
-        em.clear();
-        leer(leida);
-        em.flush();
-        em.clear();
-
-        siguiente().andExpect(status().isOk())
-                .andExpect(jsonPath("$.hayContenido").value(true))
-                .andExpect(jsonPath("$.pildora.id").value(abierta.getPildoraId()))
-                .andExpect(jsonPath("$.pildora.gancho").value("Gancho de prueba"))
-                .andExpect(jsonPath("$.portadaSvg").value("<svg id=\"portada\"/>"));
-
-        atrasados(6, 0);
-        em.flush();
-        em.clear();
-        siguiente().andExpect(jsonPath("$.pildora.id").value(abierta.getPildoraId()));
-
-        cola(abierta).andExpect(status().isNoContent());
-        siguiente().andExpect(jsonPath("$.hayContenido").value(false))
-                .andExpect(content().string(containsString("\"pildora\":null")));
-    }
-
-    @Test
-    void laPortadaEsNullYEstaPresenteSiLaAperturaNoLlevaDibujo() throws Exception {
-        Pildora p = pildora(ruta, 1);
-        enRama(p);
-        tarjeta(p, 1, TipoTarjeta.NORI_APERTURA, null, null);
-        tarjeta(p, 2, TipoTarjeta.CONTENIDO, "<svg id=\"dibujo\"/>", null);
-        em.flush();
-        em.clear();
-
-        siguiente().andExpect(jsonPath("$.pildora.id").value(p.getPildoraId()))
-                .andExpect(content().string(containsString("\"portadaSvg\":null")))
-                .andExpect(content().string(not(containsString("dibujo"))));
-    }
-
-    // --- 9. Valorar y match ---
+    // --- 7. Valorar, y lo que ya no existe ---
 
     @Test
     void valorarSinLeerEs400YLeidaEs200() throws Exception {
@@ -554,10 +421,6 @@ class PildoraConocimientoTest {
                 .header("Authorization", token()));
     }
 
-    private ResultActions siguiente() throws Exception {
-        return mockMvc.perform(get("/api/conocimiento/pildoras/siguiente").header("Authorization", token()));
-    }
-
     private ResultActions cola(Pildora p) throws Exception {
         return mockMvc.perform(post("/api/conocimiento/pildoras/" + p.getPildoraId() + "/cola")
                 .header("Authorization", token()));
@@ -575,11 +438,6 @@ class PildoraConocimientoTest {
                 .header("Authorization", token())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"puntuacion\":4}"));
-    }
-
-    private ResultActions coleccion(String consulta) throws Exception {
-        return mockMvc.perform(get("/api/conocimiento/pildoras/coleccion?" + consulta)
-                .header("Authorization", token()));
     }
 
     private void leer(Pildora p) throws Exception {
@@ -603,13 +461,6 @@ class PildoraConocimientoTest {
     private long lecturas() {
         return em.createQuery("SELECT COUNT(l) FROM LecturaPildora l WHERE l.usuario.usuarioId = :u", Long.class)
                 .setParameter("u", usuario.getUsuarioId()).getSingleResult();
-    }
-
-    private double afinidad() {
-        return em.createQuery("SELECT c.puntuacionAfinidad FROM UsuarioCategoriaPreferencia c "
-                        + "WHERE c.usuario.usuarioId = :u AND c.categoria.categoriaId = :c", Double.class)
-                .setParameter("u", usuario.getUsuarioId()).setParameter("c", rama.getCategoriaId())
-                .getSingleResult();
     }
 
     private Usuario nuevoUsuario() {
@@ -657,10 +508,6 @@ class PildoraConocimientoTest {
             em.persist(new LecturaPildora(em.find(Usuario.class, usuario.getUsuarioId()), pildora(null, 1),
                     UUID.randomUUID(), dia, dia.atTime(12, 0)));
         }
-    }
-
-    private void enRama(Pildora p) {
-        em.persist(new PildoraCategoria(p, rama, true));
     }
 
     private void tarjeta(Pildora p, int orden, TipoTarjeta tipo, String svg, String animado) {

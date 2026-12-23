@@ -2,7 +2,6 @@ package com.norday.conocimiento.service;
 
 import com.norday.conocimiento.config.LogrosConocimientoInitializer;
 import com.norday.conocimiento.model.CalculoRacha;
-import com.norday.conocimiento.model.NivelRuta;
 import com.norday.conocimiento.model.ParametrosConocimiento;
 import com.norday.conocimiento.model.Pildora;
 import com.norday.conocimiento.model.PildoraCategoria;
@@ -24,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.IntFunction;
+import java.util.stream.Collectors;
 
 import static com.norday.conocimiento.config.LogrosConocimientoInitializer.*;
 
@@ -153,9 +153,10 @@ public class LogrosConocimientoService {
     /** Alguna ruta con un nivel, con el mínimo de píldoras, donde todas están hechas. */
     private static boolean hayNivelCompleto(Collection<List<Pildora>> rutas, Set<Integer> hechas) {
         for (List<Pildora> ruta : rutas) {
-            for (NivelRuta nivel : CandadoNiveles.calcular(ruta, hechas)) {
-                if (nivel.total() >= ParametrosConocimiento.MINIMO_NIVEL_PARA_LOGRO
-                        && nivel.hechas() == nivel.total()) {
+            Map<Integer, List<Pildora>> porNivel = ruta.stream().collect(Collectors.groupingBy(Pildora::getNivel));
+            for (List<Pildora> nivel : porNivel.values()) {
+                if (nivel.size() >= ParametrosConocimiento.MINIMO_NIVEL_PARA_LOGRO
+                        && nivel.stream().allMatch(p -> hechas.contains(p.getPildoraId()))) {
                     return true;
                 }
             }

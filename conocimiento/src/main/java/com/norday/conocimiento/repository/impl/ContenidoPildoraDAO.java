@@ -31,39 +31,6 @@ public class ContenidoPildoraDAO implements IContenidoPildoraDAO {
     }
 
     @Override
-    public String findPortadaSvg(int pildoraId) {
-        return em.createQuery(
-                        "SELECT t.visualSvg FROM PildoraTarjeta t WHERE t.pildora.pildoraId = :id " +
-                        "AND t.tipo = com.norday.conocimiento.model.TipoTarjeta.NORI_APERTURA " +
-                        "AND t.visualSvg IS NOT NULL ORDER BY t.orden",
-                        String.class)
-                .setParameter("id", pildoraId)
-                .setMaxResults(1)
-                .getResultStream().findFirst().orElse(null);
-    }
-
-    @Override
-    public Map<Integer, String> findPortadasDeRutas(Collection<Integer> temarioIds) {
-        if (temarioIds.isEmpty()) {
-            return Map.of();
-        }
-        List<Object[]> filas = em.createQuery(
-                        "SELECT p.temario.temarioId, t.visualSvg FROM PildoraTarjeta t JOIN t.pildora p " +
-                        "WHERE p.temario.temarioId IN :ids AND p.activa = true " +
-                        "AND t.tipo = com.norday.conocimiento.model.TipoTarjeta.NORI_APERTURA " +
-                        "AND t.visualSvg IS NOT NULL " +
-                        "ORDER BY p.nivel, p.ordenTemario, p.pildoraId, t.orden",
-                        Object[].class)
-                .setParameter("ids", temarioIds)
-                .getResultList();
-        Map<Integer, String> portadas = new HashMap<>();
-        for (Object[] fila : filas) {
-            portadas.putIfAbsent((Integer) fila[0], (String) fila[1]);
-        }
-        return portadas;
-    }
-
-    @Override
     public Map<Integer, String> findPortadas(Collection<Integer> pildoraIds) {
         if (pildoraIds.isEmpty()) {
             return Map.of();

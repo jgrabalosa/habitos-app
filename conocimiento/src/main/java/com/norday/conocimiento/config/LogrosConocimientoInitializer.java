@@ -98,14 +98,14 @@ public class LogrosConocimientoInitializer implements CommandLineRunner {
             {aciertos(50), "Memoria en forma", "Acierta 50 retos. Los apunto uno a uno.", "Volumen", "Medio", "100"},
             {aciertos(150), "Memoria de elefante", "Acierta 150 retos. Voy a necesitar otra libreta.", "Volumen", "Medio", "100"},
             {aciertos(300), "Trescientos aciertos", "Acierta 300 retos. Los tengo todos apuntados.", "Volumen", "Medio", "100"},
-            {pildoras(10), "Diez píldoras", "Termina 10 píldoras con su reto. Voy haciendo sitio.", "Volumen", "Medio", "100"},
-            {pildoras(20), "Veinte píldoras", "Termina 20 píldoras con su reto. Me hace falta otra balda.", "Volumen", "Medio", "100"},
-            {pildoras(30), "Treinta píldoras", "Termina 30 píldoras con su reto. Menuda colección tenemos.", "Volumen", "Medio", "100"},
-            {NIVEL_COMPLETO, "Nivel completo", "Termina todas las píldoras de un nivel que tenga 3 o más. Te espero al final.", "Volumen", "Medio", "100"},
-            {rutas(1), "Ruta completa", "Termina una ruta entera, de 5 píldoras o más. Voy contigo.", "Volumen", "Medio", "100"},
-            {rutas(3), "Tres rutas", "Termina 3 rutas enteras, de 5 píldoras o más. Ya me sé el camino.", "Volumen", "Medio", "100"},
+            {pildoras(10), "Diez píldoras", "Lee 10 píldoras. Voy haciendo sitio.", "Volumen", "Medio", "100"},
+            {pildoras(20), "Veinte píldoras", "Lee 20 píldoras. Me hace falta otra balda.", "Volumen", "Medio", "100"},
+            {pildoras(30), "Treinta píldoras", "Lee 30 píldoras. Menuda colección tenemos.", "Volumen", "Medio", "100"},
+            {NIVEL_COMPLETO, "Tanda completa", "Las píldoras de un tema salen por tandas. Lee una entera, de 3 o más, y te espero al final.", "Volumen", "Medio", "100"},
+            {rutas(1), "Colección completa", "Completa la colección de un tema, de 5 píldoras o más. Voy contigo.", "Volumen", "Medio", "100"},
+            {rutas(3), "Tres colecciones", "Completa 3 colecciones, de 5 píldoras o más. Ya no caben en la balda.", "Volumen", "Medio", "100"},
             // Variedad y exploración
-            {TRES_RAMAS, "Tres ramas", "Termina una píldora en 3 ramas distintas. Me gusta variar.", "Variedad", "Medio", "100"},
+            {TRES_RAMAS, "Un poco de todo", "Lee píldoras de 3 temas distintos. Me gusta variar.", "Variedad", "Medio", "100"},
             {RELECTURA, "Otra vez, otro día", "Relee otro día una píldora que ya terminaste. Siempre pillo algo nuevo.", "Exploración", "Facil", "50"},
     };
 

@@ -853,10 +853,10 @@ class ImportadorContenidoTest {
         em.flush();
         em.clear();
 
-        mockMvc.perform(get("/api/conocimiento/rutas")
+        mockMvc.perform(get("/api/conocimiento/temas")
                         .header("Authorization", "Bearer " + jwtUtil.generateToken(u.getUsuarioId(), u.getEmail())))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id==" + rutaId + ")].total").value(1))
-                .andExpect(jsonPath("$[?(@.id==" + rutaId + ")].titulo").value("El pan de cada día"));
+                .andExpect(jsonPath("$.temas[*].subtemas[?(@.id==" + rutaId + ")].total").value(1))
+                .andExpect(jsonPath("$.temas[*].subtemas[?(@.id==" + rutaId + ")].titulo").value("El pan de cada día"));
     }
 }
