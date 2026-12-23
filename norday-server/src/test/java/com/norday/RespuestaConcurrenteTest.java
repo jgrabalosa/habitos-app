@@ -7,6 +7,8 @@ import com.norday.conocimiento.model.Temario;
 import com.norday.conocimiento.model.UsuarioReto;
 import com.norday.conocimiento.model.dto.PeticionRespuestaDTO;
 import com.norday.conocimiento.service.ConflictoConocimientoException;
+import com.norday.conocimiento.service.InterruptorRetos;
+import com.norday.conocimiento.service.RelojConocimiento;
 import com.norday.conocimiento.service.RespuestaService;
 import com.norday.core.model.Usuario;
 import com.norday.core.service.UsuarioService;
@@ -19,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
@@ -32,6 +35,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.doReturn;
 
 /**
  * Dos respuestas a la vez al reto inmediato, el que pagaría dos veces. Con la
@@ -49,6 +53,10 @@ class RespuestaConcurrenteTest {
     @Autowired private MascotaService mascotaService;
     @Autowired private TransactionTemplate tx;
 
+    // Los mismos espías que los demás tests de Conocimiento: comparten contexto.
+    @MockitoSpyBean private RelojConocimiento reloj;
+    @MockitoSpyBean private InterruptorRetos retos;
+
     @PersistenceContext
     private EntityManager em;
 
@@ -62,6 +70,7 @@ class RespuestaConcurrenteTest {
 
     @BeforeEach
     void preparar() {
+        doReturn(true).when(retos).activos();
         String sufijo = String.valueOf(System.nanoTime());
         tx.executeWithoutResult(e -> {
             Usuario u = new Usuario();
@@ -150,8 +159,8 @@ class RespuestaConcurrenteTest {
                 "SELECT ur.repasos FROM UsuarioReto ur WHERE ur.usuario.usuarioId = :u", Integer.class)
                 .setParameter("u", usuarioId).getSingleResult());
         assertEquals(1, repasos.intValue());
-        // 5 de la respuesta y 50 de CONO_PRIMER_ACIERTO (T-322), una sola vez.
-        assertEquals(5 + 50, usuarioMonedaService.consultarSaldo(usuarioId));
+        // 5 de la respuesta, una sola vez. Su logro no está activo: el arranque es con los retos apagados.
+        assertEquals(5, usuarioMonedaService.consultarSaldo(usuarioId));
     }
 
     @Test
@@ -176,8 +185,8 @@ class RespuestaConcurrenteTest {
         assertEquals(1, entradas);
         assertEquals(1, rechazos);
         assertEquals(1, filas("respuesta_reto"));
-        // 5 de la respuesta y 50 de CONO_PRIMER_ACIERTO (T-322), una sola vez.
-        assertEquals(5 + 50, usuarioMonedaService.consultarSaldo(usuarioId));
+        // 5 de la respuesta, una sola vez. Su logro no está activo: el arranque es con los retos apagados.
+        assertEquals(5, usuarioMonedaService.consultarSaldo(usuarioId));
     }
 
     private Future<RespuestaService.Resultado> lanzar(PeticionRespuestaDTO peticion) {

@@ -50,6 +50,7 @@ public class AvisoConocimientoScheduler {
     @Autowired private AvisoConocimientoService avisoService;
     @Autowired private RachaService rachaService;
     @Autowired private RelojConocimiento reloj;
+    @Autowired private InterruptorRetos retos;
     @Autowired private DispositivoService dispositivoService;
     @Autowired private NotificacionService notificacionService;
     @Autowired private ZonaUsuarioService zonaUsuarioService;
@@ -66,8 +67,10 @@ public class AvisoConocimientoScheduler {
         // Los de retos y los que han hecho algo desde hace cuatro días (dos salvados
         // por protectores, ayer y uno por las zonas): sin repetir por id.
         Map<Integer, Usuario> candidatos = new LinkedHashMap<>();
-        for (Usuario u : usuarioRetoDAO.findUsuariosConRetosEnBandeja(ahoraUtc)) {
-            candidatos.putIfAbsent(u.getUsuarioId(), u);
+        if (retos.activos()) {
+            for (Usuario u : usuarioRetoDAO.findUsuariosConRetosEnBandeja(ahoraUtc)) {
+                candidatos.putIfAbsent(u.getUsuarioId(), u);
+            }
         }
         LocalDate desde = LocalDateTime.ofInstant(ahora, ZoneOffset.UTC).toLocalDate().minusDays(4);
         for (Usuario u : lecturaDAO.findUsuariosConActividadDesde(desde)) {
@@ -136,7 +139,7 @@ public class AvisoConocimientoScheduler {
         if (dias.contains(hoy)) {
             return false;
         }
-        long vencidos = usuarioRetoDAO.contarVencidos(id, ahoraUtc);
+        long vencidos = retos.activos() ? usuarioRetoDAO.contarVencidos(id, ahoraUtc) : 0;
         int racha = CalculoRacha.calcular(dias, hoy).dias();
         String titulo;
         String cuerpo;

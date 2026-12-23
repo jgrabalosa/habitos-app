@@ -13,6 +13,7 @@ import com.norday.conocimiento.model.UsuarioReto;
 import com.norday.conocimiento.repository.IRespuestaRetoDAO;
 import com.norday.conocimiento.repository.IRespuestaRetoDAO.ResumenRespuestas;
 import com.norday.conocimiento.service.LogrosConocimientoService;
+import com.norday.conocimiento.service.InterruptorRetos;
 import com.norday.conocimiento.service.RelojConocimiento;
 import com.norday.core.model.Usuario;
 import com.norday.core.security.JwtUtil;
@@ -87,6 +88,7 @@ class LogrosConocimientoTest {
     @Autowired private IRespuestaRetoDAO respuestaDAO;
 
     @MockitoSpyBean private RelojConocimiento reloj;
+    @MockitoSpyBean private InterruptorRetos retos;
 
     @PersistenceContext
     private EntityManager em;
@@ -98,6 +100,9 @@ class LogrosConocimientoTest {
     @BeforeEach
     void preparar() {
         doReturn(AHORA).when(reloj).ahora();
+        // Con los retos encendidos, sus logros vuelven a estar activos.
+        doReturn(true).when(retos).activos();
+        initializer.run();
         usuario = nuevoUsuario();
         String sufijo = String.valueOf(System.nanoTime());
         Categoria rama = new Categoria("RAMA_LOG_" + sufijo, "Rama de prueba", null, null, null, 1);

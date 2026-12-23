@@ -60,6 +60,7 @@ public class PildoraService {
     @Autowired private PildorasHechasService hechasService;
     @Autowired private CandadoService candadoService;
     @Autowired private BandejaService bandejaService;
+    @Autowired private InterruptorRetos retos;
     @Autowired private ResumenPildoraService resumenService;
     @Autowired private RelojConocimiento reloj;
     @Autowired private TextosService textosService;
@@ -89,7 +90,8 @@ public class PildoraService {
                                 "faltan", bandeja.faltan()));
             }
         }
-        Reto inmediato = respuestaDAO.findPildorasConInmediatoContestado(usuarioId).contains(pildoraId)
+        Reto inmediato = !retos.activos()
+                || respuestaDAO.findPildorasConInmediatoContestado(usuarioId).contains(pildoraId)
                 ? null : retoDAO.findInmediatoActivo(pildoraId);
         return PildoraDetalleDTO.de(resumenService.resumen(usuario, pildora), pildora,
                 contenidoDAO.findTarjetas(pildoraId).stream().map(TarjetaDTO::de).toList(),

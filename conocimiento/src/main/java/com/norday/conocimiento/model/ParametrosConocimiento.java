@@ -12,6 +12,14 @@ import java.util.List;
  */
 public final class ParametrosConocimiento {
 
+    /**
+     * El interruptor de los retos. Con {@code false} no se enseñan ni cuentan
+     * (ni el pegado a la píldora, ni la bandeja, ni el freno, ni sus logros) y
+     * leer una píldora no programa ninguno; el código, las tablas y los retos
+     * del contenido siguen ahí. Se pregunta a InterruptorRetos, no aquí.
+     */
+    public static final boolean RETOS_ACTIVOS = false;
+
     /** Con estos retos atrasados (vencidos antes de hoy) no se abre una segunda píldora nueva en el día. */
     public static final int LIMITE_ATRASADOS = 5;
 

@@ -9,6 +9,8 @@ import com.norday.conocimiento.model.UsuarioReto;
 import com.norday.conocimiento.repository.IAvisoConocimientoDAO;
 import com.norday.conocimiento.service.AvisoConocimientoScheduler;
 import com.norday.conocimiento.service.AvisoConocimientoService;
+import com.norday.conocimiento.service.InterruptorRetos;
+import com.norday.conocimiento.service.RelojConocimiento;
 import com.norday.core.model.AppNorday;
 import com.norday.core.model.Usuario;
 import com.norday.core.service.DispositivoService;
@@ -22,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -42,6 +45,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -71,6 +75,10 @@ class AvisoConocimientoBarridoTest {
     @Autowired PlatformTransactionManager transacciones;
     @PersistenceContext EntityManager em;
 
+    // Los mismos espías que los demás tests de Conocimiento: comparten contexto.
+    @MockitoSpyBean RelojConocimiento reloj;
+    @MockitoSpyBean InterruptorRetos retos;
+
     NotificacionService envio;
     NotificacionService envioReal;
     final List<Integer> creados = new ArrayList<>();
@@ -79,6 +87,7 @@ class AvisoConocimientoBarridoTest {
 
     @BeforeEach
     void envioFalso() {
+        doReturn(true).when(retos).activos();
         envioReal = (NotificacionService) ReflectionTestUtils.getField(scheduler, "notificacionService");
         envio = mock(NotificacionService.class);
         ReflectionTestUtils.setField(scheduler, "notificacionService", envio);

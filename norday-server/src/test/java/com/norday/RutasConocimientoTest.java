@@ -9,6 +9,7 @@ import com.norday.conocimiento.model.PildoraTarjeta;
 import com.norday.conocimiento.model.Temario;
 import com.norday.conocimiento.model.TipoTarjeta;
 import com.norday.conocimiento.model.UsuarioPildora;
+import com.norday.conocimiento.service.InterruptorRetos;
 import com.norday.conocimiento.service.RelojConocimiento;
 import com.norday.core.model.Usuario;
 import com.norday.core.security.JwtUtil;
@@ -54,6 +55,7 @@ class RutasConocimientoTest {
     @Autowired private MascotaService mascotaService;
 
     @MockitoSpyBean private RelojConocimiento reloj;
+    @MockitoSpyBean private InterruptorRetos retos;
 
     @PersistenceContext
     private EntityManager em;
@@ -67,6 +69,7 @@ class RutasConocimientoTest {
     @BeforeEach
     void preparar() {
         doReturn(AHORA).when(reloj).ahora();
+        doReturn(true).when(retos).activos();
         usuario = nuevoUsuario("a");
         String sufijo = String.valueOf(System.nanoTime());
         rama = new Categoria("RAMA_RUT_" + sufijo, "Rama de prueba", null, "#112233", "icono", 1);

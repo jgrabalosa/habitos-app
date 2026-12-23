@@ -5,7 +5,9 @@ import com.norday.conocimiento.model.Pildora;
 import com.norday.conocimiento.model.Reto;
 import com.norday.conocimiento.model.Temario;
 import com.norday.conocimiento.model.dto.PeticionLecturaDTO;
+import com.norday.conocimiento.service.InterruptorRetos;
 import com.norday.conocimiento.service.LecturaService;
+import com.norday.conocimiento.service.RelojConocimiento;
 import com.norday.core.model.Usuario;
 import com.norday.core.service.UsuarioService;
 import com.norday.gamificacion.service.MascotaService;
@@ -16,6 +18,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
@@ -31,6 +34,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.doReturn;
 
 /**
  * Dos envíos a la vez de la misma lectura: el usuario bloqueado hace que vayan
@@ -47,6 +51,10 @@ class LecturaConcurrenteTest {
     @Autowired private UsuarioMonedaService usuarioMonedaService;
     @Autowired private MascotaService mascotaService;
     @Autowired private TransactionTemplate tx;
+
+    // Los mismos espías que los demás tests de Conocimiento: comparten contexto.
+    @MockitoSpyBean private RelojConocimiento reloj;
+    @MockitoSpyBean private InterruptorRetos retos;
 
     @PersistenceContext
     private EntityManager em;
@@ -90,6 +98,7 @@ class LecturaConcurrenteTest {
 
     @Test
     void dosEnviosAlaVezDeLaMismaClaveGuardanUnaFilaYPaganUnaVez() throws Exception {
+        doReturn(true).when(retos).activos();
         String sufijo = String.valueOf(System.nanoTime());
         tx.executeWithoutResult(e -> {
             Usuario u = new Usuario();

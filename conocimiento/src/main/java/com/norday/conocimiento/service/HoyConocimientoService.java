@@ -50,6 +50,7 @@ public class HoyConocimientoService {
     @Autowired private RachaService rachaService;
     @Autowired private PildoraService pildoraService;
     @Autowired private RelojConocimiento reloj;
+    @Autowired private InterruptorRetos retos;
 
     @Transactional(readOnly = true)
     public HoyConocimientoDTO hoy(Usuario usuario) {
@@ -72,7 +73,8 @@ public class HoyConocimientoService {
 
         Pildora siguiente = null;
         MotivoHoy motivo = null;
-        List<Integer> faltaReto = lecturaDAO.findPildorasConRetoPendiente(usuarioId);
+        List<Integer> faltaReto = retos.activos()
+                ? lecturaDAO.findPildorasConRetoPendiente(usuarioId) : List.of();
         if (!faltaReto.isEmpty()) {
             siguiente = pildoraDAO.findById(faltaReto.get(0));
             motivo = MotivoHoy.FALTA_RETO;

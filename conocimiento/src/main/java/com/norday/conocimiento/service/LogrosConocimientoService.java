@@ -47,6 +47,7 @@ public class LogrosConocimientoService {
     @Autowired private ILecturaPildoraDAO lecturaDAO;
     @Autowired private IPildoraDAO pildoraDAO;
     @Autowired private RelojConocimiento reloj;
+    @Autowired private InterruptorRetos retos;
 
     /** @param yaTiene los códigos de los logros que el usuario ya tenía. */
     public void evaluar(Usuario usuario, Set<String> yaTiene) {
@@ -80,6 +81,7 @@ public class LogrosConocimientoService {
     }
 
     private void mirarRespuestas(Faltan faltan) {
+        if (!retos.activos()) return;
         if (!faltan.alguno(PRIMER_ACIERTO, PRIMER_REPASO, PRIMERA_A_7_DIAS, DEL_FALLO)
                 && !faltan.algunoDe(ACIERTOS, LogrosConocimientoInitializer::aciertos) && !faltan.algunoDe(MEMORIA, LogrosConocimientoInitializer::memoria)) {
             return;

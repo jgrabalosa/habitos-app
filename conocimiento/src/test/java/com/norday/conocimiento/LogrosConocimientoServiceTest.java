@@ -12,6 +12,7 @@ import com.norday.conocimiento.service.LogrosConocimientoService;
 import com.norday.conocimiento.service.PildorasHechasService;
 import com.norday.conocimiento.service.PildorasHechasService.Progreso;
 import com.norday.conocimiento.service.RachaService;
+import com.norday.conocimiento.service.InterruptorRetos;
 import com.norday.conocimiento.service.RelojConocimiento;
 import com.norday.core.model.Usuario;
 import com.norday.gamificacion.service.LogroService;
@@ -57,6 +58,7 @@ class LogrosConocimientoServiceTest {
     @Mock private ILecturaPildoraDAO lecturaDAO;
     @Mock private IPildoraDAO pildoraDAO;
     @Mock private RelojConocimiento reloj;
+    @Mock private InterruptorRetos retos;
 
     private LogrosConocimientoService servicio;
     private Usuario usuario;
@@ -71,6 +73,8 @@ class LogrosConocimientoServiceTest {
         ReflectionTestUtils.setField(servicio, "pildoraDAO", pildoraDAO);
         ReflectionTestUtils.setField(servicio, "lecturaDAO", lecturaDAO);
         ReflectionTestUtils.setField(servicio, "reloj", reloj);
+        ReflectionTestUtils.setField(servicio, "retos", retos);
+        when(retos.activos()).thenReturn(true);
         usuario = new Usuario();
         usuario.setUsuarioId(7);
         when(reloj.hoyDe(usuario)).thenReturn(HOY);

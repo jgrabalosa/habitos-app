@@ -53,6 +53,7 @@ public class LecturaService {
     @Autowired private IUsuarioRetoDAO usuarioRetoDAO;
     @Autowired private PremioConocimientoService premioService;
     @Autowired private RelojConocimiento reloj;
+    @Autowired private InterruptorRetos retos;
     @Autowired private TextosService textosService;
 
     /** {@code nueva}: 201; si no, la clave ya estaba guardada (200). */
@@ -106,7 +107,8 @@ public class LecturaService {
         LecturaPildora lectura = new LecturaPildora(usuario, pildora, clave, dia, leidaEn);
         lecturaDAO.save(lectura);
         marcarLeida(usuario, pildora);
-        List<Integer> diasRetos = pildora.isActiva() ? programarRetos(usuario, pildora, leidaEn, dia) : List.of();
+        List<Integer> diasRetos = retos.activos() && pildora.isActiva()
+                ? programarRetos(usuario, pildora, leidaEn, dia) : List.of();
         Premio premio = premioService.pagarLectura(usuario, lectura, primera);
         return new Resultado(respuesta(usuarioId, pildora, premio, diasRetos), true);
     }
@@ -166,14 +168,16 @@ public class LecturaService {
         int usuarioId = lectura.getUsuario().getUsuarioId();
         int pildoraId = lectura.getPildora().getPildoraId();
         boolean primera = lecturaDAO.findPrimeraDe(usuarioId, pildoraId).getId() == lectura.getId();
-        int programados = primera ? (int) usuarioRetoDAO.contarNoInmediatos(usuarioId, pildoraId) : 0;
+        int programados = retos.activos() && primera
+                ? (int) usuarioRetoDAO.contarNoInmediatos(usuarioId, pildoraId) : 0;
         return respuesta(usuarioId, lectura.getPildora(), PremioConocimientoService.guardado(lectura),
                 IntStream.range(0, programados).mapToObj(LecturaService::diasDelReto).toList());
     }
 
     private RespuestaLecturaDTO respuesta(int usuarioId, Pildora pildora, Premio premio, List<Integer> diasRetos) {
         int pildoraId = pildora.getPildoraId();
-        Reto inmediato = respuestaDAO.findPildorasConInmediatoContestado(usuarioId).contains(pildoraId)
+        Reto inmediato = !retos.activos()
+                || respuestaDAO.findPildorasConInmediatoContestado(usuarioId).contains(pildoraId)
                 ? null : retoDAO.findInmediatoActivo(pildoraId);
         EstadoResumen estado = inmediato == null ? EstadoResumen.HECHA : EstadoResumen.FALTA_RETO;
         return new RespuestaLecturaDTO(PremioDTO.de(premio), RetoDTO.de(inmediato), diasRetos.size(), diasRetos,

@@ -42,6 +42,7 @@ public class RespuestaService {
     @Autowired private PremioConocimientoService premioService;
     @Autowired private PildorasHechasService hechasService;
     @Autowired private BandejaService bandejaService;
+    @Autowired private InterruptorRetos retos;
     @Autowired private RelojConocimiento reloj;
     @Autowired private TextosService textosService;
 
@@ -67,6 +68,9 @@ public class RespuestaService {
                         textosService.texto("conocimiento.clave.otra", usuario));
             }
             return new Resultado(yaGuardada(usuario, guardada), false);
+        }
+        if (!retos.activos()) {
+            throw noPendiente(usuario);
         }
         Reto reto = retoDAO.findById(retoId);
         if (reto == null || !reto.isActivo()) {

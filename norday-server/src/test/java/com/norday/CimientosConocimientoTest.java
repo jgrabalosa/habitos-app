@@ -30,6 +30,7 @@ import com.norday.conocimiento.repository.IUsuarioPildoraDAO;
 import com.norday.conocimiento.repository.IUsuarioRetoDAO;
 import com.norday.conocimiento.service.FusionadorConocimiento;
 import com.norday.conocimiento.service.PreferenciaCategoriaService;
+import com.norday.conocimiento.service.InterruptorRetos;
 import com.norday.conocimiento.service.RelojConocimiento;
 import com.norday.core.model.Usuario;
 import com.norday.core.security.JwtUtil;
@@ -100,6 +101,7 @@ class CimientosConocimientoTest {
     @Autowired private ExportacionDatosService exportacionDatosService;
 
     @MockitoSpyBean private RelojConocimiento reloj;
+    @MockitoSpyBean private InterruptorRetos retos;
     @MockitoSpyBean private PreferenciaCategoriaService preferenciaSpy;
 
     @PersistenceContext
@@ -114,6 +116,7 @@ class CimientosConocimientoTest {
 
     @BeforeEach
     void prepararDatos() {
+        doReturn(true).when(retos).activos();
         usuario = nuevoUsuario("a", "Europe/Madrid");
         otro = nuevoUsuario("b", "Europe/Madrid");
         String sufijo = String.valueOf(System.nanoTime());
