@@ -69,6 +69,17 @@ public class PremioConocimientoService {
         return premio;
     }
 
+    /** El premio con esos logros detrás, también en la fila: un reintento contesta lo mismo. */
+    public Premio conLogros(LecturaPildora lectura, Premio premio, List<String> mas) {
+        if (mas.isEmpty()) {
+            return premio;
+        }
+        List<String> logros = new ArrayList<>(premio.logros());
+        logros.addAll(mas);
+        lectura.setPremioLogros(textoDeLogros(logros));
+        return new Premio(premio.monedas(), premio.xp(), List.copyOf(logros), premio.topeAlcanzado());
+    }
+
     public Premio pagarRespuesta(Usuario usuario, RespuestaReto respuesta) {
         boolean acierto = respuesta.isAcierto();
         Premio premio = pagar(usuario, respuesta.getDia(),

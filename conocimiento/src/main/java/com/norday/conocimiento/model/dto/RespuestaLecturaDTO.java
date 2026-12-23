@@ -9,8 +9,10 @@ import java.util.List;
  *
  * {@code subtema}: cómo va ahora («Estoicismo 4/12»); null si la píldora no
  * tiene o se ha retirado. {@code medallas}: los cuartos ganados con esta
- * lectura, de 1 a 4. {@code hanSalido}: si con ella salen píldoras nuevas.
+ * lectura, de 1 a 4; {@code logrosMedallas}, sus códigos de logro, uno por cada
+ * una. {@code hanSalido}: si con ella salen píldoras nuevas.
  */
 public record RespuestaLecturaDTO(PremioDTO premio, RetoDTO retoInmediato, int retosProgramados,
                                   List<Integer> diasRetos, String estado, CuentaSubtemaDTO subtema,
-                                  List<Integer> medallas, boolean hanSalido, RachaDTO racha) {}
+                                  List<Integer> medallas, List<String> logrosMedallas, boolean hanSalido,
+                                  RachaDTO racha) {}

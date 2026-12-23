@@ -36,6 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -176,6 +177,13 @@ class RetosApagadosTest {
         assertEquals(AvanceDeHoy.EMPEZADO, cumplimiento.comoVaHoy(usuario.getUsuarioId()));
     }
 
+    /** Las de los subtemas dependen del contenido de la prueba: aquí no se miran. */
+    private Set<String> seriesFijas() {
+        Set<String> series = new HashSet<>(progresoSeries.valores(usuario.getUsuarioId()).keySet());
+        series.removeIf(s -> s.startsWith("CONO_SUBTEMA_"));
+        return series;
+    }
+
     @Test
     void susLogrosNoEstanActivosYVuelvenAlEncenderlos() {
         for (Logro logro : logroDAO.findAll()) {
@@ -184,14 +192,14 @@ class RetosApagadosTest {
             }
         }
         assertEquals(Set.of("CONO_RACHA", "CONO_DIAS", "CONO_PILDORAS", "CONO_RUTAS"),
-                progresoSeries.valores(usuario.getUsuarioId()).keySet());
+                seriesFijas());
 
         doReturn(true).when(retos).activos();
         initializer.run();
         for (String codigo : DE_RETOS) {
             assertTrue(logroDAO.findByCodigo(codigo).isActivo(), codigo);
         }
-        assertEquals(6, progresoSeries.valores(usuario.getUsuarioId()).size());
+        assertEquals(6, seriesFijas().size());
     }
 
     @Test

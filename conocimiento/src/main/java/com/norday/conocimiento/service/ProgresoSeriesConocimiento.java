@@ -1,7 +1,10 @@
 package com.norday.conocimiento.service;
 
 import com.norday.conocimiento.model.CalculoRacha;
+import com.norday.conocimiento.model.Temario;
 import com.norday.conocimiento.repository.IRespuestaRetoDAO.ResumenRespuestas;
+import com.norday.conocimiento.repository.ITemarioDAO;
+import com.norday.conocimiento.service.SubtemasService.Subtema;
 import com.norday.core.model.AppNorday;
 import com.norday.core.model.Usuario;
 import com.norday.core.repository.IUsuarioDAO;
@@ -11,6 +14,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -32,6 +36,8 @@ import static com.norday.conocimiento.config.LogrosConocimientoInitializer.*;
  *       píldoras nuevas; la medalla no se pierde.</li>
  * </ul>
  *
+ * Y una por subtema (LogrosSubtemas): cuántas de las suyas ha leído.
+ *
  * Con los retos apagados, las dos primeras no salen.
  */
 @Component
@@ -43,6 +49,8 @@ public class ProgresoSeriesConocimiento implements ProgresoSeriesPort {
     @Autowired private RachaService rachaService;
     @Autowired private RelojConocimiento reloj;
     @Autowired private InterruptorRetos retos;
+    @Autowired private SubtemasService subtemasService;
+    @Autowired private ITemarioDAO temarioDAO;
 
     @Override
     public String app() {
@@ -68,6 +76,20 @@ public class ProgresoSeriesConocimiento implements ProgresoSeriesPort {
         valores.put(SERIE_DIAS, LogrosConocimientoService.hasta(dias, hoy));
         valores.put(SERIE_PILDORAS, hechas.size());
         valores.put(SERIE_RUTAS, logrosService.rutasCompletas(hechas));
+        for (Subtema subtema : subtemasService.de(usuario)) {
+            valores.put(LogrosSubtemas.serie(subtema.id()), subtema.leidas());
+        }
         return valores;
+    }
+
+    /** Las de los subtemas se llaman como ellos: la app no puede saberlo. */
+    @Override
+    @Transactional(readOnly = true)
+    public Map<String, String> nombres() {
+        Map<String, String> nombres = new HashMap<>();
+        for (Temario temario : temarioDAO.findActivos(null)) {
+            nombres.put(LogrosSubtemas.serie(temario.getTemarioId()), temario.getTitulo());
+        }
+        return nombres;
     }
 }

@@ -11,6 +11,7 @@ import com.norday.conocimiento.model.PildoraTarjeta;
 import com.norday.conocimiento.model.Reto;
 import com.norday.conocimiento.model.Temario;
 import com.norday.conocimiento.repository.IContenidoDAO;
+import com.norday.conocimiento.service.LogrosSubtemas;
 import com.norday.conocimiento.service.RelojConocimiento;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -55,6 +56,9 @@ public class ImportadorContenido {
     @Autowired
     private RelojConocimiento reloj;
 
+    @Autowired
+    private LogrosSubtemas logrosSubtemas;
+
     /**
      * @throws ContenidoInvalidoException si la carpeta no vale, o si chocaría con lo que hay en la base (un
      *                                    texto que cambia sin subir {@code version}, un reto de otra píldora);
@@ -65,6 +69,7 @@ public class ImportadorContenido {
         ContenidoLeido leido = lector.leer(carpeta);
         ResumenImportacion resumen = new Carga(leido).ejecutar();
         dao.flush();
+        logrosSubtemas.ponerCatalogoAlDia();
         log.info("Importación de contenido de Conocimiento:\n{}", resumen.texto());
         return resumen;
     }
