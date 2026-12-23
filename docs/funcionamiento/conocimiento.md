@@ -78,6 +78,45 @@ dos o menos en la mano, con `excluir` = las que ya tiene.
   uno solo y no le queda nada por conseguir), `POR_LEER` (las tiene todas y le
   falta leer) y `TODO_LEIDO`.
 
+## La Biblioteca (T-370)
+
+`GET /api/conocimiento/biblioteca` da la colección entera en una llamada. **Solo
+lee**: la app la pide al abrir la pestaña y cada vez que cambia algo del usuario.
+Código: `BibliotecaService`, `BibliotecaDTO`.
+
+```json
+{"porLeer": [31, 18],
+ "temas": [{"id": 5, "codigo": "…", "nombre": "…", "icono": null, "color": "#D9663F",
+   "subtemas": [{"id": 5, "codigo": "…", "titulo": "…", "elegido": true, "retirado": false, "leidas": 1, "total": 12,
+     "medallas": [{"cuarto": 1, "pildoras": 3, "conseguida": false}],
+     "pildoras": [{"id": 6, "estado": "LEIDA", "abierta": true, "titulo": "…", "minutos": 4, "guardada": false, "version": 1, "portadaSvg": "<svg…>"},
+                  {"id": 18, "estado": "POR_LEER", "abierta": true, "titulo": "…", "minutos": 2, "guardada": true, "version": 3, "portadaSvg": null},
+                  {"id": 7, "estado": "TAPADA", "abierta": true, "titulo": null, "minutos": null, "guardada": false, "version": null, "portadaSvg": null}]}]}]}
+```
+
+- **`porLeer`:** los ids de las que tiene por leer (en cola y sin leer, de
+  subtemas que se publican), **de la más reciente a la más antigua** (por
+  `fechaUltimaInteraccion`, y a igual fecha, por id).
+- **`pildoras` de cada subtema:** primero las `LEIDA`, después las `POR_LEER` y
+  al final las `TAPADA`; dentro de cada grupo, el orden del subtema.
+- **De una `TAPADA` no viaja nada que diga cuál es:** solo `id`, `estado` y
+  `abierta`; título, minutos, versión y dibujo van a null. Se consiguen en Match.
+  `BibliotecaConocimientoTest` mira el JSON entero, no solo esos campos.
+- **`abierta`:** si le puede salir ya en Match (su nivel está abierto). Las
+  leídas y las por leer son siempre `true`.
+- **`medallas`:** una por cuarto (1 a 4), con `pildoras`, cuántas hay que leer
+  para ella (`ReglasSubtema.pildorasPara`), y `conseguida`. Una medalla ganada no
+  se quita aunque el subtema crezca (se toma la mayor entre la guardada y la que
+  toca).
+- **Lo apagado:** un subtema apagado sale igual, con `elegido: false`, y lo leído
+  se puede releer. Si todos los encendidos se retiran, valen todos (`elegido: true`),
+  como en Match.
+- **Lo retirado:** la píldora retirada (o de un subtema retirado) que leyó sale
+  como `LEIDA` en su subtema, sin contar en `leidas` ni `total` mientras el
+  subtema siga publicado. Si ya no queda ninguna publicada, el subtema sale con
+  `retirado: true`, `elegido: false`, `leidas` = `total` = lo que leyó, y solo las
+  medallas que ganó.
+
 ## La bandeja
 
 `GET /api/conocimiento/bandeja` (`BandejaService`): los retos vencidos
