@@ -4,7 +4,10 @@ import com.norday.core.model.Usuario;
 import com.norday.core.service.FusionadorDatosUsuario;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+
+import java.util.Set;
 
 /**
  * Juntar (T-213): lo de Conocimiento del invitado pasa a la cuenta. Las
@@ -19,6 +22,9 @@ public class FusionadorConocimiento implements FusionadorDatosUsuario {
 
     @PersistenceContext
     private EntityManager em;
+
+    @Autowired
+    private SubtemasService subtemasService;
 
     @Override
     public void fusionar(Usuario invitado, Usuario destino) {
@@ -41,6 +47,8 @@ public class FusionadorConocimiento implements FusionadorDatosUsuario {
         // Una fila por cuenta: la clave es el propio usuario.
         sql("UPDATE aviso_conocimiento SET usuario_id = :d WHERE usuario_id = :i "
                 + "AND NOT EXISTS (SELECT 1 FROM aviso_conocimiento c WHERE c.usuario_id = :d)", invitado, destino);
+        // Con las lecturas de los dos puede haber abierto o ganado algo más: queda guardado, sin celebrarlo.
+        subtemasService.ponerAlDia(destino, null, Set.of());
     }
 
     /** Pasa las filas de [tabla] cuya [clave] la cuenta aún no tiene. */

@@ -113,7 +113,7 @@ public class HoyConocimientoService {
                 motivo == null ? null : motivo.name(),
                 new BandejaMinimaDTO(estado.pendientes(), RETOS_POR_SESION, estado.faltan(),
                         estado.pendientes() > 0 ? primerReto(usuario) : null),
-                new RachaDTO(racha.dias(), racha.hoyCuenta(), racha.protectores(), racha.protegidaAyer()),
+                RachaDTO.de(racha),
                 rutaEnCurso, hechasHoy);
     }
 
