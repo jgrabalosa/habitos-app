@@ -13,6 +13,16 @@ monedas, 12 XP), el mínimo para abrir el nivel siguiente (3), lo más antigua
 que puede llegar una lectura (7 días, la cola sin conexión) y la hora del
 aviso por defecto (20:00). Ningún otro fichero lleva estos números.
 
+## El interruptor de los retos
+
+`ParametrosConocimiento.RETOS_ACTIVOS = false`: hasta que tengan su pantalla, los retos no se enseñan ni cuentan. Se pregunta siempre a `InterruptorRetos.activos()`, nunca a la constante: es un bean para que los tests de los retos lo enciendan (`@MockitoSpyBean`). Nada está borrado: el código, las tablas y los retos del contenido siguen.
+
+Apagado: hecha = leída; `retoInmediato` siempre `null`; terminar una lectura no crea `usuario_reto`; la bandeja, vacía y a cero; el freno no actúa; contestar, 409 `RETO_NO_PENDIENTE`; cumplir el día es leer; los diez logros de `LogrosConocimientoInitializer.DE_RETOS`, inactivos (se alinean en cada arranque), y las series `CONO_MEMORIA` y `CONO_ACIERTOS`, fuera del progreso.
+
+**Al encenderlos habrá que decidir qué pasa con lo leído mientras tanto:** esas píldoras no tienen filas en `usuario_reto` y pasarían de golpe de `HECHA` a `FALTA_RETO`.
+
+Las secciones de abajo que hablan de la bandeja, el freno, la ausencia y contestar un reto cuentan cómo va **con los retos encendidos**.
+
 ## La bandeja
 
 `GET /api/conocimiento/bandeja` (`BandejaService`): los retos vencidos
@@ -258,6 +268,10 @@ guardado y no los mira otra vez. Lo llaman la lectura y la respuesta, con el usu
 Son logros **de estado**: se miran cada vez, así que una lectura que llega tarde también los da. No
 se retiran nunca. Sus monedas no cuentan para el tope diario y se dan aunque el tope esté alcanzado.
 Por qué son estos: `docs/decisiones/2026-12-22-logros-conocimiento.md`.
+
+**Con los retos apagados** (ver «El interruptor de los retos»), 10 de los 26 están inactivos
+(`activo = false`: no salen en la lista ni se conceden; quien ya tenga uno lo conserva) y
+`COMPLETO` es haber leído hoy: la bandeja ya no cuenta.
 
 | Código | Nombre | Categoría | Nivel | Medalla | Puntos | Se da cuando | De dónde sale |
 |---|---|---|---|---|---:|---|---|

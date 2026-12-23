@@ -12,7 +12,8 @@ tienda, con `origenApp = habitos`), `LogrosEnfoqueInitializer` (enfoque: los
 21 logros de Norday Focus, con `origenApp = enfoque`),
 `LogrosConocimientoInitializer` (conocimiento, T-322: los 26 logros `CONO_*`,
 con `origenApp = conocimiento`; sin él los retiraría el siguiente
-arranque) y
+arranque; además de la serie, pone al día `activo` según `InterruptorRetos`:
+los diez de retos, inactivos con los retos apagados) y
 `CatalogoGamificacionInitializer` (gamificacion; también las cuatro prendas
 de Nori, genéricas, con su colección, la versión mínima del core y su
 oferta: ver «Catálogo de productos» en `docs/Logicas/03`) y las cinco comidas
