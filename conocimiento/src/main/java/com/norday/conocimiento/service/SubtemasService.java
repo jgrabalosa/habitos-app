@@ -64,25 +64,95 @@ public class SubtemasService {
     /** Lo mismo, con esas píldoras leídas. */
     @Transactional(readOnly = true)
     public List<Subtema> de(int usuarioId, Set<Integer> leidas) {
+        return montar(datos(usuarioId), leidas);
+    }
+
+    /** Lo que hace falta para montar los subtemas, leído una vez. */
+    private record Datos(List<Temario> temarios, Map<Integer, List<Pildora>> pildoras,
+                         Map<Integer, UsuarioTemario> filas) {}
+
+    private Datos datos(int usuarioId) {
         Map<Integer, List<Pildora>> pildoras = new HashMap<>();
         for (Pildora pildora : pildoraDAO.findActivasConRuta()) {
             pildoras.computeIfAbsent(pildora.getTemario().getTemarioId(), t -> new ArrayList<>()).add(pildora);
         }
-        Map<Integer, UsuarioTemario> filas = filasDe(usuarioId);
         List<Temario> temarios = temarioDAO.findActivos(null).stream()
                 .filter(t -> pildoras.containsKey(t.getTemarioId())).toList();
+        return new Datos(temarios, pildoras, filasDe(usuarioId));
+    }
+
+    private static List<Subtema> montar(Datos datos, Set<Integer> leidas) {
         // Si los únicos que tenía encendidos se han retirado, valen todos: Match no se queda vacío.
-        boolean ninguno = temarios.stream().allMatch(t -> apagado(filas.get(t.getTemarioId())));
+        boolean ninguno = datos.temarios().stream().allMatch(t -> apagado(datos.filas().get(t.getTemarioId())));
         List<Subtema> subtemas = new ArrayList<>();
-        for (Temario temario : temarios) {
-            UsuarioTemario fila = filas.get(temario.getTemarioId());
-            subtemas.add(subtema(temario, pildoras.get(temario.getTemarioId()), leidas,
+        for (Temario temario : datos.temarios()) {
+            UsuarioTemario fila = datos.filas().get(temario.getTemarioId());
+            subtemas.add(subtema(temario, datos.pildoras().get(temario.getTemarioId()), leidas,
                     ninguno || !apagado(fila), fila));
         }
         return subtemas;
     }
 
-    private Subtema subtema(Temario temario, List<Pildora> activas, Set<Integer> leidas, boolean elegido,
+    /**
+     * Lo que cambia en un subtema al terminar una lectura.
+     *
+     * @param medallas   los cuartos que ha ganado con ella, de menor a mayor.
+     * @param hanSalido  si ha abierto un nivel con píldoras que aún no tiene.
+     */
+    public record Avance(Subtema subtema, List<Integer> medallas, boolean hanSalido) {}
+
+    /**
+     * Guarda lo que ya está abierto y ganado, para que no se pierda si los
+     * subtemas crecen. Mira todos y no solo el de la lectura: al juntar un
+     * invitado con una cuenta pueden haber subido varios de golpe.
+     *
+     * Quien llama tiene la transacción abierta y el usuario bloqueado: dos
+     * lecturas a la vez no pueden dar la misma medalla.
+     *
+     * @param temarioId el subtema de la píldora que acaba de leer, o null.
+     * @param antes     las que había leído antes de ella.
+     * @return lo que cambia en ese subtema; null si no es ninguno de los activos.
+     */
+    @Transactional
+    public Avance ponerAlDia(Usuario usuario, Integer temarioId, Set<Integer> antes) {
+        int usuarioId = usuario.getUsuarioId();
+        Datos datos = datos(usuarioId);
+        Set<Integer> leidas = lecturaDAO.findPildorasLeidas(usuarioId);
+        // Antes de guardar nada: es lo que tenía al empezar.
+        Subtema elDeAntes = temarioId == null ? null : buscar(montar(datos, antes), temarioId);
+        List<Subtema> ahora = montar(datos, leidas);
+        for (Subtema subtema : ahora) {
+            UsuarioTemario fila = datos.filas().get(subtema.id());
+            boolean hayQueGuardar = fila == null ? subtema.nivel() > 1 || subtema.medallas() > 0
+                    : subtema.nivel() > fila.getNivelAbierto() || subtema.medallas() > fila.getMedallas();
+            if (!hayQueGuardar) {
+                continue;
+            }
+            if (fila == null) {
+                fila = new UsuarioTemario(usuario, subtema.temario());
+                usuarioTemarioDAO.save(fila);
+            }
+            fila.setNivelAbierto(subtema.nivel());
+            fila.setMedallas(subtema.medallas());
+            usuarioTemarioDAO.update(fila);
+        }
+        if (elDeAntes == null) {
+            return null;
+        }
+        Subtema despues = buscar(ahora, temarioId);
+        List<Integer> medallas = ReglasSubtema.cuartos(despues.total()).stream()
+                .filter(c -> c > elDeAntes.medallas() && c <= despues.medallas()).toList();
+        boolean hanSalido = despues.activas().stream()
+                .anyMatch(p -> p.getNivel() > elDeAntes.nivel() && p.getNivel() <= despues.nivel()
+                        && !leidas.contains(p.getPildoraId()));
+        return new Avance(despues, medallas, hanSalido);
+    }
+
+    private static Subtema buscar(List<Subtema> subtemas, int id) {
+        return subtemas.stream().filter(s -> s.id() == id).findFirst().orElse(null);
+    }
+
+    private static Subtema subtema(Temario temario, List<Pildora> activas, Set<Integer> leidas, boolean elegido,
                             UsuarioTemario fila) {
         int cuantas = (int) activas.stream().filter(p -> leidas.contains(p.getPildoraId())).count();
         int nivel = ReglasSubtema.nivelAbierto(deNivel(activas, 1), deNivel(activas, 2), cuantas);

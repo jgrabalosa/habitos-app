@@ -9,8 +9,10 @@ import com.norday.conocimiento.model.Pildora;
 import com.norday.conocimiento.model.Reto;
 import com.norday.conocimiento.model.UsuarioPildora;
 import com.norday.conocimiento.model.UsuarioReto;
+import com.norday.conocimiento.model.dto.CuentaSubtemaDTO;
 import com.norday.conocimiento.model.dto.PeticionLecturaDTO;
 import com.norday.conocimiento.model.dto.PremioDTO;
+import com.norday.conocimiento.model.dto.RachaDTO;
 import com.norday.conocimiento.model.dto.RespuestaLecturaDTO;
 import com.norday.conocimiento.model.dto.RetoDTO;
 import com.norday.conocimiento.repository.ILecturaPildoraDAO;
@@ -20,6 +22,8 @@ import com.norday.conocimiento.repository.IRetoDAO;
 import com.norday.conocimiento.repository.IUsuarioPildoraDAO;
 import com.norday.conocimiento.repository.IUsuarioRetoDAO;
 import com.norday.conocimiento.service.PremioConocimientoService.Premio;
+import com.norday.conocimiento.service.SubtemasService.Avance;
+import com.norday.conocimiento.service.SubtemasService.Subtema;
 import com.norday.core.exception.RecursoNoEncontradoException;
 import com.norday.core.model.Usuario;
 import com.norday.core.repository.IUsuarioDAO;
@@ -35,9 +39,11 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /** Terminar una píldora: la lectura, su premio y sus retos, todo en una transacción. */
@@ -54,6 +60,8 @@ public class LecturaService {
     @Autowired private PremioConocimientoService premioService;
     @Autowired private RelojConocimiento reloj;
     @Autowired private InterruptorRetos retos;
+    @Autowired private SubtemasService subtemasService;
+    @Autowired private RachaService rachaService;
     @Autowired private TextosService textosService;
 
     /** {@code nueva}: 201; si no, la clave ya estaba guardada (200). */
@@ -101,7 +109,8 @@ public class LecturaService {
             leida = ahora; // el reloj del móvil va adelantado
         }
 
-        boolean primera = lecturaDAO.findPrimeraDe(usuarioId, pildoraId) == null;
+        Set<Integer> leidasAntes = lecturaDAO.findPildorasLeidas(usuarioId);
+        boolean primera = !leidasAntes.contains(pildoraId);
         LocalDate dia = reloj.diaDe(leida, usuario);
         LocalDateTime leidaEn = LocalDateTime.ofInstant(leida, ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
         LecturaPildora lectura = new LecturaPildora(usuario, pildora, clave, dia, leidaEn);
@@ -110,7 +119,13 @@ public class LecturaService {
         List<Integer> diasRetos = retos.activos() && pildora.isActiva()
                 ? programarRetos(usuario, pildora, leidaEn, dia) : List.of();
         Premio premio = premioService.pagarLectura(usuario, lectura, primera);
-        return new Resultado(respuesta(usuarioId, pildora, premio, diasRetos), true);
+        Avance avance = subtemasService.ponerAlDia(usuario, temarioDe(pildora), leidasAntes);
+        if (avance != null) {
+            lectura.setMedallas(textoDeMedallas(avance.medallas()));
+            lectura.setAbrioNivel(avance.hanSalido());
+        }
+        return new Resultado(respuesta(usuario, lectura, premio, diasRetos,
+                avance == null ? null : avance.subtema()), true);
     }
 
     private void marcarLeida(Usuario usuario, Pildora pildora) {
@@ -160,28 +175,50 @@ public class LecturaService {
 
     /**
      * El reintento: el premio, el de la fila; los retos programados, los que
-     * creó esa lectura si fue la primera (releer no programa); el reto
-     * inmediato y el estado, como están ahora. Los días, los que les tocaban
-     * por su puesto: vence_en no sirve, cambia al contestarlos.
+     * creó esa lectura si fue la primera (releer no programa); las medallas y
+     * si salieron nuevas, lo de la fila; el reto inmediato, el estado, la
+     * cuenta del subtema y la racha, como están ahora. Los días, los que les
+     * tocaban por su puesto: vence_en no sirve, cambia al contestarlos.
      */
     private RespuestaLecturaDTO yaGuardada(LecturaPildora lectura) {
+        Integer temarioId = temarioDe(lectura.getPildora());
+        Subtema subtema = subtemasService.de(lectura.getUsuario()).stream()
+                .filter(s -> temarioId != null && s.id() == temarioId).findFirst().orElse(null);
         int usuarioId = lectura.getUsuario().getUsuarioId();
         int pildoraId = lectura.getPildora().getPildoraId();
         boolean primera = lecturaDAO.findPrimeraDe(usuarioId, pildoraId).getId() == lectura.getId();
         int programados = retos.activos() && primera
                 ? (int) usuarioRetoDAO.contarNoInmediatos(usuarioId, pildoraId) : 0;
-        return respuesta(usuarioId, lectura.getPildora(), PremioConocimientoService.guardado(lectura),
-                IntStream.range(0, programados).mapToObj(LecturaService::diasDelReto).toList());
+        return respuesta(lectura.getUsuario(), lectura, PremioConocimientoService.guardado(lectura),
+                IntStream.range(0, programados).mapToObj(LecturaService::diasDelReto).toList(), subtema);
     }
 
-    private RespuestaLecturaDTO respuesta(int usuarioId, Pildora pildora, Premio premio, List<Integer> diasRetos) {
-        int pildoraId = pildora.getPildoraId();
+    private static Integer temarioDe(Pildora pildora) {
+        return pildora.getTemario() == null ? null : pildora.getTemario().getTemarioId();
+    }
+
+    private static String textoDeMedallas(List<Integer> medallas) {
+        return medallas.isEmpty() ? null
+                : medallas.stream().map(String::valueOf).collect(Collectors.joining(","));
+    }
+
+    private static List<Integer> listaDeMedallas(String texto) {
+        return texto == null || texto.isBlank() ? List.of()
+                : Arrays.stream(texto.split(",")).map(Integer::valueOf).toList();
+    }
+
+    private RespuestaLecturaDTO respuesta(Usuario usuario, LecturaPildora lectura, Premio premio,
+                                          List<Integer> diasRetos, Subtema subtema) {
+        int usuarioId = usuario.getUsuarioId();
+        int pildoraId = lectura.getPildora().getPildoraId();
         Reto inmediato = !retos.activos()
                 || respuestaDAO.findPildorasConInmediatoContestado(usuarioId).contains(pildoraId)
                 ? null : retoDAO.findInmediatoActivo(pildoraId);
         EstadoResumen estado = inmediato == null ? EstadoResumen.HECHA : EstadoResumen.FALTA_RETO;
         return new RespuestaLecturaDTO(PremioDTO.de(premio), RetoDTO.de(inmediato), diasRetos.size(), diasRetos,
-                estado.name());
+                estado.name(), subtema == null ? null : CuentaSubtemaDTO.de(subtema),
+                listaDeMedallas(lectura.getMedallas()), lectura.isAbrioNivel(),
+                RachaDTO.de(rachaService.de(usuario)));
     }
 
     private Instant fecha(String texto, Usuario usuario) {
