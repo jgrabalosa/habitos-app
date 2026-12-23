@@ -514,4 +514,6 @@ miran.
 Conocimiento tiene el suyo (T-343): `conocimiento.email.bienvenida.*` en los
 tres bundles `conocimiento*.properties`, con el mismo juego de claves que el de
 Focus. Se manda con la cabecera `X-Norday-App: conocimiento`; ver
-`docs/funcionamiento/textos.md`.
+`docs/funcionamiento/textos.md`. El segundo párrafo (T-385) cuenta lo que la app
+hace hoy: en Match se muestran unas cuantas píldoras, la persona elige cuál leer
+y las leídas se quedan en la Biblioteca.
