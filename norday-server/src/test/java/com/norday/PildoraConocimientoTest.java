@@ -297,14 +297,14 @@ class PildoraConocimientoTest {
 
         abrir(dos).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.motivo").value("NIVEL_CERRADO"))
-                .andExpect(jsonPath("$.faltan").value(3));
+                .andExpect(jsonPath("$.faltan").value(2));
 
         atrasados(5, 0);
         em.flush();
         em.clear();
         abrir(dos).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.motivo").value("NIVEL_CERRADO"))
-                .andExpect(jsonPath("$.faltan").value(3));
+                .andExpect(jsonPath("$.faltan").value(2));
 
         mockMvc.perform(post("/api/conocimiento/pildoras/" + dos.getPildoraId() + "/cola")
                         .header("Authorization", token()))
@@ -457,7 +457,7 @@ class PildoraConocimientoTest {
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(guardada.getPildoraId()))
                 .andExpect(jsonPath("$[0].guardada").value(true))
-                .andExpect(jsonPath("$[0].estado").value("NUEVA"));
+                .andExpect(jsonPath("$[0].estado").value("EN_COLA"));
         coleccion("estado=LEIDA")
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(leida.getPildoraId()));
@@ -483,6 +483,8 @@ class PildoraConocimientoTest {
         enRama(abierta);
         enRama(leida);
         enRama(cerrada);
+        // Con cuatro de nivel 1, una leída no abre el 2.
+        pildoras(ruta, 1, 2);
         tarjeta(abierta, 1, TipoTarjeta.NORI_APERTURA, "<svg id=\"portada\"/>", null);
         em.flush();
         em.clear();

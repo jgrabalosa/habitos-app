@@ -24,6 +24,11 @@ public class FusionadorConocimiento implements FusionadorDatosUsuario {
     public void fusionar(Usuario invitado, Usuario destino) {
         sql("UPDATE lectura_pildora SET usuario_id = :d WHERE usuario_id = :i", invitado, destino);
         sql("UPDATE respuesta_reto SET usuario_id = :d WHERE usuario_id = :i", invitado, destino);
+        // La que el invitado tenía «por leer» sigue por leer aunque la cuenta la hubiera apartado.
+        sql("UPDATE usuario_pildora c SET estado = 'EN_COLA', "
+                + "fecha_ultima_interaccion = i.fecha_ultima_interaccion FROM usuario_pildora i "
+                + "WHERE c.usuario_id = :d AND i.usuario_id = :i AND i.pildora_id = c.pildora_id "
+                + "AND i.estado = 'EN_COLA' AND c.estado IN ('DESCARTADA', 'VISTA')", invitado, destino);
         sinRepetir("usuario_pildora", "pildora_id", invitado, destino);
         sinRepetir("usuario_categoria_preferencia", "categoria_id", invitado, destino);
         sinRepetir("valoracion_pildora", "pildora_id", invitado, destino);

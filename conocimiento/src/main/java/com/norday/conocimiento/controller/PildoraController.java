@@ -79,6 +79,13 @@ public class PildoraController {
         return ResponseEntity.ok().build();
     }
 
+    /** «Deshacer» el «No» de Match. */
+    @DeleteMapping("/{id}/descartar")
+    public ResponseEntity<?> deshacerDescarte(@PathVariable int id, Authentication authentication) {
+        pildoraService.deshacerDescarte(usuarioDelToken.usuario(authentication), id);
+        return ResponseEntity.noContent().build();
+    }
+
     @PutMapping("/{id}/guardar")
     public ResponseEntity<?> guardar(@PathVariable int id,
                                      @RequestBody Map<String, Boolean> body,

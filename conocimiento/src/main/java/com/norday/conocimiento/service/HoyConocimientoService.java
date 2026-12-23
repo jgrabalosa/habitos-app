@@ -44,7 +44,7 @@ public class HoyConocimientoService {
     @Autowired private IPildoraDAO pildoraDAO;
     @Autowired private ITemarioDAO temarioDAO;
     @Autowired private PildorasHechasService hechasService;
-    @Autowired private CandadoService candadoService;
+    @Autowired private SubtemasService subtemasService;
     @Autowired private ResumenPildoraService resumenService;
     @Autowired private BandejaService bandejaService;
     @Autowired private RachaService rachaService;
@@ -81,7 +81,7 @@ public class HoyConocimientoService {
         }
         // Lo que ha apuntado él va antes que lo que toca en la ruta.
         if (siguiente == null) {
-            Set<Integer> cerradas = candadoService.cerradas(hechas);
+            Set<Integer> cerradas = subtemasService.cerradas(usuarioId, progreso.leidas());
             for (UsuarioPildora fila : usuarioPildoraDAO.findCola(usuarioId)) {
                 if (!cerradas.contains(fila.getPildora().getPildoraId())) {
                     siguiente = fila.getPildora();

@@ -16,13 +16,22 @@ public final class ReglasSubtema {
     private ReglasSubtema() {}
 
     /**
-     * El nivel más alto que toca con esas leídas del subtema: el 2, con un
-     * tercio de las de nivel 1; el 3, con la mitad de las de nivel 1 y 2 juntas.
-     * Un nivel sin píldoras no pide nada, así que no bloquea.
+     * Cuántas del subtema hay que leer para abrir ese nivel: el 2, un tercio de
+     * las de nivel 1; el 3, la mitad de las de nivel 1 y 2 juntas. Un nivel sin
+     * píldoras no pide nada, así que no bloquea.
      */
+    public static int pildorasParaNivel(int nivel, int deNivelUno, int deNivelDos) {
+        return switch (nivel) {
+            case 1 -> 0;
+            case 2 -> haciaArriba(deNivelUno, 3);
+            default -> haciaArriba(deNivelUno + deNivelDos, 2);
+        };
+    }
+
+    /** El nivel más alto que toca con esas leídas del subtema. */
     public static int nivelAbierto(int deNivelUno, int deNivelDos, int leidas) {
-        if (leidas < haciaArriba(deNivelUno, 3)) return 1;
-        if (leidas < haciaArriba(deNivelUno + deNivelDos, 2)) return 2;
+        if (leidas < pildorasParaNivel(2, deNivelUno, deNivelDos)) return 1;
+        if (leidas < pildorasParaNivel(3, deNivelUno, deNivelDos)) return 2;
         return 3;
     }
 

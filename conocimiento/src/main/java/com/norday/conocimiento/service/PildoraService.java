@@ -57,8 +57,7 @@ public class PildoraService {
     @Autowired private IRespuestaRetoDAO respuestaDAO;
     @Autowired private IRetoDAO retoDAO;
     @Autowired private PreferenciaCategoriaService preferenciaCategoriaService;
-    @Autowired private PildorasHechasService hechasService;
-    @Autowired private CandadoService candadoService;
+    @Autowired private SubtemasService subtemasService;
     @Autowired private BandejaService bandejaService;
     @Autowired private InterruptorRetos retos;
     @Autowired private ResumenPildoraService resumenService;
@@ -80,7 +79,11 @@ public class PildoraService {
             throw noEncontrada(usuario);
         }
         if (!leida) {
-            comprobarNivel(usuario, pildora);
+            UsuarioPildora fila = usuarioPildoraDAO.findByUsuarioYPildora(usuario, pildoraId);
+            // La que tiene «por leer» ya es suya: no se le cierra.
+            if (fila == null || fila.getEstado() != EstadoPildora.EN_COLA) {
+                comprobarNivel(usuario, pildora);
+            }
             BandejaService.Estado bandeja = bandejaService.estado(usuario);
             if (bandeja.faltan() > 0) {
                 throw new ConflictoConocimientoException(MotivosConocimiento.BANDEJA_LLENA,
@@ -135,15 +138,14 @@ public class PildoraService {
     }
 
     private void comprobarNivel(Usuario usuario, Pildora pildora) {
-        int faltan = candadoService.faltanPara(pildora,
-                hechasService.progreso(usuario.getUsuarioId()).hechas());
+        int faltan = subtemasService.faltanPara(usuario, pildora);
         if (faltan > 0) {
             throw new ConflictoConocimientoException(MotivosConocimiento.NIVEL_CERRADO,
                     textosService.texto("conocimiento.nivel.cerrado", usuario, faltan), Map.of("faltan", faltan));
         }
     }
 
-    /** Match a la derecha: a «Para leer». Repetirlo, o hacerlo con una ya leída, no cambia nada. */
+    /** La consigue: pasa a «por leer». Repetirlo, o hacerlo con una ya leída, no cambia nada. */
     @Transactional
     public void ponerEnCola(Usuario usuario, int pildoraId) {
         bloquear(usuario);
@@ -203,21 +205,36 @@ public class PildoraService {
                     new UsuarioPildora(usuario, pildora, EstadoPildora.DESCARTADA, 1, ahora));
             return;
         }
-        // Lo ya leído no se "des-lee". Silencio en vez de excepción: el cliente
-        // puede mandar un descarte tardío por una pulsación doble, y eso no es
-        // un error que merezca romperle la pantalla.
-        if (interaccion.getEstado() != EstadoPildora.DESCARTADA) {
+        // Lo ya leído o «por leer» no se aparta. Silencio en vez de excepción: el
+        // cliente puede mandar un descarte tardío por una pulsación doble, y eso
+        // no es un error que merezca romperle la pantalla.
+        if (interaccion.getEstado() == EstadoPildora.EN_COLA || interaccion.getEstado() == EstadoPildora.LEIDA) {
             return;
         }
+        interaccion.setEstado(EstadoPildora.DESCARTADA);
         interaccion.setNumDescartes(interaccion.getNumDescartes() + 1);
         interaccion.setFechaUltimaInteraccion(ahora);
         usuarioPildoraDAO.update(interaccion);
     }
 
+    /** «Deshacer» un «No»: vuelve a ser una que aún no ha visto. Si no estaba apartada, no hace nada. */
+    @Transactional
+    public void deshacerDescarte(Usuario usuario, int pildoraId) {
+        bloquear(usuario);
+        UsuarioPildora fila = usuarioPildoraDAO.findByUsuarioYPildora(usuario, pildoraId);
+        if (fila == null || fila.getEstado() != EstadoPildora.DESCARTADA) {
+            return;
+        }
+        fila.setEstado(EstadoPildora.VISTA);
+        fila.setNumDescartes(Math.max(0, fila.getNumDescartes() - 1));
+        fila.setFechaUltimaInteraccion(reloj.ahoraUtc());
+        usuarioPildoraDAO.update(fila);
+    }
+
     /**
      * Marca o desmarca como guardada, la haya leído o no: el botón está en la
-     * píldora desde el principio. Guardar una sin leer NO la abre (el freno y
-     * el candado solo miran si la ha leído). Desmarcar no resta afinidad: lo
+     * píldora desde el principio. Guardar una sin leer la deja «por leer»: si la
+     * quiere guardada, la quiere. Desmarcar no resta afinidad: lo
      * ganado no se retira, solo deja de sumar.
      */
     @Transactional
@@ -228,23 +245,30 @@ public class PildoraService {
             return;
         }
         if (fila == null) {
-            fila = new UsuarioPildora(usuario, activa(usuario, pildoraId), EstadoPildora.VISTA, 0, reloj.ahoraUtc());
+            Pildora pildora = activa(usuario, pildoraId);
+            fila = new UsuarioPildora(usuario, pildora, estadoAlGuardar(usuario, pildora), 0, reloj.ahoraUtc());
             fila.setGuardada(true);
             usuarioPildoraDAO.save(fila);
         } else {
             fila.setGuardada(guardar);
-            if (guardar && fila.getEstado() == EstadoPildora.DESCARTADA) {
-                fila.setEstado(EstadoPildora.VISTA);
-            }
-            // En la cola, la fecha es su puesto: guardarla no la manda al final.
+            // «Por leer», la fecha es su puesto: guardarla no la mueve.
             if (fila.getEstado() != EstadoPildora.EN_COLA) {
                 fila.setFechaUltimaInteraccion(reloj.ahoraUtc());
+            }
+            if (guardar && fila.getEstado() != EstadoPildora.EN_COLA && fila.getEstado() != EstadoPildora.LEIDA) {
+                fila.setEstado(estadoAlGuardar(usuario, fila.getPildora()));
             }
             usuarioPildoraDAO.update(fila);
         }
         if (guardar) {
             sumarAfinidadCategoriaPrincipal(usuario, pildoraId, AFINIDAD_GUARDAR);
         }
+    }
+
+    /** Por leer, salvo que ya la haya leído (sin fila que lo diga) o que su nivel no esté abierto. */
+    private EstadoPildora estadoAlGuardar(Usuario usuario, Pildora pildora) {
+        return lecturaDAO.findPrimeraDe(usuario.getUsuarioId(), pildora.getPildoraId()) == null
+                && subtemasService.faltanPara(usuario, pildora) == 0 ? EstadoPildora.EN_COLA : EstadoPildora.VISTA;
     }
 
     /** La biblioteca. {@code estado}: LEIDA, GUARDADA, o vacío para las dos. */

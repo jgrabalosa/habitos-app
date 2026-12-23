@@ -31,7 +31,7 @@ public class ResumenPildoraService {
     @Autowired private IPildoraDAO pildoraDAO;
     @Autowired private IUsuarioPildoraDAO usuarioPildoraDAO;
     @Autowired private PildorasHechasService hechasService;
-    @Autowired private CandadoService candadoService;
+    @Autowired private SubtemasService subtemasService;
 
     /** En el mismo orden en que llegan. */
     @Transactional(readOnly = true)
@@ -40,7 +40,7 @@ public class ResumenPildoraService {
             return List.of();
         }
         Progreso progreso = hechasService.progreso(usuario.getUsuarioId());
-        Set<Integer> cerradas = candadoService.cerradas(progreso.hechas());
+        Set<Integer> cerradas = subtemasService.cerradas(usuario.getUsuarioId(), progreso.leidas());
         Map<Integer, UsuarioPildora> filas = new HashMap<>();
         for (UsuarioPildora fila : usuarioPildoraDAO.findByUsuario(usuario)) {
             filas.put(fila.getPildora().getPildoraId(), fila);
@@ -59,7 +59,8 @@ public class ResumenPildoraService {
             resumenes.add(new PildoraResumenDTO(id, pildora.getTitulo(), pildora.getPreviewCorto(),
                     pildora.getNivel(), pildora.getMinutos(), pildora.getImagenUrl(), RamaDTO.de(ramas.get(id)),
                     ruta == null ? null : new RutaMinimaDTO(ruta.getTemarioId(), ruta.getTitulo()),
-                    estado(id, progreso, cerradas, fila).name(), fila != null && fila.isGuardada()));
+                    estado(id, progreso, cerradas, fila).name(), fila != null && fila.isGuardada(),
+                    pildora.getVersion()));
         }
         return resumenes;
     }
@@ -75,12 +76,12 @@ public class ResumenPildoraService {
         return resumenes(usuario, List.of(pildora)).get(0);
     }
 
-    /** Lo leído va antes que el candado: lo ya leído se abre siempre, aunque su nivel se vuelva a cerrar. */
+    /** Lo leído y lo «por leer» van antes que el candado: ya son suyas y se abren siempre. */
     private static EstadoResumen estado(int id, Progreso progreso, Set<Integer> cerradas, UsuarioPildora fila) {
         if (progreso.hechas().contains(id)) return EstadoResumen.HECHA;
         if (progreso.leidas().contains(id)) return EstadoResumen.FALTA_RETO;
-        if (cerradas.contains(id)) return EstadoResumen.BLOQUEADA;
         if (fila != null && fila.getEstado() == EstadoPildora.EN_COLA) return EstadoResumen.EN_COLA;
+        if (cerradas.contains(id)) return EstadoResumen.BLOQUEADA;
         return EstadoResumen.NUEVA;
     }
 }
