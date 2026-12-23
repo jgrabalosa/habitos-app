@@ -11,7 +11,8 @@ import org.springframework.stereotype.Component;
  * lecturas y las respuestas a los retos pasan todas; en lo que es uno por
  * píldora, categoría, reto o cuenta (el estado de cada píldora, las preferencias, las
  * valoraciones, el repaso de cada reto y el aviso), si los dos tienen, se queda el de la
- * cuenta.
+ * cuenta. De cada subtema se queda lo encendido de la cuenta y lo mejor de los dos en
+ * nivel abierto y medallas.
  */
 @Component
 public class FusionadorConocimiento implements FusionadorDatosUsuario {
@@ -27,6 +28,11 @@ public class FusionadorConocimiento implements FusionadorDatosUsuario {
         sinRepetir("usuario_categoria_preferencia", "categoria_id", invitado, destino);
         sinRepetir("valoracion_pildora", "pildora_id", invitado, destino);
         sinRepetir("usuario_reto", "reto_id", invitado, destino);
+        // De cada subtema manda lo que eligió la cuenta, pero lo abierto y lo ganado no se pierde.
+        sql("UPDATE usuario_temario c SET nivel_abierto = GREATEST(c.nivel_abierto, i.nivel_abierto), "
+                + "medallas = GREATEST(c.medallas, i.medallas) FROM usuario_temario i "
+                + "WHERE c.usuario_id = :d AND i.usuario_id = :i AND i.temario_id = c.temario_id", invitado, destino);
+        sinRepetir("usuario_temario", "temario_id", invitado, destino);
         // Una fila por cuenta: la clave es el propio usuario.
         sql("UPDATE aviso_conocimiento SET usuario_id = :d WHERE usuario_id = :i "
                 + "AND NOT EXISTS (SELECT 1 FROM aviso_conocimiento c WHERE c.usuario_id = :d)", invitado, destino);
