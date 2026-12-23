@@ -37,6 +37,8 @@ Tema = `categoria_conocimiento` (la rama). **Subtema = `temario`** (la ruta). En
 
 Un nivel vacío no bloquea. Con menos de cuatro píldoras, las medallas que pedirían lo mismo se quedan en una, la más alta. **Lo abierto no se cierra y lo ganado no se quita:** `usuario_temario` guarda `nivel_abierto` y `medallas`, y vale el mayor entre eso y lo que salga de contar.
 
+**Cuándo se guarda `usuario_temario`:** al terminar una lectura (`LecturaService`) y al juntar un invitado con una cuenta (`FusionadorConocimiento`), las dos veces por `SubtemasService.ponerAlDia`. Mira todos los subtemas, no solo el de la lectura: al juntar pueden subir varios a la vez. Siempre con la transacción abierta y el usuario ya bloqueado (dos lecturas a la vez no dan la misma medalla; lo prueba `LecturaConcurrenteTest`), y nunca hacia abajo: solo escribe si el nivel o las medallas calculados superan a los guardados.
+
 ## «Tus temas»
 
 `GET /api/conocimiento/temas` da los temas con sus subtemas (`elegido`, `leidas`, `total`), `nuevo` (aquí no ha elegido ni leído nada) y `retosActivos`. `PUT` con `{"apagados": [ids]}` deja esos apagados y los demás encendidos: se guarda **lo apagado**, así que un subtema nuevo nace encendido. Un id que ya no existe no cuenta; todos apagados, 400 `FALTA_UN_TEMA`. Si los únicos que tenía encendidos se retiran, valen todos: no se queda sin nada.
@@ -499,7 +501,16 @@ microsegundos; los días son los del usuario, en su zona (`ZonaUsuarioService`).
 
 `POST /api/conocimiento/lecturas` con `{clave, pildoraId, leidaUtc}` (`LecturaService`).
 201 si es nueva y 200 si la clave ya estaba guardada. Contesta
-`{premio, retoInmediato, retosProgramados, diasRetos, estado}`.
+`{premio, retoInmediato, retosProgramados, diasRetos, estado, subtema, medallas, hanSalido, racha}`.
+
+- **Lo que se ha ganado en el subtema (T-371)**: `subtema` es `{id, titulo, leidas, total}`
+  tal como queda tras la lectura (null si la píldora no tiene subtema o está
+  retirado; una píldora retirada no cuenta en `leidas` ni en `total`).
+  `medallas` son los cuartos (1 a 4) ganados **con esta lectura**: los que antes
+  no tenía y ahora sí. `hanSalido` es verdadero si se ha abierto un nivel en el que
+  hay alguna píldora aún sin leer (abrir un nivel vacío no cuenta). `racha` es
+  la misma de Hoy (`RachaDTO.de`). Releer no da medallas, y las medallas no dan
+  monedas ni XP.
 
 - **Hecha** = lectura terminada + reto inmediato contestado, acierte o no
   (`PildorasHechasService`, que sale de lecturas y respuestas). Una leída sin
@@ -522,7 +533,9 @@ microsegundos; los días son los del usuario, en su zona (`ZonaUsuarioService`).
 - **El reintento**: el usuario se bloquea antes de mirar la clave, así dos envíos
   a la vez van de uno en uno. Con la clave ya guardada, `premio`,
   `retosProgramados` y `diasRetos` son los de la primera vez (los días, los que
-  les tocaban por su puesto: `vence_en` cambia al contestarlos); `retoInmediato` y `estado`, los
+  les tocaban por su puesto: `vence_en` cambia al contestarlos); `medallas` y
+  `hanSalido`, los de la fila de la lectura (columnas `medallas` y `abrio_nivel`
+  de `lectura_pildora`, V54); `retoInmediato`, `estado`, `subtema` y `racha`, los
   de ahora. Una clave de otra píldora o de otra cuenta, 409 `CLAVE_REUTILIZADA`.
   No hay freno ni candado aquí: ya la ha leído.
 - La clave debe ser un UUID canónico (`ClavesConocimiento`); si no, 400
