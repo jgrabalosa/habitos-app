@@ -222,12 +222,8 @@ de antes quedan `VISTA` y guardada.
 ## Rutas y candado (T-319)
 
 Las píldoras van en **rutas** (en la base y en el código, `temario`) con
-niveles 1, 2 y 3. `GET /api/conocimiento/rutas[?ramaId=]` da las rutas con
-`hechas`, `total` y `portadaSvg` (el dibujo de su primera píldora activa que tenga,
-o null); `GET /api/conocimiento/rutas/{id}`, lo mismo y los niveles con sus
-píldoras. Una ruta sin píldoras activas no sale; una que no existe o está
-retirada es 404 `NO_ENCONTRADO`. Mirar el mapa no abre nada: el freno no se
-aplica a las rutas.
+niveles 1, 2 y 3. Ya no hay endpoint de rutas (`GET /rutas` y `/rutas/{id}`
+se quitaron en T-373): se ven como subtemas en `GET /temas`.
 
 **El candado.** Es el de `ReglasSubtema` (ver «Temas y subtemas»), el mismo para
 todos: cuenta lo **leído de todo el subtema** (no solo del nivel anterior). El
@@ -243,10 +239,8 @@ ruta o de una ruta retirada) no tienen candado. `SubtemasService.cerradas` y
 - `faltan` (en el 409 `NIVEL_CERRADO`) es cuántas más del subtema hay que leer
   para que le salga esa píldora.
 - El texto del 409 es «Esta aún no ha salido…»: no habla de niveles.
-- **Pendiente:** el mapa de rutas (`niveles[].abierto` y `niveles[].faltan` de
-  `GET /rutas/{id}`), la elección de Hoy dentro de una ruta y el logro de nivel
-  completo siguen con `CandadoNiveles` (la mitad de lo **hecho**, mínimo 3). No
-  coinciden siempre con el candado de arriba.
+- `CandadoNiveles` ya no existe (T-373): el logro «Tanda completa» agrupa las
+  píldoras de la ruta por nivel y mira que todas estén hechas.
 
 ## El resumen de píldora (T-319)
 
@@ -269,7 +263,6 @@ punto por el que sale el contenido**: los campos del resumen, a la misma altura,
 y `tipo`, `tarjetas`, `fuentes`, `autores`, `audioUrl`, `audioSegundos`, `leida` y
 `retoInmediato` (null si no tiene o ya está contestado; nunca lleva la correcta);
 los campos del resumen incluyen `version`.
-Hay una excepción, `portadaSvg`, que viaja en `GET /pildoras/siguiente`.
 
 El orden de las comprobaciones:
 1. No existe, o está retirada y **no la ha leído**: 404 `NO_ENCONTRADO`.
@@ -289,14 +282,16 @@ el freno y el candado miran `lectura_pildora` (y el candado, además, si está p
 
 ## Para leer, guardar y la biblioteca (T-320)
 
-- **El match** (`GET /pildoras/siguiente`) da `{pildora (resumen o null), portadaSvg,
-  hayContenido}`: solo niveles abiertos, y sin freno. **`POST /pildoras/{id}/match`
-  ya no existe**: entregaba el contenido sin pasar por el freno.
-- **«Para leer»** (el match a la derecha): `POST /pildoras/{id}/cola` (204; la
-  primera vez suma afinidad; ya en cola o leída no cambia nada; nivel cerrado,
-  409), `DELETE /pildoras/{id}/cola` (204; cuenta como un descarte y vuelve al
-  match más adelante; si no estaba, nada) y `GET /cola` (de la que lleva más
-  tiempo a la más nueva, sin las leídas). Repetir una acción no cambia nada ni falla.
+- **El match** lo da `GET /match` (ver «Match»). **`POST /pildoras/{id}/match`
+  ya no existe**: entregaba el contenido sin pasar por el freno. Tampoco existen
+  `GET /pildoras/siguiente`, `/pildoras/primeras`, `/pildoras/coleccion`, `/cola`,
+  `/hoy`, `/rutas`, `/categorias` ni `/preferencias` (T-373): los sustituyen Match,
+  la Biblioteca y «Tus temas».
+- **«Por leer»** (el «Sí» de Match): `POST /pildoras/{id}/cola` (204; ya en cola o
+  leída no cambia nada; nivel cerrado, 409) y `DELETE /pildoras/{id}/cola` (204;
+  cuenta como un «No» y vuelve a Match más adelante; si no estaba, nada). Repetir
+  una acción no cambia nada ni falla. **Ninguna acción suma afinidad:** ya no hay
+  afinidad por categoría.
 - **Guardar** (`PUT /pildoras/{id}/guardar`) vale también sin haber leído. Una
   sin leer, con el nivel abierto, queda además **por leer** (`EN_COLA`): tendría
   que poder verse en alguna parte; con el nivel cerrado, `VISTA`. Una ya por leer
@@ -306,60 +301,13 @@ el freno y el candado miran `lectura_pildora` (y el candado, además, si está p
   **«Deshacer»** (`DELETE /pildoras/{id}/descartar`, 204): la deja `VISTA` con un
   descarte menos (nunca por debajo de 0); si no estaba apartada, no hace nada,
   así que repetirlo es inofensivo.
-- **La biblioteca** (`GET /pildoras/coleccion?categoriaId=&estado=`): lista de
-  resúmenes; `estado` es `LEIDA`, `GUARDADA` o vacío (las dos); otro, 400.
+- **La biblioteca** es `GET /biblioteca` (ver «La Biblioteca»).
 
-## Las tres primeras portadas (T-350)
+## La racha
 
-`GET /api/conocimiento/pildoras/primeras` da a quien entra por primera vez las
-portadas entre las que elegir su primera píldora:
-`{"pildoras": [{"pildora": <resumen>, "portadaSvg": "<svg…>" | null}]}`, con la
-lista siempre presente (vacía si no hay nada) y `portadaSvg` `null` presente si no
-hay dibujo.
+`GET /api/conocimiento/hoy` ya no existe: la racha viaja en la respuesta de la
+lectura (`POST /lecturas`, ver «Terminar una lectura»). Es `RachaDTO.de`.
 
-- **Una por rama** de las que el usuario tiene en `QUIERE`, por el orden de la
-  rama, **tres como mucho**. De cada rama, la primera de `findNuevasDeNivelUno`
-  (mismo criterio y orden que el match y Hoy: ni leídas, ni descartadas, ni
-  inactivas, solo nivel 1). Una rama sin píldoras no deja hueco: sale lo que haya.
-- **Solo lee** (`PildoraService.primeras`, `readOnly`): no crea ni reprograma nada.
-  La app lo pide una vez por usuario; si falla o llegan menos de dos, sigue como hoy.
-- La elegida se abre con `GET /pildoras/{id}` y las otras van a «Para leer» con
-  `POST /pildoras/{id}/cola`: son de nivel 1, así que las tres se pueden abrir.
-- No choca con `/{id}`: Spring prefiere la ruta literal.
-
-## Hoy y la racha (T-321)
-
-`GET /api/conocimiento/hoy` pinta la primera pestaña con una sola llamada:
-`{siguiente, portadaSvg, motivo, bandeja{pendientes,limite,faltan,primero},
-racha{dias,hoyCuenta,protectores,protegidaAyer}, rutaEnCurso{id,titulo,hechas,total},
-hechasHoy}`, con los `null` presentes. **Solo lee** (`HoyConocimientoService`):
-no bloquea, no reprograma retos (usa `BandejaService.estado`, nunca `bandeja`) y
-no crea filas; dos llamadas a la vez dan lo mismo. El servicio se llama así
-porque `habitos` ya tiene un `HoyService`.
-
-- **`bandeja.primero`** (T-345) es el reto que espera, para enseñarlo en grande:
-  `{pildoraId, titulo, leidaEl, rama, portadaSvg}`, con `leidaEl` en `yyyy-MM-dd`
-  o `null`, `rama` como en el resumen y `portadaSvg` `null` si la píldora no tiene
-  dibujo. Es el vencido más antiguo (`findVencidos(..., 1)`), el mismo que será el
-  primero de `GET /bandeja`. Sin pendientes es `null` y sigue presente en el JSON.
-  No lleva enunciado, opciones ni respuesta correcta. Es un campo añadido: la app
-  instalada lo ignora.
-
-- **La ruta en curso** es la ruta activa de la lectura más reciente (`MAX(leidaEn)`,
-  y `MAX(id)` si empatan) que aún no está entera (`hechas < total`); si esa
-  está entera, la siguiente por lectura. Ninguna, `null`.
-- **La siguiente y su `motivo`**, lo primero que haya: `FALTA_RETO` (la leída hace
-  más tiempo sin su reto inmediato contestado), `COLA` (la primera de «Para leer»
-  fuera de un nivel cerrado: lo ha elegido él, va antes que la ruta), `RUTA` (la
-  primera **no leída** de un nivel abierto de la ruta en curso; haberla descartado
-  en el match no la salta) y `NUEVA` (la primera nueva de nivel 1 de una rama en
-  Sí). `rutaEnCurso` sale igual aunque la siguiente venga de la cola. Si no hay
-  nada, `siguiente`, `portadaSvg` y `motivo` son `null`.
-- **El freno no la quita:** con `faltan > 0` se devuelve igual la `siguiente`; el
-  freno lo aplica `GET /pildoras/{id}` y la app decide qué enseñar. `pendientes`
-  llegando a `limite` no dice nada del freno.
-- **`hechasHoy`:** las píldoras hechas cuya **primera** respuesta a un reto
-  inmediato es de hoy. Releer o recontestar una de ayer no suma.
 - **La racha** no se guarda: sale de los días con alguna lectura o respuesta
   (`CalculoRacha`, `RachaService`), así que una lectura que llega tarde con su
   `dia` de verdad rellena su hueco sola. Se recorren los días del más antiguo a
@@ -409,22 +357,22 @@ Por qué son estos: `docs/decisiones/2026-12-22-logros-conocimiento.md`.
 | `CONO_50_ACIERTOS` | Memoria en forma | Volumen | Medio | bronce | 100 | 50 aciertos en total, contando los repetidos | `respuesta_reto` |
 | `CONO_150_ACIERTOS` | Memoria de elefante | Volumen | Medio | plata | 100 | 150 aciertos en total, contando los repetidos | `respuesta_reto` |
 | `CONO_300_ACIERTOS` | Trescientos aciertos | Volumen | Medio | oro | 100 | 300 aciertos en total, contando los repetidos | `respuesta_reto` |
-| `CONO_PILDORAS_10` | Diez píldoras | Volumen | Medio | bronce | 100 | 10 píldoras **hechas** | `lectura_pildora`, `respuesta_reto`, `reto` |
-| `CONO_PILDORAS_20` | Veinte píldoras | Volumen | Medio | plata | 100 | 20 píldoras **hechas** | `lectura_pildora`, `respuesta_reto`, `reto` |
-| `CONO_PILDORAS_30` | Treinta píldoras | Volumen | Medio | oro | 100 | 30 píldoras **hechas** | `lectura_pildora`, `respuesta_reto`, `reto` |
-| `CONO_NIVEL_COMPLETO` | Nivel completo | Volumen | Medio | — | 100 | un nivel activo con **3 píldoras o más**, todas hechas | `pildora`, lecturas y respuestas |
-| `CONO_RUTAS_1` | Ruta completa | Volumen | Medio | bronce | 100 | 1 ruta activa con **5 píldoras o más**, entera | `pildora`, lecturas y respuestas |
-| `CONO_RUTAS_3` | Tres rutas | Volumen | Medio | plata | 100 | 3 rutas activas con **5 píldoras o más**, enteras | `pildora`, lecturas y respuestas |
-| `CONO_TRES_RAMAS` | Tres ramas | Variedad | Medio | — | 100 | hechas en 3 ramas principales distintas | `pildora_categoria`, lecturas y respuestas |
+| `CONO_PILDORAS_10` | Diez píldoras | Volumen | Medio | bronce | 100 | 10 píldoras **leídas** (con los retos apagados, hecha = leída) | `lectura_pildora`, `respuesta_reto`, `reto` |
+| `CONO_PILDORAS_20` | Veinte píldoras | Volumen | Medio | plata | 100 | 20 píldoras **leídas** (ídem) | `lectura_pildora`, `respuesta_reto`, `reto` |
+| `CONO_PILDORAS_30` | Treinta píldoras | Volumen | Medio | oro | 100 | 30 píldoras **leídas** (ídem) | `lectura_pildora`, `respuesta_reto`, `reto` |
+| `CONO_NIVEL_COMPLETO` | Tanda completa | Volumen | Medio | — | 100 | una tanda (nivel) activa con **3 píldoras o más**, todas hechas | `pildora`, lecturas y respuestas |
+| `CONO_RUTAS_1` | Colección completa | Volumen | Medio | bronce | 100 | 1 colección (ruta) activa con **5 píldoras o más**, entera | `pildora`, lecturas y respuestas |
+| `CONO_RUTAS_3` | Tres colecciones | Volumen | Medio | plata | 100 | 3 colecciones activas con **5 píldoras o más**, enteras | `pildora`, lecturas y respuestas |
+| `CONO_TRES_RAMAS` | Un poco de todo | Variedad | Medio | — | 100 | hechas en 3 temas (ramas principales) distintos | `pildora_categoria`, lecturas y respuestas |
 | `CONO_RELECTURA` | Otra vez, otro día | Exploración | Fácil | — | 50 | alguna píldora leída en 2 días distintos | `lectura_pildora` |
 
 - **Recordado** = un reto que no es el inmediato, acertado tras 7 días o más
   (`DIAS_PARA_RECORDAR`) sin contestarlo **ni leer su píldora**. Cada reto cuenta una vez. Fallar no
   resta: solo lo retrasa. Lo saca una sola consulta (`IRespuestaRetoDAO.resumenParaLogros`).
 - **Los mínimos** (`MINIMO_NIVEL_PARA_LOGRO` = 3, `MINIMO_RUTA_PARA_LOGRO` = 5): con una sola
-  píldora por nivel, «Nivel completo» saltaba con la primera lectura. El 3 es el mismo número con el
-  que se abre el nivel siguiente. **Una ruta de menos de 5 píldoras no da «Ruta completa».**
-- **La racha** es la que enseña Hoy, con sus protectores: un día salvado no suma pero no la corta.
+  píldora por tanda, «Tanda completa» saltaba con la primera lectura. **Una colección de menos de 5
+  píldoras no da «Colección completa».**
+- **La racha** es la de «La racha», con sus protectores: un día salvado no suma pero no la corta.
   Se mira la mejor y no la de hoy, para que cuente la lectura que llega tarde y rellena un hueco.
 - Una leída sin hacer (reto inmediato pendiente) no cuenta para píldoras, ramas, niveles ni rutas.
 - **Consultas.** Cada una se hace solo si falta algún logro que salga de ella: nueve como mucho
@@ -433,7 +381,9 @@ Por qué son estos: `docs/decisiones/2026-12-22-logros-conocimiento.md`.
 - **El progreso de las series** (`ProgresoSeriesConocimiento`) usa las mismas cuentas. La racha que
   enseña es la de hoy, no la mejor.
 - **Los textos de los que ya existen no se tocan al arrancar**, solo su serie: cambiar un nombre en
-  una base con datos pide migración. La app traduce por código, así que ahí no se nota.
+  una base con datos pide migración. La app traduce por código, así que ahí no se nota. Es lo que
+  pasa con los cuatro nombres de T-373: en una base con datos el logro sigue con su texto de antes
+  y la app enseña el nuevo.
 
 **Ánimo.** `CumplimientoDiarioConocimiento` es el puerto de Conocimiento para
 `CumplimientoCombinado`. «Actividad» = un día con alguna lectura o respuesta. Solo lee; no guarda
@@ -509,7 +459,7 @@ microsegundos; los días son los del usuario, en su zona (`ZonaUsuarioService`).
   `medallas` son los cuartos (1 a 4) ganados **con esta lectura**: los que antes
   no tenía y ahora sí. `hanSalido` es verdadero si se ha abierto un nivel en el que
   hay alguna píldora aún sin leer (abrir un nivel vacío no cuenta). `racha` es
-  la misma de Hoy (`RachaDTO.de`). Releer no da medallas, y las medallas no dan
+  la de «La racha» (`RachaDTO.de`). Releer no da medallas, y las medallas no dan
   monedas ni XP.
 
 - **Hecha** = lectura terminada + reto inmediato contestado, acierte o no
