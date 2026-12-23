@@ -742,7 +742,7 @@ Dos avisos que la app manda por iniciativa propia, aparte de los recordatorios: 
 
 ## Aviso de Conocimiento
 
-Como mucho **un aviso al día** a quien usa Norday Conocimiento, a la hora que elija (por defecto las 20:00, su hora local) y solo si ese día aún no ha leído ni contestado nada. Lo manda `AvisoConocimientoScheduler` (módulo `conocimiento`) cada 5 minutos para todos. Es aparte de los avisos de la app de Habits y no comparte sus límites.
+Como mucho **un aviso al día** a quien usa Norday Conocimiento, a la hora que elija (por defecto las 20:00, su hora local) y solo si ese día aún no ha leído nada. Lo manda `AvisoConocimientoScheduler` (módulo `conocimiento`) cada 5 minutos para todos. Es aparte de los avisos de la app de Habits y no comparte sus límites.
 
 **La preferencia.** Tabla `aviso_conocimiento` (V52): `activo`, `hora` y `ultimo_aviso` (el día, en su zona, del último). Quien no la ha tocado no tiene fila y vale lo de salida: encendido, a las 20:00. `GET /api/conocimiento/aviso` no crea la fila; `PUT` sí, bloqueando antes al usuario (dos `PUT` a la vez no chocan) y sin tocar `ultimo_aviso`: cambiar la hora el mismo día no trae un segundo aviso. La hora es exactamente `HH:mm` en 24 horas; un campo ausente o `null` se queda como estaba.
 
@@ -752,11 +752,18 @@ Como mucho **un aviso al día** a quien usa Norday Conocimiento, a la hora que e
 - es su hora: la hora local entre su hora (incluida) y 60 minutos después (sin incluir), sin pasar de medianoche (con las 23:30, hasta las 23:59). El margen cubre un barrido perdido por un reinicio;
 - tiene token de Norday Conocimiento (`tokensDe(ids, AppNorday.CONOCIMIENTO)`), nunca el de otra app;
 - hoy **no** aparece en sus días con actividad (`RachaService.dias`): no ha leído ni contestado nada;
-- y hay algo que decirle: retos en la bandeja (`contarVencidos` > 0, la misma regla que la bandeja) **o** una racha de 2 días o más (`DIAS_RACHA_PARA_AVISO`, con protectores, `CalculoRacha`).
+- ha leído algo en los últimos 14 días (`DIAS_CON_AVISO`; a los 14 sale, a los 15 ya no) **y** hay algo que decirle. A quien nunca ha leído nada tampoco se le avisa. Con los retos encendidos, los retos en la bandeja (`contarVencidos` > 0, la misma regla que la bandeja) valen por sí solos, sin el límite de los 14 días.
 
-Los candidatos salen de dos consultas (`findUsuariosConRetosEnBandeja` y `findUsuariosConActividadDesde`, esta desde el día UTC del barrido menos 4) y se criban después por usuario. El barrido nunca llama a `BandejaService.bandeja`: reprograma retos.
+Los candidatos salen de `findUsuariosConActividadDesde` (el día UTC del barrido menos 15) y, con los retos encendidos, también de `findUsuariosConRetosEnBandeja`; se criban después por usuario. El barrido nunca llama a `BandejaService.bandeja`: reprograma retos.
 
-**El texto.** Con retos, el de retos (uno: «Nori te guarda un reto…»; varios: su número, con máximo `RETOS_POR_SESION` = 8); sin ellos, el de la racha con sus días en el título. Con racha **y** retos, solo el de retos: nunca dos avisos el mismo día. Voz de Nori y sin culpa: nada de «vas a perder». Claves `push.conocimiento.aviso.*` en `mensajes/conocimiento*.properties`.
+**El texto.** En este orden, el primero que haya:
+
+1. Con los retos encendidos y alguno pendiente, el de retos (uno: «Nori te guarda un reto…»; varios: su número, con máximo `RETOS_POR_SESION` = 8).
+2. Si tiene píldoras por leer (`findCola`), «Tienes «…» esperándote», con el título de la última que dejó por leer.
+3. Si no, «¿Una de …?» con el subtema de la primera de `MatchService.elegibles`, que viene barajada: cada día, un subtema u otro.
+4. Sin ninguna de las tres, no sale.
+
+Nunca dos avisos el mismo día. Voz de Nori y sin culpa: nada de «vas a perder». Claves `push.conocimiento.aviso.*` en `mensajes/conocimiento*.properties`. El de la racha ya no existe.
 
 **Por qué se apunta antes de enviar.** `AvisoConocimientoService.apuntar` (otro bean, su propia transacción, con el usuario bloqueado) pone `ultimo_aviso = hoy` y devuelve `false` si el aviso se apagó entretanto o ya había uno hoy; solo con `true` se envía. Si el envío falla después, ese día no se repite: mejor perder un aviso que mandar dos. El barrido no es transaccional (ninguna transacción abierta mientras se llama a Firebase) y el fallo de un usuario se registra sin cortar a los demás. Con el token dado de baja, `olvidarToken` del de Conocimiento (el día queda apuntado).
 

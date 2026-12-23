@@ -548,6 +548,11 @@ microsegundos; los días son los del usuario, en su zona (`ZonaUsuarioService`).
 20:00. La borra `LimpiadorConocimiento`, la exporta `ExportadorConocimiento`
 (`aviso`) y `FusionadorConocimiento` la pasa a la cuenta si esta no tiene una.
 
+**Qué dice (T-372).** Con los retos encendidos, los pendientes primero; si no,
+«Tienes «…» esperándote» si hay algo por leer y «¿Una de …?» con un subtema
+de `MatchService.elegibles`; sin nada de eso, calla, y se calla a los 14 días
+sin leer (`DIAS_CON_AVISO`). Detalle en `docs/Logicas/03-calculos-y-logica.md`.
+
 **Un solo interruptor (T-343).** El aviso de Conocimiento manda solo
 `aviso_conocimiento.activo`. «Avisos de Norday» (`usuario.avisos_app`) es un
 ajuste de Habits (`AvisosAppScheduler`) y las dos consultas de candidatos
