@@ -330,6 +330,15 @@ Tablas del módulo `conocimiento` para el producto mínimo. El contenido (`temar
 - `usuario_id`: clave primaria y FK a `usuario` (`FK_aviso_conocimiento_usuario`, sin `ON DELETE CASCADE`: la borra `LimpiadorConocimiento`).
 - `activo` (`BOOLEAN`, por defecto verdadero), `hora` (`TIME`, hora local del usuario, por defecto `20:00`) y `ultimo_aviso` (`DATE` en la zona del usuario; nulo si ninguno).
 
+**`usuario_temario`** (V54). Lo de cada usuario con cada subtema (`temario`); como mucho una fila por par, y sin fila vale encendido, nivel 1 y ninguna medalla.
+
+- `id`: clave primaria. `usuario_id` y `temario_id`: obligatorias; el par es único (`UK_usuario_temario`).
+- FK `FK_usuario_temario_usuario` y `FK_usuario_temario_temario`, las dos sin `ON DELETE CASCADE`: la borra `LimpiadorConocimiento`.
+- `apagado` (`BOOLEAN`, por defecto falso): no quiere que le salga en Match. Se guarda lo apagado, no lo encendido.
+- `nivel_abierto` (`INTEGER`, por defecto 1, de 1 a 3) y `medallas` (`INTEGER`, por defecto 0, de 0 a 4): solo suben; vale el mayor entre lo guardado y lo que sale de contar.
+
+**`lectura_pildora`, columnas de V54.** `medallas` (`VARCHAR(10)`, nulo si ninguna): los cuartos que ganó esa lectura, separados por comas. `abrio_nivel` (`BOOLEAN NOT NULL`, por defecto falso): si esa lectura abrió un nivel. Sirven para que un reintento con la misma clave conteste lo mismo.
+
 ### Versión mínima (VersionApp)
 
 Tabla `version_app`, del módulo `norday-motor` (migración V20; la recomendada, V33). Tiene tres columnas:

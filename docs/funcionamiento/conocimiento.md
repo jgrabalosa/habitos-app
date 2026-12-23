@@ -23,6 +23,24 @@ Apagado: hecha = leída; `retoInmediato` siempre `null`; terminar una lectura no
 
 Las secciones de abajo que hablan de la bandeja, el freno, la ausencia y contestar un reto cuentan cómo va **con los retos encendidos**.
 
+## Temas y subtemas (V54)
+
+Tema = `categoria_conocimiento` (la rama). **Subtema = `temario`** (la ruta). En la base y en el contenido los nombres no cambian; en pantalla nunca se dice «rama», «ruta» ni «nivel».
+
+`SubtemasService` es la única cuenta de cómo va un usuario en cada subtema: las píldoras activas, cuántas ha leído, hasta qué nivel lo tiene abierto, cuántas medallas lleva y si lo tiene elegido. Las reglas están en `ReglasSubtema`, todas por proporción y hacia arriba:
+
+| | Con cuántas leídas del subtema | Con 6 + 4 + 2 |
+|---|---|---|
+| Nivel 2 | un tercio de las de nivel 1 | 2 |
+| Nivel 3 | la mitad de las de nivel 1 y 2 | 5 |
+| Medallas | 1/4, 2/4, 3/4 y 4/4 del total | 3, 6, 9 y 12 |
+
+Un nivel vacío no bloquea. Con menos de cuatro píldoras, las medallas que pedirían lo mismo se quedan en una, la más alta. **Lo abierto no se cierra y lo ganado no se quita:** `usuario_temario` guarda `nivel_abierto` y `medallas`, y vale el mayor entre eso y lo que salga de contar.
+
+## «Tus temas»
+
+`GET /api/conocimiento/temas` da los temas con sus subtemas (`elegido`, `leidas`, `total`), `nuevo` (aquí no ha elegido ni leído nada) y `retosActivos`. `PUT` con `{"apagados": [ids]}` deja esos apagados y los demás encendidos: se guarda **lo apagado**, así que un subtema nuevo nace encendido. Un id que ya no existe no cuenta; todos apagados, 400 `FALTA_UN_TEMA`. Si los únicos que tenía encendidos se retiran, valen todos: no se queda sin nada.
+
 ## La bandeja
 
 `GET /api/conocimiento/bandeja` (`BandejaService`): los retos vencidos
@@ -361,6 +379,7 @@ decide por el `motivo`.
 | `OPCION_INVALIDA` | 400 | la opción no es del reto |
 | `PETICION_INVALIDA` | 400 | falta un campo, no tiene su formato o el JSON está mal formado |
 | `LECTURA_ANTIGUA` | 400 | la lectura es de hace más de siete días |
+| `FALTA_UN_TEMA` | 400 | ha apagado todos los temas |
 | `NO_ENCONTRADO` | 404 | el recurso no existe |
 | `TEMPORAL` | 503 / 500 | fallo de la base de datos o espera de bloqueo (503); error no previsto (500) |
 
