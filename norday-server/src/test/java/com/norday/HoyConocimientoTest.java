@@ -276,7 +276,7 @@ class HoyConocimientoTest {
 
     @Test
     void conRutaEmpezadaYLaUnicaDeLaColaEnUnNivelCerrado_mandaLaRuta() throws Exception {
-        List<Pildora> uno = pildoras(ruta, 1, 3);
+        List<Pildora> uno = pildoras(ruta, 1, 4);
         for (Pildora p : uno) reto(p, true);
         Pildora cerrada = pildora(ruta, 2);
         encolar(cerrada, LocalDateTime.of(2026, 11, 1, 10, 0));

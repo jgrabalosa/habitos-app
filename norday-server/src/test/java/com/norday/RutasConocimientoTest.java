@@ -202,6 +202,8 @@ class RutasConocimientoTest {
         Pildora faltaReto = pildora(ruta, 1);
         Pildora enCola = pildora(ruta, 1);
         Pildora nueva = pildora(ruta, 1);
+        // Con siete de nivel 1 hacen falta tres leídas para abrir el 2.
+        pildoras(ruta, 1, 3);
         Pildora bloqueada = pildora(ruta, 2);
         reto(hecha, true);
         reto(faltaReto, true);
@@ -229,7 +231,7 @@ class RutasConocimientoTest {
     }
 
     @Test
-    void loLeidoDeUnNivelQueSeVuelveACerrarNoSeBloqueaYUnaEnColaSi() throws Exception {
+    void loLeidoYLoPorLeerDeUnNivelCerradoNoSeBloquean() throws Exception {
         List<Pildora> uno = pildoras(ruta, 1, 3);
         Pildora dosHecha = pildora(ruta, 2);
         Pildora dosLeida = pildora(ruta, 2);
@@ -254,7 +256,7 @@ class RutasConocimientoTest {
                 .andExpect(jsonPath("$.niveles[1].pildoras[?(@.id==" + dosLeida.getPildoraId() + ")].estado")
                         .value("FALTA_RETO"))
                 .andExpect(jsonPath("$.niveles[1].pildoras[?(@.id==" + dosEnCola.getPildoraId() + ")].estado")
-                        .value("BLOQUEADA"));
+                        .value("EN_COLA"));
     }
 
     // --- 4. Guardada y sueltas ---

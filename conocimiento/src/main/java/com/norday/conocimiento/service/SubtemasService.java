@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -89,6 +90,34 @@ public class SubtemasService {
         return new Subtema(temario, activas, elegido, cuantas,
                 fila == null ? nivel : Math.max(nivel, fila.getNivelAbierto()),
                 fila == null ? medallas : Math.max(medallas, fila.getMedallas()));
+    }
+
+    /** Los ids de las píldoras activas que están en un nivel sin abrir. */
+    @Transactional(readOnly = true)
+    public Set<Integer> cerradas(int usuarioId, Set<Integer> leidas) {
+        Set<Integer> cerradas = new HashSet<>();
+        for (Subtema subtema : de(usuarioId, leidas)) {
+            for (Pildora pildora : subtema.activas()) {
+                if (pildora.getNivel() > subtema.nivel()) cerradas.add(pildora.getPildoraId());
+            }
+        }
+        return cerradas;
+    }
+
+    /**
+     * Cuántas más de su subtema hay que leer para que le salga esa píldora; 0 si
+     * ya está abierta. Una suelta (sin subtema, o de uno retirado) lo está siempre.
+     */
+    @Transactional(readOnly = true)
+    public int faltanPara(Usuario usuario, Pildora pildora) {
+        if (pildora.getTemario() == null) {
+            return 0;
+        }
+        return de(usuario).stream()
+                .filter(s -> s.id() == pildora.getTemario().getTemarioId() && pildora.getNivel() > s.nivel())
+                .mapToInt(s -> ReglasSubtema.pildorasParaNivel(pildora.getNivel(), deNivel(s.activas(), 1),
+                        deNivel(s.activas(), 2)) - s.leidas())
+                .findFirst().orElse(0);
     }
 
     /** Lo guardado de cada subtema, por su id. */

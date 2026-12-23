@@ -57,7 +57,7 @@ public class BucleService {
     private PildorasHechasService hechasService;
 
     @Autowired
-    private CandadoService candadoService;
+    private SubtemasService subtemasService;
 
     @Autowired
     private ResumenPildoraService resumenService;
@@ -87,8 +87,8 @@ public class BucleService {
             return null;
         }
 
-        Set<Integer> cerradas = candadoService.cerradas(
-                hechasService.progreso(usuario.getUsuarioId()).hechas());
+        Set<Integer> cerradas = subtemasService.cerradas(usuario.getUsuarioId(),
+                hechasService.progreso(usuario.getUsuarioId()).leidas());
 
         // Si la categoría sorteada sale vacía se prueba la siguiente, y el
         // sorteo se repite sobre las que quedan: el peso sigue mandando en el
