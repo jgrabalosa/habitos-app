@@ -1,10 +1,12 @@
 package com.norday.conocimiento.service;
 
 import com.norday.conocimiento.model.AvisoConocimiento;
-import com.norday.conocimiento.model.CalculoRacha;
 import com.norday.conocimiento.model.ParametrosConocimiento;
+import com.norday.conocimiento.model.Pildora;
+import com.norday.conocimiento.model.UsuarioPildora;
 import com.norday.conocimiento.repository.IAvisoConocimientoDAO;
 import com.norday.conocimiento.repository.ILecturaPildoraDAO;
+import com.norday.conocimiento.repository.IUsuarioPildoraDAO;
 import com.norday.conocimiento.repository.IUsuarioRetoDAO;
 import com.norday.core.model.AppNorday;
 import com.norday.core.model.Usuario;
@@ -31,9 +33,11 @@ import java.util.Set;
 
 /**
  * El aviso diario de Norday Conocimiento: como mucho uno al día, a la hora que
- * el usuario eligió (en su zona), solo si ese día no ha leído ni contestado
- * nada y hay retos en la bandeja o una racha de 2 días o más. Solo al token de
- * Conocimiento. Se apunta antes de enviar: mejor perder un aviso que repetirlo.
+ * el usuario eligió (en su zona), solo si ese día no ha leído nada y ha leído
+ * algo en los últimos 14. Habla de lo que tiene por leer o, si no hay, de un
+ * subtema del que le quedan por conseguir; sin ninguna de las dos cosas, calla.
+ * Solo al token de Conocimiento. Se apunta antes de enviar: mejor perder un
+ * aviso que repetirlo. Con los retos encendidos, los pendientes van primero.
  * Reglas en docs/Logicas/03, «Aviso de Conocimiento».
  *
  * El barrido no es transaccional: ninguna transacción abierta mientras se
@@ -51,6 +55,8 @@ public class AvisoConocimientoScheduler {
     @Autowired private RachaService rachaService;
     @Autowired private RelojConocimiento reloj;
     @Autowired private InterruptorRetos retos;
+    @Autowired private IUsuarioPildoraDAO usuarioPildoraDAO;
+    @Autowired private MatchService matchService;
     @Autowired private DispositivoService dispositivoService;
     @Autowired private NotificacionService notificacionService;
     @Autowired private ZonaUsuarioService zonaUsuarioService;
@@ -64,15 +70,16 @@ public class AvisoConocimientoScheduler {
     /** El barrido tal como lo vería el reloj en ese instante; los tests fijan la hora. */
     public void enviarAvisos(Instant ahora) {
         LocalDateTime ahoraUtc = LocalDateTime.ofInstant(ahora, ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
-        // Los de retos y los que han hecho algo desde hace cuatro días (dos salvados
-        // por protectores, ayer y uno por las zonas): sin repetir por id.
+        // Los de retos y los que han hecho algo en los días que valen (y uno más por
+        // las zonas): sin repetir por id. Cada uno se criba después en la suya.
         Map<Integer, Usuario> candidatos = new LinkedHashMap<>();
         if (retos.activos()) {
             for (Usuario u : usuarioRetoDAO.findUsuariosConRetosEnBandeja(ahoraUtc)) {
                 candidatos.putIfAbsent(u.getUsuarioId(), u);
             }
         }
-        LocalDate desde = LocalDateTime.ofInstant(ahora, ZoneOffset.UTC).toLocalDate().minusDays(4);
+        LocalDate desde = LocalDateTime.ofInstant(ahora, ZoneOffset.UTC).toLocalDate()
+                .minusDays(ParametrosConocimiento.DIAS_CON_AVISO + 1);
         for (Usuario u : lecturaDAO.findUsuariosConActividadDesde(desde)) {
             candidatos.putIfAbsent(u.getUsuarioId(), u);
         }
@@ -139,20 +146,8 @@ public class AvisoConocimientoScheduler {
         if (dias.contains(hoy)) {
             return false;
         }
-        long vencidos = retos.activos() ? usuarioRetoDAO.contarVencidos(id, ahoraUtc) : 0;
-        int racha = CalculoRacha.calcular(dias, hoy).dias();
-        String titulo;
-        String cuerpo;
-        if (vencidos > 0) {
-            titulo = textosService.texto("push.conocimiento.aviso.titulo", usuario);
-            cuerpo = vencidos == 1
-                    ? textosService.texto("push.conocimiento.aviso.uno", usuario)
-                    : textosService.texto("push.conocimiento.aviso.varios", usuario,
-                            (int) Math.min(vencidos, ParametrosConocimiento.RETOS_POR_SESION));
-        } else if (racha >= ParametrosConocimiento.DIAS_RACHA_PARA_AVISO) {
-            titulo = textosService.texto("push.conocimiento.aviso.racha.titulo", usuario, racha);
-            cuerpo = textosService.texto("push.conocimiento.aviso.racha", usuario);
-        } else {
+        Texto texto = texto(usuario, dias, hoy, ahoraUtc);
+        if (texto == null) {
             return false;
         }
 
@@ -160,11 +155,44 @@ public class AvisoConocimientoScheduler {
         if (!avisoService.apuntar(id, hoy)) {
             return false;
         }
-        boolean tokenInvalido = notificacionService.enviarNotificacion(token, titulo, cuerpo);
+        boolean tokenInvalido = notificacionService.enviarNotificacion(token, texto.titulo(), texto.cuerpo());
         if (tokenInvalido) {
             dispositivoService.olvidarToken(id, AppNorday.CONOCIMIENTO, token);
             return false;
         }
         return true;
+    }
+
+    private record Texto(String titulo, String cuerpo) {}
+
+    /** Qué se le dice; null si no hay nada que decirle. */
+    private Texto texto(Usuario usuario, Set<LocalDate> dias, LocalDate hoy, LocalDateTime ahoraUtc) {
+        int id = usuario.getUsuarioId();
+        long vencidos = retos.activos() ? usuarioRetoDAO.contarVencidos(id, ahoraUtc) : 0;
+        if (vencidos > 0) {
+            return new Texto(textosService.texto("push.conocimiento.aviso.titulo", usuario), vencidos == 1
+                    ? textosService.texto("push.conocimiento.aviso.uno", usuario)
+                    : textosService.texto("push.conocimiento.aviso.varios", usuario,
+                            (int) Math.min(vencidos, ParametrosConocimiento.RETOS_POR_SESION)));
+        }
+        LocalDate desde = hoy.minusDays(ParametrosConocimiento.DIAS_CON_AVISO);
+        if (dias.stream().noneMatch(d -> !d.isBefore(desde))) {
+            return null;
+        }
+        // De la que lleva más tiempo a la más nueva: la última que dijo que sí.
+        List<UsuarioPildora> porLeer = usuarioPildoraDAO.findCola(id);
+        if (!porLeer.isEmpty()) {
+            return new Texto(textosService.texto("push.conocimiento.aviso.porleer.titulo", usuario,
+                    porLeer.get(porLeer.size() - 1).getPildora().getTitulo()),
+                    textosService.texto("push.conocimiento.aviso.porleer", usuario));
+        }
+        // Las que le pueden salir vienen barajadas: cada día, un subtema u otro.
+        List<Pildora> elegibles = matchService.elegibles(usuario);
+        if (elegibles.isEmpty()) {
+            return null;
+        }
+        return new Texto(textosService.texto("push.conocimiento.aviso.subtema.titulo", usuario,
+                elegibles.get(0).getTemario().getTitulo()),
+                textosService.texto("push.conocimiento.aviso.subtema", usuario));
     }
 }
