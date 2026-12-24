@@ -417,8 +417,9 @@ Lo que concede logros, monedas o XP sin cambiar un hábito bloquea solo al usuar
 | `ProductoService`: comprar, usar, gastar una unidad, otorgar, otorgar la identidad elegida, asegurar la identidad, equipar y desequipar | gasto, regalos, XP de la comida, logros de identidad |
 | `UsuarioService.actualizarPerfil` (transaccional) y `loginConGoogle` con un usuario que ya existe | `BIENVENIDO`, `LOGIN_GOOGLE` |
 | `SesionEnfoqueService.guardar` (el alta de una sesión de Norday Focus) | premio de la sesión, XP, logros de Focus y de fase |
-| `LecturaService.registrar` (terminar una píldora) y `RespuestaService.responder` (contestar un reto) de Norday Conocimiento | monedas y XP de la lectura y de la respuesta, con su tope diario |
-| `BandejaService.bandeja`, solo cuando hay más de 8 retos vencidos (la regla de la ausencia) | nada: reparte `vence_en`; bloquea para que dos móviles no lo repartan a la vez |
+| `LecturaService.registrar` (terminar una píldora) y `RespuestaService.responder` (contestar un reto) de Norday Conocimiento | monedas y XP de la lectura y de la respuesta, con su tope diario, y logros, también los de las medallas |
+| `PildoraService` (por leer, «No», «Deshacer», guardar), `TemasService.guardar` y `AvisoConocimientoService` (guardar el aviso y apuntarlo) de Norday Conocimiento | nada: bloquean para que dos toques a la vez no creen dos filas |
+| `BandejaService.bandeja`, solo con los retos encendidos y más de 8 vencidos (la regla de la ausencia) | nada: reparte `vence_en`; bloquea para que dos móviles no lo repartan a la vez |
 
 **Pendiente** (fuera del encargo de bloqueos): guardan el usuario entero, leído antes y sin bloqueo, y pueden pisar lo que otro confirmó entretanto: `UsuarioService.cambiarContrasena`, `PreferenciasService.actualizar`, `OrigenInstalacionService`, `RecuperacionService` y `DispositivoService` (al escribir o quitar `usuario.fcm_token`). Por decidir: bloquear y releer o escribir solo la columna en cada uno, o `@DynamicUpdate` en `Usuario` (no cubre lo que guarda entidades sueltas, fuera de la sesión).
 
@@ -466,7 +467,7 @@ El ánimo (y el estado antiguo) sale de `CumplimientoCombinado` (motor), que jun
 
 Con una sola app, el ánimo es el suyo, sin cambios: quien solo usa Habits ve a Nori igual que antes. Para Focus: `COMPLETO` con 50 minutos o más hoy (el «día de enfoque»), `EMPEZADO` con alguna sesión hoy, `AUSENTE` con 3 días seguidos o más sin sesión antes de hoy (desde la última o, si no hay, desde el alta), la misma cuenta que Habits. Focus no escribe el día completo de la mascota (`registrarDiaCompleto`): esa fecha la guarda y la restaura la reversión de Habits.
 
-Para Conocimiento (T-322), «actividad» es un día con alguna lectura o respuesta (`RachaService.dias`) y «hoy» es el del usuario. En uso: actividad en 3 días distintos de los últimos 14, contando hoy; uso reciente: alguna en esos 14. `COMPLETO` = actividad hoy y la bandeja vacía (ningún reto vencido); `EMPEZADO` = actividad hoy con retos aún en la bandeja; `AUSENTE` = 3 días enteros o más sin actividad antes de hoy (desde el último día con actividad o, si es posterior o no hay ninguno, desde el alta); `SIN_EMPEZAR`, lo demás. Solo lee: no guarda el ánimo ni llama a `registrarDiaCompleto`. Depende solo de DAOs, `RachaService`, `RelojConocimiento` y `ZonaUsuarioService`, porque `MascotaService` depende de este puerto y `PremioConocimientoService` de `MascotaService`.
+Para Conocimiento (T-322), «actividad» es un día con alguna lectura o respuesta (`RachaService.dias`) y «hoy» es el del usuario. En uso: actividad en 3 días distintos de los últimos 14, contando hoy; uso reciente: alguna en esos 14. `COMPLETO` = actividad hoy y la bandeja vacía (ningún reto vencido; con los retos apagados, basta la actividad); `EMPEZADO` = actividad hoy con retos aún en la bandeja; `AUSENTE` = 3 días enteros o más sin actividad antes de hoy (desde el último día con actividad o, si es posterior o no hay ninguno, desde el alta); `SIN_EMPEZAR`, lo demás. Solo lee: no guarda el ánimo ni llama a `registrarDiaCompleto`. Depende solo de DAOs, `RachaService`, `RelojConocimiento` y `ZonaUsuarioService`, porque `MascotaService` depende de este puerto y `PremioConocimientoService` de `MascotaService`.
 
 ### `animosSiguientes`: el ánimo de los próximos 7 días
 
@@ -542,12 +543,14 @@ Todos cuentan **días hechos de un mismo hábito**: se concede cuando el hábito
 | `RACHA_85` | Recta final | Medio | 100 | Completar un mismo hábito 85 veces |
 | `RACHA_90` | Casi cien | Difícil | 250 | Completar un mismo hábito 90 veces |
 | `RACHA_100` | Maestro de la constancia | Difícil | 250 | Completar un mismo hábito 100 veces |
+| `RACHA_150` | Ciento cincuenta | Difícil | 250 | Completar un mismo hábito 150 veces |
+| `RACHA_200` | Doscientas | Difícil | 250 | Completar un mismo hábito 200 veces |
+| `RACHA_250` | Doscientas cincuenta | Difícil | 250 | Completar un mismo hábito 250 veces |
+| `RACHA_300` | Trescientas | Difícil | 250 | Completar un mismo hábito 300 veces |
 | `RACHA_365` | Leyenda | Difícil | 250 | Completar un mismo hábito 365 veces |
 | `RACHA_RECUPERADA` | Resiliencia | Medio | 100 | Vuelve a un hábito después de unos días sin hacerlo |
 
 `RACHA_RECUPERADA` se concede cuando un completado es una vuelta al hábito (`CalculoPremio.esUnaVuelta`): en un diario, tras al menos 3 días seguidos sin hacerlo; en un semanal, tras una semana entera sin ninguna sesión. Se gana una sola vez.
-
-Los umbrales de constancia son 3, 7, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 100 y 365 días hechos.
 
 #### Ritmo
 
@@ -609,12 +612,14 @@ Hay **9 logros** genéricos del motor (`CatalogoGamificacionInitializer`):
 
 - **43 logros específicos de Hábitos**
 - **21 logros específicos de Focus**
-- **26 logros específicos de Conocimiento** (ver `docs/funcionamiento/conocimiento.md`)
+- **26 logros específicos de Conocimiento** (ver `docs/funcionamiento/conocimiento.md`), 16 activos mientras los retos estén apagados
 - **9 logros genéricos del motor**
-- **99 logros activos en el catálogo actual**: Habits ve 52 (los suyos y los genéricos), Focus 30 y Conocimiento 35
-- **Monedas que reparten en total**: Habits 5850, Focus 2600, Conocimiento 2600 y los genéricos 1200
+- **99 logros fijos, 89 activos hoy**: Habits ve 52 (los suyos y los genéricos), Focus 30 y Conocimiento 25 (35 con los retos encendidos)
+- **Monedas que reparten en total**: Habits 5850, Focus 2600, Conocimiento 2600 (con los retos encendidos) y los genéricos 1200
 
-Cifras contadas contra el código (22-dic-2026): las entradas de `LOGROS` de `LogrosHabitosInitializer`, `LogrosEnfoqueInitializer` y `LogrosConocimientoInitializer`, y las activas de `CatalogoGamificacionInitializer`. Las cuentas anteriores (39 y 7) se habían quedado cortas: faltaban `RACHA_150`…`RACHA_365` y los dos `RECETARIO_*`.
+Aparte van las medallas de los subtemas de Conocimiento (`CONO_SUBTEMA_…`, hasta cuatro y 650 monedas por subtema): salen del contenido, así que su número no está en el código.
+
+Cifras contadas contra el código (24-dic-2026): las entradas de `LOGROS` de `LogrosHabitosInitializer`, `LogrosEnfoqueInitializer` y `LogrosConocimientoInitializer` (menos las diez de `DE_RETOS`), y las activas de `CatalogoGamificacionInitializer`.
 
 Los logros genéricos que salen de la lista del inicializador se desactivan en el siguiente arranque. El número puede cambiar si se añaden o retiran entradas.
 
@@ -695,7 +700,7 @@ Al conseguir una identidad mediante producto, el sistema deriva el logro corresp
 
 ## Notificaciones
 
-Hay tres envíos programados: los **recordatorios** de cada hábito (los pone el usuario), los **avisos de la app** (los manda la app, ver la sección siguiente) y el **aviso diario de Conocimiento**.
+Hay tres envíos programados: los **recordatorios** de cada hábito (los pone el usuario), los **avisos de la app** (los manda la app, ver la sección siguiente) y el **aviso diario de Conocimiento** (sección «Aviso de Conocimiento»). Los recordatorios:
 
 - **Qué hábitos**: solo los activos (no los que están en pausa) con recordatorio activado y una hora elegida.
 - **Cuándo**: cada 5 minutos. La hora del hábito se redondea hacia arriba al múltiplo de 5 minutos siguiente, y se compara con la ventana de 5 minutos en curso en la hora local del dueño del hábito.
@@ -704,9 +709,7 @@ Hay tres envíos programados: los **recordatorios** de cada hábito (los pone el
 - **A qué token**: al de Norday Habits del usuario (`usuario_dispositivo` con `app_id = 'habitos'`), nunca al de otra app del ecosistema. Si no tiene, no se envía nada. Si FCM da el token por dado de baja (`UNREGISTERED`), se borra, solo si sigue siendo ese: si la app ya ha registrado otro, se queda el nuevo.
 - **Al cerrar sesión**: la app quita su token (`POST /api/usuarios/{id}/fcm-token/quitar`, con el token en el cuerpo y la cabecera `X-Norday-App`), **solo si sigue siendo el de ese móvil**, con la misma regla que el barrido (`DispositivoService.olvidarToken`): si la cuenta ya tiene el token de otro móvil, se queda. Solo el de esa app; en Habits, también la columna de transición. Responde 204 tanto si lo quita como si no. Sin red, el token se queda en el backend hasta que FCM lo dé por dado de baja.
 
-El aviso de racha en peligro (`NotificadorRachaEnPeligro`), que estaba sin programar, se retiró con la racha (T-150).
-
-Hay un tercer envío programado, el **aviso diario de Norday Conocimiento** (sección «Aviso de Conocimiento», más abajo). Ningún otro envío programado existe en el backend.
+El aviso de racha en peligro (`NotificadorRachaEnPeligro`), que estaba sin programar, se retiró con la racha (T-150). Ningún otro envío programado existe en el backend.
 
 ---
 

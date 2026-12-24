@@ -10,13 +10,13 @@ El backend de Norday está organizado en módulos:
 
 - `norday-motor`: cuentas, autenticación, preferencias, gamificación, versión mínima por aplicación y funcionalidades compartidas del ecosistema.
 - `habitos`: hábitos, registros, ritmo, pausas, logros específicos de hábitos y notificaciones relacionadas.
-- `conocimiento`: ramas (categorías), temarios, píldoras con sus tarjetas y retos, fuentes, preferencias, valoraciones, lecturas, repaso espaciado y respuestas.
+- `conocimiento`: ramas (categorías), temarios, píldoras con sus tarjetas y retos, fuentes, lo de cada usuario con cada temario, valoraciones, lecturas, repaso espaciado, respuestas y aviso diario.
 - `enfoque`: sesiones de concentración de Norday Focus.
 - `norday-server`: aplicación Spring Boot que integra y expone los módulos.
 
 La cuenta de usuario y la gamificación son compartidas por las aplicaciones del ecosistema.
 
-Este documento cubre el motor, el dominio de Norday Habits y las sesiones de Norday Focus (`enfoque`). De Norday Conocimiento describe las tablas del producto mínimo (V38-V41, apartado «Norday Conocimiento»); las de V4 y V5 (`Categoria`, `Pildora`, `PildoraCategoria`, `UsuarioPildora`, `UsuarioCategoriaPreferencia` y `ValoracionPildora`) se describen en su propio módulo, en `conocimiento/src/main/java/com/norday/conocimiento/model/`.
+Este documento cubre el motor, el dominio de Norday Habits y las sesiones de Norday Focus (`enfoque`). De Norday Conocimiento describe lo que trae de la V38 a la V54 (apartado «Norday Conocimiento»); las tablas de V4 y V5 (`Categoria`, `Pildora`, `PildoraCategoria`, `UsuarioPildora`, `UsuarioCategoriaPreferencia` y `ValoracionPildora`) se describen en su propio módulo, en `conocimiento/src/main/java/com/norday/conocimiento/model/`. `UsuarioCategoriaPreferencia` ya no la escribe nadie (T-373): se conserva, se exporta y se borra con la cuenta.
 
 ---
 
@@ -223,7 +223,7 @@ Sin clave ajena a `usuario`: no se borra con la cuenta ni se exporta. Ver `docs/
 
 ### AvisoApp
 
-Tabla `aviso_app`, del módulo `habitos` (migración V32). El registro de los avisos que la app ha mandado a un usuario: una fila por aviso enviado. Servirá al barrido de avisos para respetar el tope semanal y no repetir texto; esta tabla todavía no la escribe nadie en producción.
+Tabla `aviso_app`, del módulo `habitos` (migración V32). El registro de los avisos que la app ha mandado a un usuario: una fila por aviso enviado. La escribe `AvisosAppScheduler`, que con ella respeta el tope semanal, no repite texto y se retira solo (ver «Avisos de la app» en `03-calculos-y-logica.md`).
 
 - `id`: clave primaria.
 - `usuario_id`: obligatoria, clave ajena a `usuario` (`FK_aviso_app_usuario`), sin borrado en cascada.
@@ -265,9 +265,9 @@ El resultado del aporte se apunta con precedencia: `PENDIENTE` lo acepta todo; d
 
 Deshacer en Norday Habits el registro que creó una sesión no toca la sesión: sus columnas `*_aportad*` se quedan como estaban (limitación conocida, ver 03).
 
-### Norday Conocimiento (V38-V41, V52 y V53)
+### Norday Conocimiento (V38-V41 y V52-V54)
 
-Tablas del módulo `conocimiento` para el producto mínimo. El contenido (`temario`, `fuente`, `pildora_fuente`, `pildora_autor`, `pildora_tarjeta`, `reto`, `reto_opcion` y las columnas nuevas de `pildora`) llega del repo `norday_conocimiento_contenido` por un importador que actualiza por `codigo`, nunca por id, y que **retira, nunca borra**: lo que sale del repo pasa a `activo`/`activa = false`, porque las filas de los usuarios siguen apuntando a ello. Las tablas por usuario (`lectura_pildora`, `usuario_reto` y `respuesta_reto`) cuelgan de `usuario` con FK `NOT NULL` y sin cascada.
+Tablas del módulo `conocimiento`. El contenido (`temario`, `fuente`, `pildora_fuente`, `pildora_autor`, `pildora_tarjeta`, `reto`, `reto_opcion` y las columnas nuevas de `pildora`) llega del repositorio privado del contenido por un importador que actualiza por `codigo`, nunca por id, y que **retira, nunca borra**: lo que sale del repo pasa a `activo`/`activa = false`, porque las filas de los usuarios siguen apuntando a ello. Las tablas por usuario (`lectura_pildora`, `usuario_reto` y `respuesta_reto`) cuelgan de `usuario` con FK `NOT NULL` y sin cascada.
 
 **`temario`** (V38). Un recorrido ordenado dentro de una rama.
 
@@ -283,7 +283,7 @@ Tablas del módulo `conocimiento` para el producto mínimo. El contenido (`temar
 **Columnas nuevas de `pildora`** (V38).
 
 - `codigo`: hasta 100 caracteres, único (`UK_pildora_codigo`). Admite nulo solo porque se añadió a una tabla existente; toda píldora importada lo trae.
-- `temario_id` (FK `FK_pildora_temario`) y `orden_temario`: nulos en las píldoras sueltas, que solo salen en el match. Índice (`temario_id`, `orden_temario`). El par no es único a propósito: al reordenar un temario se incumpliría a mitad del cambio; lo comprueban `validar.py` y `LectorContenido`.
+- `temario_id` (FK `FK_pildora_temario`) y `orden_temario`: nulos en las píldoras sueltas, que desde T-369 no salen ni en Match ni en la Biblioteca. Índice (`temario_id`, `orden_temario`). El par no es único a propósito: al reordenar un temario se incumpliría a mitad del cambio; lo comprueban `validar.py` y `LectorContenido`.
 - `nivel` y `version`: obligatorios, por defecto 1. `version` sube con cada cambio de texto en el repo; no es un `@Version` de JPA.
 - `licencia`: hasta 30 caracteres, sin valor por defecto: la declara el repo.
 - `tipo`: obligatorio, `CONCEPTO` (una tesis con 2-4 ideas de varios autores) o `HILO` (un tramo del hilo de un autor); por defecto `CONCEPTO`, que es lo que son las píldoras de V4. `hilo` (100): solo en las de hilo, de qué libro y capítulo sale; las de un mismo hilo van seguidas en su temario por `orden_temario`.
@@ -310,7 +310,7 @@ Tablas del módulo `conocimiento` para el producto mínimo. El contenido (`temar
 - `premio_monedas`, `premio_xp` (por defecto 0), `premio_logros` (1000, códigos separados por comas) y `premio_tope`: lo que pagó la lectura, como en `sesion_enfoque`.
 - Índice (`usuario_id`, `dia`).
 
-**`usuario_reto`** (V40). El estado del repaso espaciado (FSRS) de cada reto para cada usuario; se crea al leer la píldora.
+**`usuario_reto`** (V40). El estado del repaso espaciado (FSRS) de cada reto para cada usuario; se crea al leer la píldora, solo con los retos encendidos (hoy, apagados: `docs/funcionamiento/conocimiento.md`).
 
 - `usuario_id` y `reto_id`: obligatorias, con FK; el par es único (`UK_usuario_reto`).
 - `estabilidad` y `dificultad`: `DOUBLE PRECISION`, por defecto 0. Con `repasos = 0` (todavía sin responder) valen 0 y no significan nada.
@@ -319,13 +319,13 @@ Tablas del módulo `conocimiento` para el producto mínimo. El contenido (`temar
 
 **`respuesta_reto`** (V40). Una fila por respuesta: `usuario_id` y `reto_id` (FK), `clave` (UUID único, `UK_respuesta_reto_clave`), `opcion` (desde 0), `acierto` (se guarda porque el reto puede cambiar), `dia`, `respondida_en` (UTC) y las mismas columnas `premio_*` que la lectura. Índice (`usuario_id`, `dia`).
 
-`usuario_pildora.estado` gana `EN_COLA` (match a la derecha) y `LEIDA` (lectura terminada); es un `VARCHAR(30)` sin CHECK (V4); V38 quita, si existe, el CHECK que lleva una tabla generada por Hibernate.
+`usuario_pildora.estado` gana `EN_COLA` (por leer) y `LEIDA` (lectura terminada); es un `VARCHAR(30)` sin CHECK (V4); V38 quita, si existe, el CHECK que lleva una tabla generada por Hibernate.
 
 **V52.** `usuario_pildora.guardada` (`BOOLEAN NOT NULL DEFAULT FALSE`): guardar deja de ser un estado, para que terminar una lectura no saque la píldora de «Guardadas». Los estados que quedan son `DESCARTADA`, `VISTA`, `EN_COLA` y `LEIDA`; las filas `GUARDADA` de antes pasan a `VISTA` con `guardada = true`. Que una píldora esté leída sale de `lectura_pildora`, no del estado.
 
 **V53.** `pildora_tarjeta.visual_animado` (`TEXT NULL`): la animación opcional de la tarjeta (el JSON de Lottie, tal cual), siempre junto a `visual_svg`. El tipo `PREGUNTA` no necesita cambio: `tipo` es `VARCHAR(20)` sin CHECK (V39).
 
-**`aviso_conocimiento`** (V52). El aviso diario de los retos; sin fila vale lo de salida (activo, 20:00).
+**`aviso_conocimiento`** (V52). El aviso diario; sin fila vale lo de salida (activo, 20:00).
 
 - `usuario_id`: clave primaria y FK a `usuario` (`FK_aviso_conocimiento_usuario`, sin `ON DELETE CASCADE`: la borra `LimpiadorConocimiento`).
 - `activo` (`BOOLEAN`, por defecto verdadero), `hora` (`TIME`, hora local del usuario, por defecto `20:00`) y `ultimo_aviso` (`DATE` en la zona del usuario; nulo si ninguno).
@@ -337,7 +337,9 @@ Tablas del módulo `conocimiento` para el producto mínimo. El contenido (`temar
 - `apagado` (`BOOLEAN`, por defecto falso): no quiere que le salga en Match. Se guarda lo apagado, no lo encendido.
 - `nivel_abierto` (`INTEGER`, por defecto 1, de 1 a 3) y `medallas` (`INTEGER`, por defecto 0, de 0 a 4): solo suben; vale el mayor entre lo guardado y lo que sale de contar.
 
-**`lectura_pildora`, columnas de V54.** `medallas` (`VARCHAR(10)`, nulo si ninguna): los cuartos que ganó esa lectura, separados por comas. `abrio_nivel` (`BOOLEAN NOT NULL`, por defecto falso): si esa lectura abrió un nivel. Sirven para que un reintento con la misma clave conteste lo mismo.
+**`lectura_pildora`, columnas de V54.** `medallas` (`VARCHAR(10)`, nulo si ninguna): los cuartos que ganó esa lectura, separados por comas. `abrio_nivel` (`BOOLEAN NOT NULL`, por defecto falso): si con esa lectura han salido píldoras nuevas. Sirven para que un reintento con la misma clave conteste lo mismo.
+
+La V54 pasa además a `EN_COLA` las guardadas sin leer (`VISTA` y `guardada`, sin ninguna lectura): guardar una sin leer la deja por leer.
 
 ### Versión mínima (VersionApp)
 
@@ -355,16 +357,11 @@ Se cambian a mano con un `UPDATE`, sin compilar ni reiniciar. El orden es siempr
 
 Es el catálogo de logros: código, nombre, descripción, categoría, nivel, puntos, icono y `origenApp`. Un logro del catálogo no pertenece a ningún usuario.
 
-`serie` (`varchar(30)`), `escalon` (`int`) y `medalla` (`varchar(10)`), todas nulas (V47): de las series de medallas (bronce, plata, oro, diamante). Nada las llena todavía.
+`serie` (`varchar(30)`), `escalon` (`int`) y `medalla` (`varchar(10)`), nulas en un logro suelto (V47): de las series de medallas (bronce, plata, oro, diamante). Las llenan los inicializadores de cada app; ver «Series de logros» en `docs/funcionamiento/catalogos.md`.
 
-Existen dos grandes grupos:
+`origenApp` dice de quién es: nulo, del motor (genérico, de todas las apps); `habitos`, `enfoque` o `conocimiento`, de esa app. Los de las medallas de los subtemas de Conocimiento (`CONO_SUBTEMA_…`) salen del contenido, no de una lista escrita.
 
-1. logros genéricos del motor/ecosistema;
-2. logros específicos del dominio de hábitos.
-
-Los logros específicos de hábitos utilizan `origenApp = "habitos"`.
-
-Los logros de constancia tienen códigos `RACHA_*`. Esos códigos no cambian, pero ya no miden rachas: `RACHA_3`, `RACHA_7`, `RACHA_10`… hasta `RACHA_365` cuentan las veces que se completa un mismo hábito. Los umbrales son 3, 7, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 100 y 365. `RACHA_RECUPERADA` se concede al volver a un hábito después de unos días sin hacerlo.
+Los logros de constancia tienen códigos `RACHA_*`. Esos códigos no cambian, pero ya no miden rachas: `RACHA_3`, `RACHA_7`, `RACHA_10`… hasta `RACHA_365` cuentan las veces que se completa un mismo hábito. Los umbrales son 3, 7, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 100, 150, 200, 250, 300 y 365. `RACHA_RECUPERADA` se concede al volver a un hábito después de unos días sin hacerlo.
 
 Los logros de ritmo (`RITMO_BUENO`, `RITMO_FUERTE`, `RITMO_IMPARABLE`, `RITMO_GENERAL_FUERTE`, `RITMO_TODOS` y `RITMO_VUELTA`) se conceden al leer la pantalla de Hoy, porque el ritmo se mueve al cerrar el día o la semana y no al marcar.
 
@@ -405,7 +402,7 @@ Los productos pueden estar relacionados con:
 
 `fecha_alta` (`date`, nula, V36): día (UTC) en que se dio de alta el producto; la pone sola el `@PrePersist` de `Producto`. Nula = de antes de que existiera el campo (no se rellenó) y nunca cuenta como novedad. Viaja al catálogo como `fechaAlta`. Ver `docs/funcionamiento/catalogos.md`.
 
-`categoria` de los objetos del cuarto (V46, T-111d): la casilla donde se coloca, en minúscula (`alfombra`, `planta`, `lampara_leer`; las de antes — `Suelo`, `Izquierda`, `Rincon`, `Arriba` — y los fondos `Fondo` ya no existen). La V46 pasó los seis objetos vigentes a su casilla y las filas de `usuario_equipado` a la casilla nueva; lo puesto en un sitio que desaparece (y el bonsái cuando choca con otra planta) deja de estar puesto sin quitárselo al usuario. Ver `docs/funcionamiento/categorias.md` y `docs/funcionamiento/catalogos.md`.
+`categoria` de los objetos del cuarto (V46, T-111d): la casilla donde se coloca, en minúscula (`alfombra`, `cama`, `lampara_leer`…). Cuáles hay y qué hizo la V46 con lo puesto en los sitios de antes, en `docs/funcionamiento/catalogos.md`.
 
 ### Oferta
 
@@ -467,6 +464,8 @@ Usuario
  ├── 1:N ── LecturaPildora ── N:1 ── Pildora
  ├── 1:N ── UsuarioReto ── N:1 ── Reto
  ├── 1:N ── RespuestaReto ── N:1 ── Reto
+ ├── 1:N ── UsuarioTemario (una por subtema) ── N:1 ── Temario
+ ├── 1:1 ── AvisoConocimiento
  ├── 1:N ── UsuarioLogro ── N:1 ── Logro
  ├── 1:N ── UsuarioMoneda
  ├── 1:N ── UsuarioProducto ── N:1 ── Producto ── 1:N ── Oferta
@@ -534,9 +533,9 @@ La exportación de datos se organiza mediante los exportadores correspondientes 
 
 El exportador de notificaciones (`ExportadorDispositivos`, sección `notificaciones`) dice en qué apps tiene el usuario un token registrado y desde cuándo (`app`, `actualizadoEn`), sin el token, como tampoco sale `usuario.fcm_token`.
 
-Las sesiones de Norday Focus las borra `LimpiadorEnfoque` (la tabla solo cuelga de `usuario`) y las exporta `ExportadorEnfoque` (sección `enfoque`: `inicioUtc`, `duracionSeg`, `duracionObjetivoMin`, `estado`, `dia`, `minutos`, `destinoTipo`, `destinoId`, `aporteEstado`, `aporteMotivo`, `minutosAportados`, `monedasAportadas`, `xpAportada`, `logrosAportados`, `premioMonedas`, `premioXp`, `premioLogros` y `creadoEn`; sin la clave). Los minutos que una sesión llevó a un hábito son registros del hábito: los borra y exporta el módulo de hábitos.
+Las sesiones de Norday Focus las borra `LimpiadorEnfoque` (la tabla solo cuelga de `usuario`) y las exporta `ExportadorEnfoque` (sección `enfoque`: `inicioUtc`, `duracionSeg`, `duracionObjetivoMin`, `estado`, `dia`, `minutos`, `destinoTipo`, `destinoId`, `categoria`, `modo`, `valoracion`, `nota`, `aporteEstado`, `aporteMotivo`, `minutosAportados`, `monedasAportadas`, `xpAportada`, `logrosAportados`, `premioMonedas`, `premioXp`, `premioLogros` y `creadoEn`; sin la clave). Los minutos que una sesión llevó a un hábito son registros del hábito: los borra y exporta el módulo de hábitos.
 
-Lo de Norday Conocimiento lo borra `LimpiadorConocimiento` (estado de píldoras, preferencias, valoraciones, lecturas, repasos, respuestas y, desde V52, el aviso; todas solo cuelgan de `usuario` y del contenido, que no se toca) y lo exporta `ExportadorConocimiento` (sección `conocimiento`: `pildoras` con su `guardada`, `preferenciasCategorias`, `valoraciones`, `lecturas`, `repasos`, `respuestas` y `aviso`; sin las claves, el contenido completo ni las opciones de los retos).
+Lo de Norday Conocimiento lo borra `LimpiadorConocimiento` (estado de píldoras, preferencias, valoraciones, lecturas, repasos, respuestas, desde V52, el aviso y, desde V54, lo de cada subtema; todas solo cuelgan de `usuario` y del contenido, que no se toca) y lo exporta `ExportadorConocimiento` (sección `conocimiento`: `pildoras` con su `guardada`, `preferenciasCategorias`, `valoraciones`, `lecturas`, `repasos`, `respuestas`, `aviso` y `subtemas`; sin las claves, el contenido completo ni las opciones de los retos).
 
 ---
 
@@ -578,6 +577,7 @@ Esto es especialmente relevante para:
 - Un registro pertenece a un hábito.
 - Una clave del cliente identifica como mucho un registro (`clave_cliente` es único en `registro`).
 - Una clave de sesión identifica como mucho una sesión de enfoque (`clave` es único en `sesion_enfoque`). Las sesiones de un usuario no se solapan (lo comprueba el servicio al guardarlas).
+- Un usuario tiene como mucho una fila por subtema (`usuario_id`, `temario_id` es único en `usuario_temario`), y su nivel y sus medallas nunca bajan.
 - Una clave identifica como mucho una lectura (`clave` es único en `lectura_pildora`) y como mucho una respuesta (`clave` es único en `respuesta_reto`). Un usuario tiene como mucho un repaso por reto (`usuario_id`, `reto_id` es único en `usuario_reto`).
 - El contenido de Norday Conocimiento se identifica por su `codigo` (único en `temario`, `fuente`, `pildora` y `reto`) y no se borra: se retira con `activo`/`activa = false`.
 - El ritmo de un hábito es una sola fila (`habito_ref` es único). Completar o deshacer no lo escribe: se calcula al leer desde su ancla.

@@ -5,8 +5,10 @@ Los diagramas se separan por responsabilidad para mantener la legibilidad:
 **Norday Focus y los puertos del motor**, la **arquitectura de módulos** y los
 **flujos** de un completado, de una sesión de Focus y de deshacer.
 
-> Los diagramas representan clases que existen en el código de `main`.
-> No incluyen estructuras futuras ni clases retiradas. Los atributos son los
+> Los diagramas representan clases que existen en el código. De Norday
+> Conocimiento solo está su lugar en la arquitectura: sus tablas, en
+> `04-modelo-entidad-relacion.md`, y sus reglas, en
+> `docs/funcionamiento/conocimiento.md`. No incluyen estructuras futuras ni clases retiradas. Los atributos son los
 > campos de cada entidad; se omiten algunos que no aportan a la lectura
 > (UTM, contraseña, recordatorio).
 
@@ -185,6 +187,9 @@ classDiagram
         -String icono
         -boolean activo
         -String origenApp
+        -String serie
+        -Integer escalon
+        -String medalla
     }
 
     class UsuarioLogro {
@@ -245,9 +250,9 @@ classDiagram
     Usuario "1" --> "0..1" Mascota
 ```
 
-- `origenApp` distingue el catálogo de cada app: `null` es del motor, y los
-  logros y productos de hábitos (incluida la `PAUSA_HABITO`) llevan
-  `habitos`.
+- `origenApp` distingue el catálogo de cada app: `null` es del motor, y lo de
+  cada app lleva la suya (`habitos`, también en la `PAUSA_HABITO`; `enfoque`;
+  `conocimiento`).
 - `UsuarioMoneda` es un libro de sólo añadir: el saldo es la suma de los
   movimientos, y deshacer compensa con un movimiento de signo contrario.
 - La mascota **no guarda nivel ni fase**: el nivel sale de `experiencia` y la
@@ -361,6 +366,9 @@ classDiagram
     class DestinoMinutosHabitos
 
     class CumplimientoDiarioHabitos
+    class CumplimientoDiarioEnfoque
+    class CumplimientoDiarioConocimiento
+    class CumplimientoCombinado
 
     class SesionEnfoqueService {
         -List~DestinoMinutos~ destinos
@@ -415,6 +423,8 @@ classDiagram
 
     DestinoMinutos <|.. DestinoMinutosHabitos
     CumplimientoDiarioPort <|.. CumplimientoDiarioHabitos
+    CumplimientoDiarioPort <|.. CumplimientoDiarioEnfoque
+    CumplimientoDiarioPort <|.. CumplimientoDiarioConocimiento
     DestinoMinutos ..> DestinoDisponible
     DestinoMinutos ..> ResultadoAporte
     DestinoMinutos ..> ProgresoDestino
@@ -424,13 +434,15 @@ classDiagram
     SesionEnfoque ..> EstadoSesion
     SesionEnfoque ..> EstadoAporte
     DestinoMinutosHabitos --> RegistroService : completar(origen ENFOQUE)
-    MascotaService --> CumplimientoDiarioPort
+    MascotaService --> CumplimientoCombinado
+    CumplimientoCombinado --> CumplimientoDiarioPort : junta las apps en uso
 ```
 
 - **Los puertos viven en el motor** (`gamificacion.service`, y los records en
   `gamificacion.model`) y los implementa el dominio que sabe responder:
-  `DestinoMinutosHabitos` y `CumplimientoDiarioHabitos`, en `habitos`.
-  `DestinoMinutosHabitos` es el destino de tipo `habito`.
+  `DestinoMinutosHabitos` en `habitos`, y un `CumplimientoDiario…` en cada
+  dominio, que `CumplimientoCombinado` junta. Los demás puertos, en
+  `docs/funcionamiento/paquetes-y-modulos.md`. `DestinoMinutosHabitos` es el destino de tipo `habito`.
   `enfoque` no conoce los hábitos ni `habitos` conoce las sesiones: Spring
   le da a `SesionEnfoqueService` todos los destinos como
   `List<DestinoMinutos>`, y elige por `tipo()`.
@@ -455,23 +467,26 @@ flowchart TD
     Conocimiento --> Motor
     Enfoque --> Motor
 
-    Motor --> Core[core: cuenta, auth, email, dispositivos, versión mínima]
+    Motor --> Core[core: cuenta, auth, email, dispositivos, categorías, versión mínima]
     Motor --> Gamificacion[gamificacion: monedas, logros, tienda, mascota]
-    Gamificacion --> Puertos[puertos: DestinoMinutos, CumplimientoDiarioPort]
+    Gamificacion --> Puertos[puertos: DestinoMinutos, CumplimientoDiarioPort, ProgresoSeriesPort]
 
-    Habitos --> HabitosCore[Hábitos, objetivos y categorías]
+    Habitos --> HabitosCore[Hábitos y objetivos]
     Habitos --> Registros[Registros, hitos y ritmo]
-    Habitos --> Adaptadores[DestinoMinutosHabitos, CumplimientoDiarioHabitos]
+    Habitos --> Adaptadores[DestinoMinutosHabitos, CumplimientoDiarioHabitos, ProgresoSeriesHabitos]
     Adaptadores -. implementan .-> Puertos
 
-    Conocimiento --> Pildoras[Rutas, píldoras y lecturas]
-    Conocimiento --> Retos[Retos, bandeja, racha y aviso]
+    Conocimiento --> Pildoras[Temas y subtemas, Match, Biblioteca y lecturas]
+    Conocimiento --> Medallas[Medallas de cada subtema, racha y aviso]
+    Conocimiento --> Retos[Retos y bandeja, apagados]
     Conocimiento --> Contenido[Importador del contenido]
-    Conocimiento --> AdaptadorCono[CumplimientoDiarioConocimiento]
+    Conocimiento --> AdaptadorCono[CumplimientoDiarioConocimiento, ProgresoSeriesConocimiento]
     AdaptadorCono -. implementa .-> Puertos
 
     Enfoque --> Sesiones[Sesiones, resumen e historial]
     Sesiones -. usan .-> Puertos
+    Enfoque --> AdaptadorEnfoque[CumplimientoDiarioEnfoque, ProgresoSeriesEnfoque]
+    AdaptadorEnfoque -. implementa .-> Puertos
 ```
 
 `norday-server` es el único ejecutable y cuelga de los tres dominios; cada
