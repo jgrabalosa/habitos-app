@@ -65,9 +65,8 @@ Staging primero, siempre. Tres reglas sin excepción:
 - **Se anota el commit** que se va a compilar, con `git --no-pager log -1`.
 
 Staging compila una rama concreta sin rama local, con el HEAD suelto en el
-commit del remoto. **Compila `main`** (desde el 15-dic-2026, tras la salida
-de la 2.0; del 1 al 15-dic compiló la rama de prueba `wip-prueba-1dic`). Para
-probar otra rama, la misma receta con su nombre, y después de vuelta a `main`:
+commit del remoto. Lo normal es `main`; para probar otra rama, la misma receta con
+su nombre, y después de vuelta a `main`. Cuál tiene hoy, en «Dónde está cada uno»:
 
 ```bash
 cd /opt/norday-backend-staging
@@ -117,8 +116,8 @@ VPS hacen falta dos cosas:
 
 Las píldoras se cargan con `importar-contenido` (qué hace, en
 `docs/funcionamiento/contenido-conocimiento.md`), **después** de desplegar, con el
-servicio en marcha y desde su carpeta. Sin ellas la app no tiene ramas y no deja
-entrar. La carpeta del contenido (un repositorio privado) se copia entera a
+servicio en marcha y desde su carpeta. Sin ellas la app no tiene nada que enseñar.
+La carpeta del contenido (un repositorio privado) se copia entera a
 `/root/contenido`, borrando antes la que hubiera: lo que sobre de una copia vieja
 se importaría también. En staging:
 
@@ -133,9 +132,9 @@ backup hecho, desde `/opt/norday-backend` y sin el `--spring.profiles.active`.
 
 **La primera vez, antes de importar,** se borran las tres ramas (`FILOSOFIA`,
 `HISTORIA`, `CIENCIA`) y las seis píldoras de prueba sin `codigo` que se metieron
-a mano en su día: el importador no las toca, y la app enseñaría Filosofía repetida
-y píldoras vacías en Match. En producción siguen (mirado el 22-dic-2026: nadie las
-ha leído ni las tiene en sus preferencias).
+a mano en su día: el importador no las toca. Con la V54 ya no se verían (Match y la
+Biblioteca solo miran píldoras con ruta), pero sobran. En producción siguen (mirado
+el 22-dic-2026: nadie las ha leído ni las tiene en sus preferencias).
 
 ## Cómo se comprueba que arrancó
 
@@ -195,58 +194,40 @@ LB_BD=habitos_db_staging`. Al acabar, `rm -r /root/linea-base`.
 
 ## Dónde está cada uno
 
-_Al día el 21-dic-2026._
+_Al día el 24-dic-2026._
 
 | | Commit | Migración | Desde |
 |---|---|---|---|
 | Producción | `6447763` | V51 | 20-dic-2026, 20:39 (Habits 2.1 y Focus) |
-| Staging | `bf1f9d6` | V51 | 20-dic-2026, 19:01 (el mismo código; solo cambian `.md`) |
+| Staging | `a805cf1` (rama `wip-conocimiento`) | V53 | sin apuntar; el commit es del 22-dic-2026, 20:03 |
 
-`main` solo añade documentación sobre `6447763`. **Pendiente de desplegar:**
-Norday Conocimiento (rama `wip-conocimiento`), con la **V52** (guardar aparte del
-estado, el aviso diario) y la **V53** (las animaciones); después de desplegarlo
-se importa el contenido (arriba). La siguiente migración libre es la V54. **Con la
-V50 aplicada no se vuelve a un jar anterior, ni con la V52**: si algo falla, se arregla hacia delante o se
-restaura un backup (`docs/backups.md`).
+`main` solo añade documentación sobre `6447763`. **Pendiente de desplegar:** Norday
+Conocimiento, que está en `wip-conocimiento`:
+
+| Migración | Qué trae | Staging | Producción |
+|---|---|---|---|
+| V52 | guardar aparte del estado, el aviso diario | sí | no |
+| V53 | las animaciones de las tarjetas | sí | no |
+| V54 | `usuario_temario` y lo ganado en cada lectura; guardar una sin leer la deja por leer | **no** | no |
+
+- **La V54 va a la vez que una APK nueva de Norday Conocimiento.** Su código quita
+  `/hoy`, `/rutas`, `/cola`, `/categorias`, `/preferencias` y las listas viejas de
+  `/pildoras`: la APK de prueba instalada deja de funcionar. A Norday Habits y Norday
+  Focus no les cambia nada de eso.
+- Después de desplegar se importa el contenido (arriba).
+- A producción, por `main` y con el sí de Quim.
+- La siguiente migración libre es la V55.
+
+**Con la V50 aplicada no se vuelve a un jar anterior, ni con la V52, ni con la V54**
+(uno anterior no borra `usuario_temario`, y la baja de quien tenga filas ahí fallaría):
+si algo falla, se arregla hacia delante o se restaura un backup (`docs/backups.md`).
 
 `version_app` en producción (21-dic-2026): `habitos`, mínima 13 y recomendada
 14; `enfoque` y `conocimiento`, mínima 1.
 
-La salida de la V50 y la V51 (20-dic-2026), la de la 2.0 (V34 a V49) y los
-despliegues conjuntos anteriores, con sus pasos y su vuelta atrás, están en la
-historia de git de este fichero.
-
-## Las prendas de Nori (N-13): antes de desplegar y al volver atrás
-
-`CatalogoGamificacionInitializer` siembra las cuatro prendas
-(`PRENDA_GORRO_LANA`, `PRENDA_BUFANDA`, `PRENDA_GORRO_NOEL`,
-`PRENDA_TRAJE_NOEL`) con su oferta en el primer arranque que las vea. La
-oferta empieza el día anterior al del despliegue, en UTC: **desde ese día
-las compra cualquier app con el core 0.56.0** (los testers incluidos). En
-producción, desplegar el día de la salida.
-
-**Antes de desplegar**, en staging y en producción (usuario `postgres`, en
-el VPS): una prenda que ya exista no se toca, así que si alguna se metió a
-mano (sin `version_minima_core`, sin colección, con otro precio o inactiva)
-se quedaría así.
-
-```sql
-SELECT producto_id, codigo, activo, origen_app, coleccion, version_minima_core, precio
-FROM producto WHERE codigo LIKE 'PRENDA_%';
-SELECT o.* FROM oferta o JOIN producto p ON p.producto_id = o.producto_id
-WHERE p.codigo LIKE 'PRENDA_%';
-```
-
-Lo esperado antes del primer despliegue: ninguna fila.
-
-**Volver a un jar anterior a N-13 retira las prendas para siempre.** Ese jar
-no las tiene en su lista y las pone `activo = false` al arrancar; al volver a
-avanzar, el jar nuevo ve que existen y no las reactiva. Si pasa, justo
-después de arrancar otra vez el jar nuevo:
-
-```sql
-UPDATE producto SET activo = true WHERE codigo LIKE 'PRENDA_%';
-```
+La salida de la V50 y la V51 (20-dic-2026), la de la 2.0 (V34 a V49), la de las
+prendas de Nori y los despliegues conjuntos anteriores, con sus pasos y su vuelta
+atrás, están en la historia de git de este fichero.
 
 ## El arte de las prendas: `/arte/` en Caddy
 
@@ -412,9 +393,9 @@ más `request_body max_size 1MB`, el log de acceso y el `reverse_proxy`.
 La `Content-Security-Policy` va en un bloque aparte con matcher
 (`@estaticos`), no en el `header *`: se aplica sólo a `/`,
 `/index.html`, `/privacidad.html` y `/eliminar-cuenta.html`. En las
-respuestas JSON de la API no pinta nada. Está en los tres bloques
-(`api.norday.app`, `staging-api.norday.app` y, desde el 3-nov-2026,
-`norday.app`), porque los tres sirven los mismos estáticos.
+respuestas JSON de la API no pinta nada. Está en los dos bloques de backend
+(`api.norday.app` y `staging-api.norday.app`), que sirven los mismos estáticos.
+`norday.app` tiene la suya, en el repo `norday-web` («La web en `norday.app`»).
 
 **Estuvo documentada desde el 12-sep-2026 pero no aplicada.** El cambio
 de aquel día no llegó a guardarse: `Caddyfile.antes-csp` y
@@ -437,7 +418,7 @@ El valor exacto que se sirve hoy (desde el 2-dic-2026):
 en ningún estático ni ningún atributo `onclick`. El de la landing vive en
 `js/landing.js` y el de las páginas legales en `js/legal.js`.
 
-**Cloudflare Web Analytics (T-110, 2-dic-2026).** Las tres páginas
+**Cloudflare Web Analytics (T-110, 2-dic-2026).** Las tres páginas de `static/`
 llevan, justo antes de `</body>`, el fragmento de Cloudflare que cuenta
 las visitas sin cookies: un `<script type='module'>` que carga
 `https://static.cloudflareinsights.com/beacon.min.js` y manda cada visita
@@ -461,8 +442,7 @@ de `default-src 'none'`. Las directivas no se deducen de la prosa: se
 derivan de lo que las páginas cargan de verdad, mirando los `src=`,
 `href=` y `url(` de cada fichero.
 
-`img-src 'self'` cubre el favicon, los iconos de `/img/`, Nori
-(`img/nori/*.webp`), la insignia de Google Play y el QR. `connect-src`
+`img-src 'self'` cubre el favicon y todo lo de `/img/`. `connect-src`
 solo hace falta para Cloudflare: ni `js/landing.js` ni `js/legal.js`
 hacen `fetch` ni `XMLHttpRequest`.
 
@@ -477,8 +457,8 @@ se ve ahí y en ningún otro sitio. En la pestaña Red, `beacon.min.js`
 con 200 y `cdn-cgi/rum` con 204 (si hay un bloqueador de anuncios, no
 salen: desactivarlo en esa página).
 
-`default-src 'none'` implica que **cualquier cosa nueva que se añada a la
-landing —un iframe, un vídeo, una fuente de otro origen— se bloqueará en
+`default-src 'none'` implica que **cualquier cosa nueva que se añada a esas
+páginas —un iframe, un vídeo, una fuente de otro origen— se bloqueará en
 silencio** hasta que se actualice esta cabecera.
 
 `X-Content-Type-Options` y `X-Frame-Options` las pone Spring Security, no
@@ -489,77 +469,67 @@ log como root, y entonces el servicio, que corre como `caddy`, no puede
 abrirlo y el `reload` falla. Comprobar el propietario del log antes de
 recargar.
 
-## La web en `norday.app` (3-nov-2026)
+## La web en `norday.app` (desde el 23-dic-2026, en `norday-web`)
 
-La landing y las dos páginas legales viven en
-`norday-server/src/main/resources/static/` y las sirve el backend de
-producción, empaquetadas en el jar. No hay otra copia: se despliegan con
-el backend.
+**La web ya no sale de este repo.** Desde el 23-dic-2026 a las 09:16 la sirve Caddy
+como ficheros, desde `/var/www/norday-web`, con lo que hay en el repositorio público
+[`norday-web`](https://github.com/jgrabalosa/norday-web) (`main`, `f6c8717`). Ni pasa
+por Spring ni se despliega con el backend.
 
-`norday.app` es la dirección pública de la web. Su bloque de Caddy lo
-resuelve todo dentro de un `route`, en este orden:
+- **Publicarla** (en el VPS, como `root`, con los cambios ya en `main`): los comandos,
+  en el `README.md` de ese repo. Es `tools/servir/publicar.sh <commit>`: comprueba lo
+  que publica y, si algo falla, lo deja como estaba.
+- **Su bloque de Caddy** está versionado allí (`tools/servir/norday.app.caddy`): los
+  enlaces cortos (`/ig`, `/web`, `/qr`, `/invitar`…), `/linkedin` y `/iphone` (desde
+  `/var/www/norday-enlaces`), su CSP y su 404. Aquí no se repite. La API no sale por
+  `norday.app`.
+- **`norday.app/privacidad.html` y `/eliminar-cuenta.html`** son un 301 a las de
+  `api.norday.app`.
+- La propiedad de Google Search Console es la del dominio, verificada por un registro
+  TXT en Cloudflare: no se borra.
 
-1. Los enlaces cortos (`/ig`, `/threads`, `/web`, `/qr`, `/descargar`…):
-   un `redir` 302 a la ficha de Google Play con sus UTM. `/web` es la
-   insignia de la landing y `/qr`, su QR. Desde el 15-nov-2026, también
-   `/invitar`, el enlace que comparte la app al invitar a un amigo:
-   `referrer=utm_source%3Dcompartir%26utm_medium%3Dapp%26utm_campaign%3Dinvitar`,
-   y a `/iphone` si llega desde un iPhone.
-2. `/linkedin`: una página propia, servida desde `/var/www/norday-enlaces`.
-   Desde el 15-nov-2026, `/robots.txt` y `/sitemap.xml` salen de la misma
-   carpeta, con un `handle @seo`, para Google Search Console (la propiedad
-   de dominio `norday.app`, verificada por un registro TXT en Cloudflare
-   que no se borra). Así no se añaden rutas al `permitAll` del backend.
-3. La web: `reverse_proxy` al backend de producción **sólo** para `/`,
-   `/index.html`, `/privacidad.html`, `/eliminar-cuenta.html`,
-   `/favicon.ico`, `/img/*` y `/js/*`. La API no sale por `norday.app`.
-4. Todo lo demás: `redir *` a Google Play.
+**La landing de `static/` está jubilada, pero sigue dentro del jar**, y no se borra sin
+mirar antes dos cosas de `publicar.sh`: `--volver` la vuelve a enseñar en `norday.app`,
+y cada publicación pide al backend (`localhost:8080`) las imágenes o letras que usen
+`/linkedin` y `/iphone` y no estén en la web nueva.
 
-`api.norday.app/` y `/index.html` redirigen con un 301 a
-`https://norday.app/`. `api.norday.app/privacidad.html` y
-`/eliminar-cuenta.html` se siguen sirviendo ahí, porque son las
-direcciones dadas de alta en Google Play Console: no se cambian sin
-cambiarlas antes en la consola. `og:url` y `og:image` de la landing
-apuntan a `norday.app`.
+### Lo que sigue saliendo del backend
 
-**Datos estructurados (T-010).** La landing lleva en el `<head>` un único
-bloque JSON-LD (`SoftwareApplication`, `Person` y `FAQPage`) para buscadores.
-Las preguntas del bloque y las visibles de «Preguntas» van juntas: si se
-cambia una, hay que cambiar la otra, y `LandingDatosEstructuradosTest` falla si no.
+- **Las dos páginas legales que valen**: `api.norday.app/privacidad.html` y
+  `/eliminar-cuenta.html`. Son las direcciones dadas de alta en Google Play Console y
+  las que enlazan la web y las apps: no se cambian sin cambiarlas antes en la consola.
+  Se despliegan con el backend.
+- `api.norday.app/` y `/index.html` redirigen con un 301 a `https://norday.app/`.
+- `staging-api.norday.app/` sigue enseñando la landing vieja.
 
-**La web pasa al backend sin la cabecera `Origin`.** El navegador pide
+**Los estáticos pasan al backend sin la cabecera `Origin`.** El navegador pide
 siempre las letras de `@font-face` en modo CORS, con `Origin`, aunque
 sean del mismo origen. Spring tiene su propia lista de orígenes CORS
 (`SecurityConfig`: `http://localhost:8080` y `https://api.norday.app`) y
 responde **403** a cualquier otro, sin mirar si la petición es del mismo
-sitio. Por eso, en los tres bloques (`norday.app`, `api.norday.app` y
-`staging-api.norday.app`), las rutas de la web van a un `handle @web`
-con `reverse_proxy … { header_up -Origin }`, y el resto (la API) va por
+sitio. Por eso, en los dos bloques (`api.norday.app` y `staging-api.norday.app`),
+las rutas de los estáticos van a un `handle @web` con
+`reverse_proxy … { header_up -Origin }`, y el resto (la API) va por
 otro `handle` sin tocar. En `api.norday.app`, además, un `handle @raiz`
 hace la redirección de `/` y `/index.html`.
 
-Si alguien quita el `header_up -Origin`, la web se ve con las letras
+Si alguien quita el `header_up -Origin`, las páginas se ven con las letras
 del sistema y la consola del navegador enseña los 403. La CSP no tiene
 nada que ver. Tampoco se arregla añadiendo orígenes al CORS de Spring:
 eso abriría la API, con credenciales, a peticiones desde esas webs.
-Se descubrió el 3-nov-2026 al desplegar la web.
+Se descubrió el 3-nov-2026.
 
-Comprobación después de cualquier cambio:
+Comprobación después de cualquier cambio (las de la web las hace `publicar.sh`):
 
-    curl -sI https://norday.app/ | grep -i -E "^HTTP|content-security-policy"
-    curl -s -o /dev/null -w "%{http_code}\n" -H "Origin: https://norday.app" https://norday.app/img/fuentes/Manrope-Regular.woff2
-    curl -sI https://norday.app/api/habitos | grep -i -E "^HTTP|^location"
     curl -sI https://api.norday.app/ | grep -i -E "^HTTP|^location"
-    curl -sI https://api.norday.app/privacidad.html | grep -i "^HTTP"
-    curl -sI https://norday.app/robots.txt | grep -i "^HTTP"
-    curl -sI https://norday.app/sitemap.xml | grep -i "^HTTP"
-    curl -sI https://norday.app/invitar | grep -i -E "^HTTP|^location"
+    curl -sI https://api.norday.app/privacidad.html | grep -i -E "^HTTP|content-security-policy"
+    curl -sI https://api.norday.app/eliminar-cuenta.html | grep -i "^HTTP"
+    curl -s -o /dev/null -w "%{http_code}\n" -H "Origin: https://staging-api.norday.app" https://staging-api.norday.app/img/fuentes/Manrope-Regular.woff2
+    curl -sI https://norday.app/privacidad.html | grep -i -E "^HTTP|^location"
 
-La primera, 200 con la CSP; la de la letra, 200 (un 403 es que falta el
-`header_up -Origin`); la de `/api/habitos`, 302 a Google Play (la API no
-sale por `norday.app`); la de `api.norday.app/`, 301 a
-`https://norday.app/`; la de `privacidad.html`, 200; `robots.txt` y
-`sitemap.xml`, 200; y `/invitar`, 302 a Google Play con su `referrer`.
+La primera, 301 a `https://norday.app/`; las dos páginas legales, 200, con la CSP; la
+de la letra, 200 (un 403 es que falta el `header_up -Origin`); y la última, 301 a la de
+`api.norday.app`.
 
 ## Staging en `staging-api.norday.app` (14-sep-2026)
 
@@ -594,8 +564,7 @@ intentos tienen límite por dominio.
 ### Staging es público, y se asume
 
 A los siete segundos de emitirse el certificado, un rastreador
-(`ForestEngine`, 167.172.43.159) ya había pedido `/favicon.ico` al
-subdominio. No es una filtración: cada certificado que emite Let's Encrypt se
+(`ForestEngine`) ya había pedido `/favicon.ico` al subdominio. No es una filtración: cada certificado que emite Let's Encrypt se
 publica en los registros de Certificate Transparency, y hay bots que los leen
 en tiempo real.
 
@@ -642,11 +611,12 @@ en `/var/log/caddy/staging-access.log`, que sólo escribe el bloque nuevo.
     curl -s -o /dev/null -w "%{http_code}\n" https://staging-api.norday.app/api/habitos
     tail -3 /var/log/caddy/staging-access.log
 
-Esperado: 200, 200, 401 (403 antes del 25-sep-2026), y las tres peticiones
-en el log de staging.
+Esperado: 301 (a la web), 200, 401 (403 antes del 25-sep-2026), y las dos de staging
+en su log.
 **Producción se comprueba primero**, antes de mirar el subdominio nuevo.
 
 ### Respaldo
 
-Las copias `Caddyfile.antes-*` se borraron el 25-sep-2026, con staging
-sirviendo sin incidencias desde el 14-sep.
+Las copias `Caddyfile.antes-*` de entonces se borraron el 25-sep-2026, con staging
+sirviendo sin incidencias desde el 14-sep. **`Caddyfile.antes-web-nueva` no se
+borra:** la usa `publicar.sh --volver`.

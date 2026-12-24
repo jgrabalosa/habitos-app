@@ -100,8 +100,8 @@ grep -rnE "\b(Habito|Registro|Racha)\w*" norday-motor/src/main/java
   aporta su bundle (`ProveedorMensajes`). Base en español; idiomas `es`, `en`, `pt`.
 - **Cliente:** el único cliente es la app móvil, incluida la APK ya instalada.
   Un cambio de DTO de entrada la rompe; un `null` es «sin cambio».
-- **La web antigua no se toca:** en `static/` sólo la landing y las páginas
-  legales. Sin rutas nuevas en `permitAll`, sin JavaScript en línea (CSP).
+- **La web no está aquí** (`norday-web`): de `static/` solo valen las dos páginas
+  legales; la landing, jubilada. Sin rutas nuevas en `permitAll` ni JavaScript en línea.
 
 ## Antes de tocar…, lee…
 
@@ -114,12 +114,12 @@ por fichero):
 - Antes de tocar el registro, el login o `proveedor_auth`, lee
   `docs/funcionamiento/cuenta-invitado.md`.
 - Antes de tocar `UsuarioService.eliminarCuenta`, `ExportacionDatosService`,
-  cualquier `Limpiador*` / `Exportador*` o `ComoNosConociste*` (la respuesta va
-  sin usuario), lee `docs/funcionamiento/datos-de-usuario.md`.
+  un `Limpiador*`, `Exportador*` o `Fusionador*`, o `ComoNosConociste*` (la
+  respuesta va sin usuario), lee `docs/funcionamiento/datos-de-usuario.md`.
 - Antes de tocar `DispositivoService`, `AppNorday`, `fcm-token` o cualquier envío
   push, lee `docs/funcionamiento/notificaciones.md`.
-- Antes de tocar `conocimiento` (lecturas, bandeja, rutas, errores con motivo),
-  lee `docs/funcionamiento/conocimiento.md`.
+- Antes de tocar `conocimiento` (temas, Match, Biblioteca, lecturas, medallas,
+  retos, errores con motivo), lee `docs/funcionamiento/conocimiento.md`.
 - Antes de tocar `conocimiento/.../contenido` (`LectorContenido`, el formato de
   la carpeta de contenido, sus dibujos y animaciones), lee
   `docs/funcionamiento/contenido-conocimiento.md`.
@@ -146,9 +146,9 @@ por fichero):
   reglas de negocio, o de cambiar un DTO, lee
   `docs/funcionamiento/lecciones-persistencia-y-servicios.md`.
 - Antes de desplegar, verificar contra staging o trabajar con otros agentes, lee
-  `docs/funcionamiento/lecciones-operacion.md`.
+  `docs/despliegue.md` y `docs/funcionamiento/lecciones-operacion.md`.
 
-La lista de los demás documentos, en el [`README.md`](README.md).
+Los demás (cálculos, modelo, diagramas, backups, decisiones…), en el [`README.md`](README.md).
 
 ## Estilo de trabajo con el usuario
 
