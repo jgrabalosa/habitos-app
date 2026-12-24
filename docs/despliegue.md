@@ -194,12 +194,12 @@ LB_BD=habitos_db_staging`. Al acabar, `rm -r /root/linea-base`.
 
 ## Dónde está cada uno
 
-_Al día el 24-dic-2026._
+_Al día el 25-dic-2026._
 
 | | Commit | Migración | Desde |
 |---|---|---|---|
 | Producción | `6447763` | V51 | 20-dic-2026, 20:39 (Habits 2.1 y Focus) |
-| Staging | `a805cf1` (rama `wip-conocimiento`) | V53 | sin apuntar; el commit es del 22-dic-2026, 20:03 |
+| Staging | `a805cf1` (rama `wip-conocimiento`) | V53 | 23-dic-2026, 10:11 |
 
 `main` solo añade documentación sobre `6447763`. **Pendiente de desplegar:** Norday
 Conocimiento, que está en `wip-conocimiento`:
