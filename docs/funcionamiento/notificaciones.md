@@ -26,7 +26,6 @@ mismo móvil tienen dos. Cada usuario tiene una fila por app en
   con el token de `habitos` para poder volver al jar anterior a V24, y
   `DispositivoService` la lee como reserva para `habitos` cuando no hay
   fila. Admite 255 caracteres y la tabla 4096: un token más largo va solo a
-  la tabla y deja la columna a null. Ningún envío la lee directamente. Volver al jar anterior solo es
-  seguro mientras Norday Focus no esté publicada, y al volver a avanzar hay
-  que resincronizar (SQL en `docs/despliegue.md`). No se quita hasta que no
-  haga falta volver atrás.
+  la tabla y deja la columna a null. Ningún envío la lee directamente. Desde la V50
+  ya no se vuelve a un jar tan antiguo (`docs/despliegue.md`): hoy solo sirve de
+  reserva para quien aún no tenga fila.

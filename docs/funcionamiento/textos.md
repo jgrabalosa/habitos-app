@@ -29,9 +29,8 @@ ella) y `CorreoBienvenidaService.enviar(usuario, app)` elige las claves:
 `email.bienvenida.*` para Habits (bundle `habitos`) y `<app>.email.bienvenida.*`
 para las demás (`enfoque.email.bienvenida.*`, bundle `enfoque`;
 `conocimiento.email.bienvenida.*`, bundle `conocimiento`, desde T-343). Una app
-sin correo propio (sin `<app>.email.bienvenida.asunto`; hoy ninguna de las
-tres) manda el de Habits. `BundlesMensajesTest` mira los bundles de los cuatro módulos
-(`core`, `habitos`, `enfoque` y, desde T-316, `conocimiento`). El nombre de la app de la cabecera de la plantilla es la clave
+sin correo propio (sin `<app>.email.bienvenida.asunto`; hoy las tres lo tienen)
+manda el de Habits. El nombre de la app de la cabecera de la plantilla es la clave
 `marca` (antes iba «Norday Habits» fijo en el HTML). `TextosService.existe`
 dice si hay una clave (el `MessageSource` devuelve la propia clave si no). Un texto
 nuevo de la plantilla es un marcador nuevo y una clave en los tres idiomas.
@@ -53,9 +52,9 @@ conceptualmente su módulo. En ejecución da igual: el jar los une en un
 único classpath.
 
 De ahí que `BundlesMensajesTest` viva en `norday-server` y no en
-`norday-motor`: comprueba los bundles de `core`, `habitos` y `enfoque` (que
-cada idioma traduzca exactamente las claves del base, y que el motor no
-lleve textos de una app), y que cada motivo de rechazo de un aporte
+`norday-motor`: comprueba los bundles de los cuatro módulos (que cada idioma
+traduzca exactamente las claves del base, y que el motor no lleve textos de una
+app), y que cada motivo de rechazo de un aporte
 (`DestinoMinutosHabitos.MOTIVOS` y los de `MotivosEnfoque`) tenga texto en
 el bundle de quien lo pone y quepa en `sesion_enfoque.aporte_motivo` (40).
 `norday-server` es el único módulo que ve todos. Un test que cruce
