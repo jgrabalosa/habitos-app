@@ -20,7 +20,7 @@ Se utiliza principalmente para:
 Linux en casa:
 
 ```text
-quim@192.168.1.135
+quim@<ip-del-servidor>
 ```
 
 Funciones actuales:
@@ -270,7 +270,7 @@ sudo shutdown now
 Acceso actual desde la red local:
 
 ```bash
-ssh quim@192.168.1.135
+ssh quim@<ip-del-servidor>
 ```
 
 La configuración de seguridad SSH definitiva queda pendiente de auditoría.

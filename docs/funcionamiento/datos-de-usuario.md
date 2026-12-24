@@ -9,13 +9,12 @@ Declara la interfaz `LimpiadorDatosUsuario` (en `core.service`), Spring
 recolecta todas sus implementaciones en un `List<LimpiadorDatosUsuario>`,
 se recorren, y solo después se borra el `Usuario`.
 
-Implementaciones actuales, siete:
+Implementaciones actuales, ocho:
 
 - `LimpiadorHabitos` — primero el registro de avisos de la app (`aviso_app`,
   que solo cuelga del usuario); luego, por cada hábito, el libro de hitos (`hito_pagado`),
   las reversiones, los registros, los ritmos y el historial de
-  objetivos (`habito_objetivo`); luego los hábitos; luego las categorías
-  propias. El libro de hitos va antes que los registros porque también
+  objetivos (`habito_objetivo`); luego los hábitos. El libro de hitos va antes que los registros porque también
   apunta a ellos.
 - `LimpiadorGamificacion` — el recetario (`comida_probada`, apunta a usuario y
   producto), logros, monedas, lo puesto (`usuario_equipado`)
@@ -52,8 +51,8 @@ Las cuentas de invitado abandonadas se borran solas a los 90 días sin abrirse
 
 El tercer contrato del mismo patrón: `FusionadorDatosUsuario` (en
 `core.service`), uno por módulo (`FusionadorHabitos`, `FusionadorGamificacion`,
-`FusionadorConocimiento`, `FusionadorDispositivos`, `FusionadorEnfoque` y
-`FusionadorUsoApp`), que `UsuarioService.juntarInvitado` recorre antes de borrar
+`FusionadorConocimiento`, `FusionadorDispositivos`, `FusionadorEnfoque`,
+`FusionadorCategorias` y `FusionadorUsoApp`), que `UsuarioService.juntarInvitado` recorre antes de borrar
 al invitado. **Un módulo nuevo que guarde datos colgando de `Usuario` aporta
 su limpiador, su exportador y su fusionador** (`JuntarInvitadoTest` falla si
 falta el fusionador). Las reglas, en `cuenta-invitado.md`, «Juntar».
@@ -84,9 +83,6 @@ o alta); `enfoque` para quien tenga sesiones (`MIN`/`MAX` de `dia`) y
 **Lectura.** `GET /api/usuarios/{id}/apps` (solo el propio usuario, 403 si no)
 → `[{"app", "primerUso", "ultimoUso"}]`, por `primer_uso`.
 
-La V47 añade además `logro.serie`, `escalon` y `medalla` (de las series de
-medallas), vacías hasta T-121b.
-
 ## «¿Cómo nos conociste?» (`respuesta_como_conocio`, V51): no es un dato del usuario
 
 D-132 (19-dic-2026). La pregunta de un toque al final de la bienvenida de
@@ -110,14 +106,13 @@ tests la hace Hibernate).
 `ExportacionDatosService.exportar(id)` tampoco conoce las tablas de cada
 módulo. La interfaz `ExportadorDatosUsuario` vive en `core.service` y
 Spring recolecta sus implementaciones igual que con los limpiadores:
-`ExportadorGamificacion`, `ExportadorHabitos`, `ExportadorConocimiento`,
-`ExportadorHabitos` (incluye `avisosApp`, el registro de avisos enviados),
+`ExportadorGamificacion`, `ExportadorConocimiento` (también lo de cada subtema,
+V54), `ExportadorHabitos` (incluye `avisosApp`, el registro de avisos enviados),
 `ExportadorDispositivos` (en qué apps hay token y desde cuándo; nunca el
 token, como tampoco sale `usuario.fcm_token`) y `ExportadorEnfoque` (sección
 `enfoque`: las sesiones, sin la clave y con el nombre de su categoría, su modo,
 su valoración y su nota). Las categorías propias, también las archivadas,
-salen en `ExportadorHabitos` (`categoriasPropias`, con `archivada`).
-
+salen en `ExportadorHabitos` (`categoriasPropias`, con `archivada`). El sexto es
 `ExportadorUsoApp` (sección `usoApps`: de cada app, `app`, `primerUso` y
 `ultimoUso`).
 
@@ -126,6 +121,5 @@ autenticado es el dueño y devuelve el JSON con `Content-Disposition`. Es la
 portabilidad del RGPD (art. 20) y está prometida en la política de
 privacidad.
 
-**Un módulo nuevo que guarde datos del usuario aporta dos cosas: su
-limpiador y su exportador.** Si solo aporta el limpiador, la exportación
-mentirá por omisión.
+**Un módulo nuevo que solo aporte el limpiador deja una exportación que miente
+por omisión.**

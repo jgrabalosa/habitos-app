@@ -1,17 +1,40 @@
-# Norday Conocimiento: los cimientos (T-316, V52)
+# Norday Conocimiento: cómo funciona el backend
 
-Una página que las tarjetas siguientes (T-317 a T-320) irán ampliando.
+Módulo `conocimiento`, en `/api/conocimiento`. El contenido y su importador, en
+`contenido-conocimiento.md`; las tablas, en `docs/Logicas/04-modelo-entidad-relacion.md`;
+qué está desplegado, en `docs/despliegue.md`.
+
+| Endpoint | Qué es |
+|---|---|
+| `GET` y `PUT /temas` | «Tus temas» |
+| `GET /match` | las siguientes píldoras que se enseñan |
+| `GET /biblioteca` | la colección entera |
+| `GET /pildoras/{id}` | abrir una píldora: lo único que da el contenido |
+| `POST` y `DELETE /pildoras/{id}/cola` | por leer y quitarla de ahí |
+| `POST` y `DELETE /pildoras/{id}/descartar` | «No» y «Deshacer» |
+| `PUT /pildoras/{id}/guardar`, `POST /pildoras/{id}/valoracion` | guardar y valorar (la app aún no valora) |
+| `POST /lecturas` | terminar una lectura |
+| `GET /bandeja`, `POST /retos/{id}/respuestas` | los retos, hoy apagados |
+| `GET` y `PUT /aviso` | el aviso diario |
 
 ## Los números, en un sitio
 
-`ParametrosConocimiento` (`conocimiento/.../model/`): el freno (`LIMITE_ATRASADOS`
-= 5 retos atrasados, y `DIAS_SIN_FRENO` = 3 días de uso en los que no actúa), lo que enseña la bandeja de una vez y lo que se deja por
-día tras una ausencia (`RETOS_POR_SESION` = 8), a cuántos días de la lectura
-vence cada reto (`DIAS_RETOS` = 1, 7, 21), lo que pagan una lectura (5 monedas, 1 XP) y una
-respuesta (2 monedas; acertar añade 3 monedas y 1 XP), el tope diario (60
-monedas, 12 XP), el mínimo para abrir el nivel siguiente (3), lo más antigua
-que puede llegar una lectura (7 días, la cola sin conexión) y la hora del
-aviso por defecto (20:00). Ningún otro fichero lleva estos números.
+`ParametrosConocimiento` (`conocimiento/.../model/`). Ningún otro fichero lleva estos
+números; los de abrir niveles y ganar medallas son proporciones y están en
+`ReglasSubtema`.
+
+- **Lecturas y premio:** una lectura paga 5 monedas y 1 XP; una respuesta, 2 monedas,
+  y acertar añade 3 monedas y 1 XP; tope diario, 60 monedas y 12 XP. Una lectura puede
+  llegar hasta 7 días tarde (la cola sin conexión).
+- **Match:** 5 píldoras de una vez (`PILDORAS_POR_MATCH`).
+- **Medallas:** 50, 100, 250 y 250 monedas (`PUNTOS_MEDALLAS`).
+- **Racha:** el primer protector a los 3 días, otro cada 7 y 2 como máximo.
+- **Aviso:** a las 20:00 si no se elige otra hora, con 60 minutos de margen y hasta 14
+  días sin leer (`DIAS_CON_AVISO`).
+- **Retos:** freno con 5 atrasados (`LIMITE_ATRASADOS`), que no actúa los 3 primeros
+  días de uso (`DIAS_SIN_FRENO`); 8 en la bandeja de una vez y por día tras una
+  ausencia (`RETOS_POR_SESION`); vencen a 1, 7 y 21 días de leer (`DIAS_RETOS`).
+- **Logros y ánimo:** en su sección.
 
 ## El interruptor de los retos
 
@@ -37,16 +60,16 @@ Tema = `categoria_conocimiento` (la rama). **Subtema = `temario`** (la ruta). En
 
 Un nivel vacío no bloquea. Con menos de cuatro píldoras, las medallas que pedirían lo mismo se quedan en una, la más alta. **Lo abierto no se cierra y lo ganado no se quita:** `usuario_temario` guarda `nivel_abierto` y `medallas`, y vale el mayor entre eso y lo que salga de contar.
 
-**Cuándo se guarda `usuario_temario`:** al terminar una lectura (`LecturaService`) y al juntar un invitado con una cuenta (`FusionadorConocimiento`), las dos veces por `SubtemasService.ponerAlDia`. Mira todos los subtemas, no solo el de la lectura: al juntar pueden subir varios a la vez. Siempre con la transacción abierta y el usuario ya bloqueado (dos lecturas a la vez no dan la misma medalla; lo prueba `LecturaConcurrenteTest`), y nunca hacia abajo: solo escribe si el nivel o las medallas calculados superan a los guardados.
+**Cuándo se guarda el nivel y las medallas en `usuario_temario`** (lo apagado lo guarda «Tus temas»): al terminar una lectura (`LecturaService`), al juntar un invitado con una cuenta (`FusionadorConocimiento`) y, al arrancar, a quien tenga medallas sin su logro (`LogrosSubtemasInitializer`), siempre por `SubtemasService.ponerAlDia`. Mira todos los subtemas, no solo el de la lectura: al juntar pueden subir varios a la vez. Siempre con la transacción abierta y el usuario ya bloqueado (dos lecturas a la vez no dan la misma medalla; lo prueba `LecturaConcurrenteTest`), y nunca hacia abajo: solo escribe si el nivel o las medallas calculados superan a los guardados.
 
 ### Las medallas son logros (T-387)
 
-Cada medalla de un subtema (bronce, plata, oro y diamante) es un logro de verdad: sale en Logros, se celebra y se paga como los demás. Antes solo era el número guardado en `usuario_temario.medallas`; ese número sigue siendo la fuente y los logros van detrás.
+Cada medalla de un subtema (bronce, plata, oro y diamante) es un logro de verdad: sale en Logros, se celebra y se paga como los demás. La fuente es el número guardado en `usuario_temario.medallas`; los logros van detrás.
 
 - **El catálogo sale del contenido** (`LogrosSubtemas.ponerCatalogoAlDia`): al arrancar (`LogrosSubtemasInitializer`) y al terminar `ImportadorContenido.importar` crea los que falten (nombre «Farolas · Bronce», recortado a 100 caracteres sin cortar el metal) y pone al día nombre, descripción, monedas y escalón, que sube si el subtema crece. Los de un subtema retirado se desactivan (si vuelve, se reactivan); los ya ganados se quedan en su dueño. Repetirlo no cambia nada. Con menos de cuatro píldoras hay menos logros, como medallas en la Biblioteca (`ReglasSubtema.cuartos`).
 - **Código y serie llevan el id del subtema**, que no cambia: `CONO_SUBTEMA_12_BRONCE` (`_PLATA`, `_ORO`, `_DIAMANTE`) y serie `CONO_SUBTEMA_12`. El escalón es la cuenta de píldoras que pide cada cuarto.
-- **Monedas:** 50, 100, 250 y 250 (`ParametrosConocimiento.PUNTOS_MEDALLAS`), las mismas que las series de Habits y Focus. Van aparte de las de la lectura y, como las de cualquier logro, no gastan el tope diario. Cambiar la cifra pone al día el catálogo en el siguiente arranque; a quien ya la tenga no se le paga la diferencia.
-- **Cuándo se conceden:** en `SubtemasService.ponerAlDia`, donde ya se guardan las medallas: con la lectura, en su transacción y con el usuario bloqueado (`LogrosSubtemas.conceder`, que no da dos veces el mismo). Al juntar un invitado con una cuenta, los logros los junta el motor; lo que falte sale en la siguiente lectura.
+- **Monedas** (`ParametrosConocimiento.PUNTOS_MEDALLAS`): las mismas que las series de Habits y Focus. Van aparte de las de la lectura y, como las de cualquier logro, no gastan el tope diario. Cambiar la cifra pone al día el catálogo en el siguiente arranque; a quien ya la tenga no se le paga la diferencia.
+- **Cuándo se conceden:** en `SubtemasService.ponerAlDia`, donde ya se guardan las medallas: con la lectura, en su transacción y con el usuario bloqueado (`LogrosSubtemas.conceder`, que no da dos veces el mismo). Al juntar un invitado con una cuenta, la cuenta acaba con los de los dos y con los que salgan de sumar lo leído, una vez cada uno y sin celebrarlos.
 - **Quien ya tenía medallas** recibe sus logros en el siguiente arranque (`LogrosSubtemasInitializer`, con `findUsuariosConMedallasSinLogro` y `SubtemasService.ponerAlDiaDe`, uno a uno en su transacción), sin celebración.
 - **Campos nuevos en las respuestas (solo añadidos):** `POST /lecturas` mete los códigos en `premio.logros`, detrás de los demás (es lo que se celebra), y devuelve `logrosMedallas` junto a `medallas`, con el código de cada una (se calcula de `medallas`; un reintento contesta lo mismo, porque `premio_logros` de la fila los lleva). `GET /biblioteca` lleva `logro` en cada medalla. `GET /api/gamificacion/logros/progreso/{id}` lleva `nombre` en cada serie (null en las de siempre; el de las de subtema, el título, vía `ProgresoSeriesPort.nombres`) y una serie por subtema, con las píldoras que lleva leídas.
 
@@ -221,11 +244,11 @@ Contesta `{acierto, correcta, explicacion, premio, vuelveEnDias, pendientes, fal
 que un reto esté **contestado**, de `respuesta_reto`. Motivo: al juntar un
 invitado con una cuenta (`FusionadorConocimiento`) las lecturas y respuestas
 pasan todas, pero de la fila de estado se queda la de la cuenta, que puede no
-saber de la lectura. Por eso la cola, las elegibles, las nuevas y la biblioteca
-miran las lecturas. **Excepción:** lo que el invitado tenía **por leer**
-(`EN_COLA`) sigue por leer aunque la cuenta tuviera esa píldora apartada
-(`DESCARTADA`) o vista (`VISTA`): la fila de la cuenta pasa a `EN_COLA` con la
-fecha del invitado. Una que la cuenta ya tiene `LEIDA` no cambia.
+saber de la lectura. Por eso lo por leer, Match y la Biblioteca miran las lecturas.
+**Excepción:** lo que el invitado tenía **por leer** (`EN_COLA`) sigue por leer
+aunque la cuenta tuviera esa píldora apartada (`DESCARTADA`) o vista (`VISTA`): la
+fila de la cuenta pasa a `EN_COLA` con la fecha del invitado. Una que la cuenta ya
+tiene `LEIDA` no cambia.
 
 **Guardada** es la columna `usuario_pildora.guardada` (V52), no un estado:
 terminar de leer una píldora guardada no la saca de «Guardadas». Las `GUARDADA`
@@ -233,17 +256,14 @@ de antes quedan `VISTA` y guardada.
 
 ## Rutas y candado (T-319)
 
-Las píldoras van en **rutas** (en la base y en el código, `temario`) con
-niveles 1, 2 y 3. Ya no hay endpoint de rutas (`GET /rutas` y `/rutas/{id}`
-se quitaron en T-373): se ven como subtemas en `GET /temas`.
+Las píldoras van en **rutas** (en la base y en el código, `temario`; en pantalla,
+los subtemas) con niveles 1, 2 y 3.
 
-**El candado.** Es el de `ReglasSubtema` (ver «Temas y subtemas»), el mismo para
-todos: cuenta lo **leído de todo el subtema** (no solo del nivel anterior). El
-nivel 2 se abre con un tercio de las de nivel 1 y el 3 con la mitad de las de
-nivel 1 y 2, siempre hacia arriba (`ReglasSubtema.pildorasParaNivel`). Un nivel
-sin píldoras no bloquea y el primero siempre está abierto. Las sueltas (sin
-ruta o de una ruta retirada) no tienen candado. `SubtemasService.cerradas` y
-`SubtemasService.faltanPara` lo aplican; `CandadoService` ya no existe.
+**El candado.** Es el de `ReglasSubtema` (la tabla de «Temas y subtemas»), el mismo
+para todos: cuenta lo **leído de todo el subtema**, no solo del nivel anterior. El
+primer nivel siempre está abierto. Las sueltas (sin ruta o de una ruta retirada) no
+tienen candado, pero tampoco salen en Match ni en la Biblioteca. Lo aplican
+`SubtemasService.cerradas` y `SubtemasService.faltanPara`.
 
 - **Lo ya abierto no se cierra** (`usuario_temario.nivel_abierto`).
 - **Lo que está por leer (`EN_COLA`) se abre siempre**, aunque su nivel esté
@@ -251,8 +271,6 @@ ruta o de una ruta retirada) no tienen candado. `SubtemasService.cerradas` y
 - `faltan` (en el 409 `NIVEL_CERRADO`) es cuántas más del subtema hay que leer
   para que le salga esa píldora.
 - El texto del 409 es «Esta aún no ha salido…»: no habla de niveles.
-- `CandadoNiveles` ya no existe (T-373): el logro «Tanda completa» agrupa las
-  píldoras de la ruta por nivel y mira que todas estén hechas.
 
 ## El resumen de píldora (T-319)
 
@@ -292,18 +310,17 @@ El orden de las comprobaciones:
 eso es terminar la lectura (`LecturaService`). **Guardar una sin leer no la lee**:
 el freno y el candado miran `lectura_pildora` (y el candado, además, si está por leer).
 
-## Para leer, guardar y la biblioteca (T-320)
+## Por leer, «No», guardar y valorar
 
-- **El match** lo da `GET /match` (ver «Match»). **`POST /pildoras/{id}/match`
-  ya no existe**: entregaba el contenido sin pasar por el freno. Tampoco existen
-  `GET /pildoras/siguiente`, `/pildoras/primeras`, `/pildoras/coleccion`, `/cola`,
-  `/hoy`, `/rutas`, `/categorias` ni `/preferencias` (T-373): los sustituyen Match,
-  la Biblioteca y «Tus temas».
-- **«Por leer»** (el «Sí» de Match): `POST /pildoras/{id}/cola` (204; ya en cola o
+Las listas y pantallas de antes de Match (`/pildoras/siguiente`, `/primeras`,
+`/coleccion` y `/{id}/match`, `/cola`, `/hoy`, `/rutas`, `/categorias` y
+`/preferencias`) se quitaron en T-373 y no vuelven: el contenido solo sale por
+`GET /pildoras/{id}`.
+
+- **«Por leer»** («Leer» y «Luego» de Match): `POST /pildoras/{id}/cola` (204; ya en cola o
   leída no cambia nada; nivel cerrado, 409) y `DELETE /pildoras/{id}/cola` (204;
   cuenta como un «No» y vuelve a Match más adelante; si no estaba, nada). Repetir
-  una acción no cambia nada ni falla. **Ninguna acción suma afinidad:** ya no hay
-  afinidad por categoría.
+  una acción no cambia nada ni falla.
 - **Guardar** (`PUT /pildoras/{id}/guardar`) vale también sin haber leído. Una
   sin leer, con el nivel abierto, queda además **por leer** (`EN_COLA`): tendría
   que poder verse en alguna parte; con el nivel cerrado, `VISTA`. Una ya por leer
@@ -313,12 +330,11 @@ el freno y el candado miran `lectura_pildora` (y el candado, además, si está p
   **«Deshacer»** (`DELETE /pildoras/{id}/descartar`, 204): la deja `VISTA` con un
   descarte menos (nunca por debajo de 0); si no estaba apartada, no hace nada,
   así que repetirlo es inofensivo.
-- **La biblioteca** es `GET /biblioteca` (ver «La Biblioteca»).
 
 ## La racha
 
-`GET /api/conocimiento/hoy` ya no existe: la racha viaja en la respuesta de la
-lectura (`POST /lecturas`, ver «Terminar una lectura»). Es `RachaDTO.de`.
+Viaja en la respuesta de la lectura (`POST /lecturas`, ver «Terminar una lectura»).
+Es `RachaDTO.de`.
 
 - **La racha** no se guarda: sale de los días con alguna lectura o respuesta
   (`CalculoRacha`, `RachaService`), así que una lectura que llega tarde con su
@@ -335,8 +351,9 @@ y nada el 5, ya no queda protector y la racha vuelve a 0.
 
 ## Logros y ánimo de Nori (T-322)
 
-**Logros.** 26, con `origenApp = conocimiento` (`LogrosConocimientoInitializer`): 17 en seis
-series con medalla y 9 sueltos; 2600 monedas en total, lo mismo que los de Focus. Los mira
+**Logros.** 26 fijos, con `origenApp = conocimiento` (`LogrosConocimientoInitializer`): 17 en seis
+series con medalla y 9 sueltos; 2600 monedas en total, lo mismo que los de Focus. Los de los
+subtemas van aparte («Las medallas son logros»). Los mira
 `LogrosConocimientoService.evaluar` desde `PremioConocimientoService.pagar`, tras dar
 la XP y antes de contar los nuevos («después − antes»), así que salen en `premio.logros` (en el
 orden en que se dan) y se guardan en la fila: un reintento con la misma clave devuelve el premio
@@ -393,9 +410,8 @@ Por qué son estos: `docs/decisiones/2026-12-22-logros-conocimiento.md`.
 - **El progreso de las series** (`ProgresoSeriesConocimiento`) usa las mismas cuentas. La racha que
   enseña es la de hoy, no la mejor.
 - **Los textos de los que ya existen no se tocan al arrancar**, solo su serie: cambiar un nombre en
-  una base con datos pide migración. La app traduce por código, así que ahí no se nota. Es lo que
-  pasa con los cuatro nombres de T-373: en una base con datos el logro sigue con su texto de antes
-  y la app enseña el nuevo.
+  una base con datos pide migración. La app traduce por código, así que ahí no se nota: tras
+  T-373, en una base que ya los tenía el logro sigue con su texto de antes y la app enseña el nuevo.
 
 **Ánimo.** `CumplimientoDiarioConocimiento` es el puerto de Conocimiento para
 `CumplimientoCombinado`. «Actividad» = un día con alguna lectura o respuesta. Solo lee; no guarda
@@ -406,7 +422,7 @@ nada ni llama a `registrarDiaCompleto`. Constantes en `ParametrosConocimiento`: 
 |---|---|
 | `enUso` | actividad en 3 días distintos de los últimos 14 (contando hoy) |
 | `usoReciente` | alguna actividad en esos 14 días |
-| `comoVaHoy` | `COMPLETO`: actividad hoy y bandeja vacía; `EMPEZADO`: actividad hoy con retos aún en la bandeja; `AUSENTE`: 3 días enteros o más sin actividad antes de hoy, desde el último día con actividad o desde el alta si es posterior o no hay ninguno; `SIN_EMPEZAR`: lo demás |
+| `comoVaHoy` | `COMPLETO`: actividad hoy y bandeja vacía (o los retos apagados); `EMPEZADO`: actividad hoy con retos aún en la bandeja; `AUSENTE`: 3 días enteros o más sin actividad antes de hoy, desde el último día con actividad o desde el alta si es posterior o no hay ninguno; `SIN_EMPEZAR`: lo demás |
 | `hoyCumplido` | `comoVaHoy == COMPLETO` |
 | `comoVaLosProximosDias` | la misma cuenta de ausencia para cada día siguiente sin más actividad |
 
@@ -474,16 +490,15 @@ microsegundos; los días son los del usuario, en su zona (`ZonaUsuarioService`).
   la de «La racha» (`RachaDTO.de`). Releer no da medallas. Cada medalla es un
   logro (T-387): `logrosMedallas` trae su código y también va al final de
   `premio.logros`; sus monedas las paga el logro, no la lectura.
-
-- **Hecha** = lectura terminada + reto inmediato contestado, acierte o no
-  (`PildorasHechasService`, que sale de lecturas y respuestas). Una leída sin
-  contestarlo es `FALTA_RETO`; sin reto inmediato, `HECHA` con leerla.
+- **Hecha** (con los retos encendidos; apagados, leída es hecha) = lectura
+  terminada + reto inmediato contestado, acierte o no (`PildorasHechasService`, que
+  sale de lecturas y respuestas). Una leída sin contestarlo es `FALTA_RETO`; sin reto inmediato, `HECHA` con leerla.
   `retoInmediato` nunca lleva la opción correcta.
 - **El día es el de la lectura**, no el del envío: `leidaUtc` puede ser de hasta
   7 días atrás (si no, 400 `LECTURA_ANTIGUA`) y una hora futura se toma como
   ahora. El día es el de la zona del usuario (`RelojConocimiento.diaDe`).
-- **Los retos**: el inmediato vence a la hora de la lectura y no va nunca a la
-  bandeja; los demás, en su orden, al empezar el día 1, 7 y 21 desde la lectura
+- **Los retos** (solo encendidos): el inmediato vence a la hora de la lectura y no va
+  nunca a la bandeja; los demás, en su orden, al empezar el día 1, 7 y 21 desde la lectura
   (`DIAS_RETOS`; con más de tres, el último se repite). `diasRetos` dice a
   cuántos días vuelve cada uno que se ha creado (`[]` si ninguno, también al
   releer). El puesto lo gasta también el reto que el usuario ya tiene: uno nuevo

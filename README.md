@@ -4,20 +4,21 @@ Backend del ecosistema de apps **Norday**. Da servicio a **Norday Habits**, una
 app Android de hábitos con monedas, logros, una mascota que crece (Nori) y
 vive en su cuarto, una tienda e identidades visuales; a **Norday Focus**, un
 temporizador de concentración, y a **Norday Conocimiento**, píldoras de
-divulgación con retos que vuelven (en construcción). Todas las apps del
-ecosistema comparten este backend, la base de datos y la cuenta del
-usuario, incluido el saldo de monedas (en el código y las tablas, `puntos` y
-`UsuarioMoneda`).
+divulgación que se consiguen en Match y se guardan en la Biblioteca (en
+construcción). Todas las apps del ecosistema comparten este backend, la base de
+datos y la cuenta del usuario, incluido el saldo de monedas (en el código y las
+tablas, `puntos` y `UsuarioMoneda`).
 
-También sirve la landing de Norday y las dos páginas legales (política de
-privacidad y eliminación de cuenta), desde
-`norday-server/src/main/resources/static/`.
+También sirve las dos páginas legales (política de privacidad y eliminación de
+cuenta), en `api.norday.app`, desde `norday-server/src/main/resources/static/`. La
+web, `norday.app`, sale de su propio repositorio, `norday-web`; la landing vieja que
+queda en esa carpeta está jubilada.
 
 ## Stack
 
 Java 21 · Spring Boot 3.4.5 · PostgreSQL · Flyway · Maven multimódulo.
-Autenticación con JWT, registro con email o con Google, notificaciones con
-Firebase Cloud Messaging. Textos en español, inglés y portugués.
+Autenticación con JWT, registro con email, con Google o como invitado,
+notificaciones con Firebase Cloud Messaging. Textos en español, inglés y portugués.
 
 ## Módulos
 
@@ -25,7 +26,7 @@ Firebase Cloud Messaging. Textos en español, inglés y portugués.
 |---|---|
 | `norday-motor/` | El motor común: cuenta, auth, email, notificaciones, las categorías (`com.norday.core`) y monedas, logros, tienda, mascota, el cuarto y las comidas (`com.norday.gamificacion`) |
 | `habitos/` | El dominio de Norday Habits: hábitos, registros, ritmo, la siembra de las categorías de serie y sus logros |
-| `conocimiento/` | El dominio de Norday Conocimiento: rutas, píldoras, lecturas, retos con repaso espaciado, racha, aviso diario y el importador del contenido |
+| `conocimiento/` | El dominio de Norday Conocimiento: temas y subtemas, Match, la Biblioteca, píldoras, lecturas, medallas, racha, aviso diario, el importador del contenido y los retos con repaso espaciado, apagados |
 | `enfoque/` | El dominio de Norday Focus: sesiones de concentración, su resumen y su historial |
 | `norday-server/` | El ejecutable: arranque, configuración, textos, estáticos y migraciones |
 
@@ -40,6 +41,7 @@ porque no declara dependencias hacia ellos.
 - [`norday_flutter_core`](https://github.com/jgrabalosa/norday_flutter_core) — el paquete Flutter común a las apps de Norday
 - [`conocimiento_app_mobile`](https://github.com/jgrabalosa/conocimiento_app_mobile) — la app de Norday Conocimiento (Flutter)
 - [`enfoque_app_mobile`](https://github.com/jgrabalosa/enfoque_app_mobile) — la app Android de Norday Focus (Flutter)
+- [`norday-web`](https://github.com/jgrabalosa/norday-web) — la web, `norday.app`
 
 ## Compilar
 

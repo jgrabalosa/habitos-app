@@ -32,7 +32,7 @@ Solo dos campos; lo demás que llegue en el cuerpo (código, color, creador,
   varios; se cuentan caracteres Unicode, no unidades UTF-16).
 
 Si no cumple: 400, `{"mensaje": ...}`, texto en el idioma del usuario
-(`categoria.*` en los bundles de `habitos`).
+(`categoria.*` en los bundles de `core`).
 
 ## Endpoints
 
@@ -97,22 +97,12 @@ con el id de otro usuario.
 ## Casillas del cuarto de Nori (producto, no categoría del usuario)
 
 T-068a, sitios cambiados en T-109a (V43) y sustituidos por casillas en T-111d
-(V46). `alfombra`, `planta` y `lampara_leer` son la categoría de un producto de
+(V46). `alfombra`, `cama` o `lampara_leer` son la categoría de un producto de
 la tienda (`producto.categoria`), no una categoría propia de `/api/categorias`.
 Son las casillas del cuarto donde se coloca un objeto (`OBJETO_*` en
 `CatalogoGamificacionInitializer`), escritas en minúscula como en
 `assets/cuarto/casillas_nori_v1.json` del core. Como con `Cabeza` o `Cuerpo`,
 **una sola cosa puesta por casilla** en `usuario_equipado`: poner un objeto en
-una casilla sustituye al que hubiera; las prendas no la tocan. Habrá más
-casillas (`cama`, `mesilla`, `despertador`, `libreria`, `sillon`,
-`lampara_techo`, `cortina`, `pared`, `suelo`, `techo`) cuando haya productos
-para ellas.
-
-Los sitios viejos (`Suelo`, `Izquierda`, `Derecha`, `Rincon`, `Arriba`) y los
-fondos (`Fondo`) ya no existen. La V46 pasó `Suelo` a `alfombra`, `Izquierda` a
-`planta` (monstera y girasol) o `lampara_leer` (lámpara) y `Rincon` a `planta`
-(bonsái). Monstera, girasol y bonsái comparten `planta`: a quien tuviera una
-planta en `Izquierda` y el bonsái en `Rincon` se le queda la de `Izquierda`. Lo
-puesto en `Arriba` y `Fondo`, el cojín, los libros y el farolillo (retirados, ver
-`catalogos.md`) deja de estar puesto. En todos los casos el objeto sigue siendo
-suyo.
+una casilla sustituye al que hubiera; las prendas no la tocan. Qué casillas tienen
+producto, cuáles son y qué hizo la V46 con los sitios viejos: `catalogos.md`, «Los
+objetos del cuarto de Nori».

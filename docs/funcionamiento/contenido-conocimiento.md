@@ -83,7 +83,7 @@ sitio):
 | Campo | Obligatorio | Valor |
 |---|---|---|
 | `codigo` | sí | |
-| `version` | sí | entero desde 1; sube cuando cambia texto, dibujo o animación |
+| `version` | sí | entero desde 1; sube cuando cambia texto, dibujo o animación (la app renueva con ella la copia del móvil) |
 | `estado` | sí | `borrador` (se revisa, no se carga), `aprobada`, `retirada` |
 | `nivel` | sí | 1, 2 o 3 |
 | `tipo` | sí | `concepto` o `hilo` |
@@ -105,7 +105,8 @@ sitio):
 Cada reto: `codigo`, `inmediato`, `enunciado` (500), `opciones` (2 a 4,
 distintas, 300), `correcta` (**posición desde 0**), `explicacion` (1000); todos
 obligatorios. Los que no son inmediatos vuelven, por orden, 1, 7 y 21 días
-después de leer: **el orden importa**.
+después de leer: **el orden importa**. (Hoy los retos están apagados en el servidor,
+pero se cargan igual: `conocimiento.md`.)
 
 ## Las tarjetas
 
@@ -234,7 +235,8 @@ lanza a mano, con el servidor en marcha y gente leyendo; el arranque normal
   - Un reto cuyo `codigo` ya es de otra píldora de la base (aunque esa esté
     retirada).
 - **Orden de escritura:** ramas, fuentes, rutas, píldoras (con su categoría,
-  tarjetas, fuentes y autores), retos, y lo que se retira.
+  tarjetas, fuentes y autores), retos, lo que se retira y, al final, los logros de las
+  medallas de cada subtema (`LogrosSubtemas.ponerCatalogoAlDia`).
 
 ### Qué pasa con cada estado
 

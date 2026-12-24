@@ -102,7 +102,7 @@ ella (Quim, 11-dic: «juntar al guardar»).
 - **Responde 200** con la sesión de la cuenta y un JWT nuevo; el secreto del
   invitado ya no entra (el invitado no existe).
 
-**Qué pasa con cada cosa** (`encargos/juntar-invitado.md` del proyecto):
+**Qué pasa con cada cosa:**
 
 | Del invitado | A la cuenta |
 |---|---|
@@ -115,7 +115,7 @@ ella (Quim, 11-dic: «juntar al guardar»).
 | Nori | Se queda el de la cuenta (nombre, fase, lo puesto, el cuarto) con la experiencia del invitado sumada; sin Nori en la cuenta, pasa el del invitado |
 | Sesiones de Focus | Pasan, salvo las que se solapan con una de la cuenta |
 | Categorías propias (V50, `FusionadorCategorias`) | Pasan todas, también las archivadas. Con el mismo nombre que una sin archivar de la cuenta (recortado, sin distinguir mayúsculas), lo que la llevaba (hábitos y sesiones) pasa a la de la cuenta (`OyenteCategorias.alReasignar`) y la del invitado queda archivada. El tope de 20 no se aplica al juntar |
-| Conocimiento | Lecturas y respuestas pasan; en lo que es uno por píldora, categoría, reto o cuenta (el aviso, V52), si los dos tienen, se queda el de la cuenta |
+| Conocimiento | Lecturas y respuestas pasan; en lo que es uno por píldora, categoría, reto o cuenta (el aviso, V52), si los dos tienen, se queda el de la cuenta, salvo lo que el invitado tenía por leer y la cuenta había apartado o solo visto, que sigue por leer. De cada subtema (V54), lo encendido o apagado es lo de la cuenta y el nivel y las medallas, los mejores de los dos (`conocimiento.md`) |
 | Tokens de avisos | Pasan en las apps en que la cuenta no tiene |
 | Apps usadas | Unión (primer uso más antiguo, último más reciente) |
 | Preferencias, identidad, zona | Se quedan las de la cuenta |

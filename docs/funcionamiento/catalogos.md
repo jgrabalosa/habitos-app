@@ -57,10 +57,12 @@ el mapa queda suelto, con las tres a `null`. Medallas: `BRONCE`, `PLATA`, `ORO`,
 | `CONO_DIAS` | conocimiento | `_15`, `_40`, `_100` | BRONCE, PLATA, ORO |
 | `CONO_PILDORAS` | conocimiento | `_10`, `_20`, `_30` | BRONCE, PLATA, ORO |
 | `CONO_RUTAS` | conocimiento | `_1`, `_3` | BRONCE, PLATA |
+| `CONO_SUBTEMA_<id>`, una por subtema | conocimiento | un cuarto, la mitad, tres cuartos y todas sus píldoras | BRONCE…DIAMANTE |
 
-El nombre de cada serie lo pone el core (`LogrosScreen`): una serie que no conoce no sale en «Tus
-series» y sus logros se quedan en «Por conseguir», sueltos. Las `CONO_*` necesitan un core posterior
-al `v0.73.0`.
+El nombre de cada serie lo pone el core (`LogrosScreen`): una serie que no conoce solo sale en «Tus
+series» si el servidor manda su `nombre` (core `v0.75.0` o más); si no, sus logros se quedan en
+«Por conseguir», sueltos. Las seis `CONO_*` fijas necesitan el core `v0.74.0` o más; las de los
+subtemas, el `v0.75.0`.
 
 `SeriesLogrosTest` cuenta los logros de cada serie: un escalón nuevo sin serie
 se nota ahí.
@@ -86,10 +88,12 @@ filas, `habitos`), en el orden de `AppNorday.ORDEN` (`habitos`, `conocimiento`, 
 en el orden de la tabla de arriba:
 
 ```json
-{"serie": "DIAS_HABITO", "app": "habitos", "valor": 42, "medalla": "ORO",
+{"serie": "DIAS_HABITO", "nombre": null, "app": "habitos", "valor": 42, "medalla": "ORO",
  "siguiente": {"codigo": "RACHA_45", "escalon": 45, "medalla": "ORO", "faltan": 3}}
 ```
 
+- `nombre`: solo en las series que salen del contenido (las de los subtemas de Conocimiento);
+  `null` en las demás, que el core ya sabe nombrar.
 - `valor`: lo da el puerto de la app (`ProgresoSeriesPort`, ver
   `paquetes-y-modulos.md`).
 - `medalla`: la del escalón más alto **que el usuario tiene conseguido**
@@ -113,11 +117,12 @@ otorgado, así que no pueden contar distinto):
 | `ENFOQUE_HORAS` | minutos totales / 60 | `LogrosEnfoqueService.horasTotales` |
 | `ENFOQUE_SEGUIDOS` | `rachaHasta` de hoy (en su zona) | `LogrosEnfoqueService.rachaHasta` |
 | `ENFOQUE_SESION` | mayor `duracion_objetivo_min` de sus sesiones COMPLETADA; 0 si ninguna | `LogrosEnfoqueService.sesionMasLarga` |
-| `CONO_MEMORIA`, `CONO_ACIERTOS` | retos recordados y aciertos | `LogrosConocimientoService.respuestasDe` |
+| `CONO_MEMORIA`, `CONO_ACIERTOS` | retos recordados y aciertos; con los retos apagados no salen | `LogrosConocimientoService.respuestasDe` |
 | `CONO_RACHA` | la racha de hoy (el logro se da con la mejor) | `CalculoRacha.calcular` |
 | `CONO_DIAS` | días distintos con actividad | `LogrosConocimientoService.hasta` |
 | `CONO_PILDORAS` | píldoras hechas | `PildorasHechasService.progreso` |
 | `CONO_RUTAS` | rutas enteras; baja si a una le llegan píldoras | `LogrosConocimientoService.rutasCompletas` |
+| `CONO_SUBTEMA_<id>` | píldoras leídas del subtema | `SubtemasService.de` |
 
 `ENFOQUE_SEGUIDOS` termina hoy, como al otorgar termina en el día de la sesión
 nueva: quien hoy aún no ha hecho ninguna sesión ve 0.

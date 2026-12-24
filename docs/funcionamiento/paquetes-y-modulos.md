@@ -9,8 +9,10 @@ El código está reorganizado por dominio bajo `com.norday`. Cada paquete
 tiene dentro su propia estructura por capas (`config`, `controller`,
 `model`, `model.dto`, `repository`, `repository.impl`, `service`):
 
-- **`com.norday`** — solo `NordayApplication`. Vive en la raíz, fuera de
-  los demás paquetes, para que el component scan los alcance a todos.
+- **`com.norday`** — `NordayApplication`, en la raíz, fuera de los demás
+  paquetes, para que el component scan los alcance a todos; y, a su lado,
+  `Programados` (enciende los trabajos con hora) e `ImportarContenido` (el
+  comando de `contenido-conocimiento.md`).
 - **`com.norday.core`** — motor de cuenta: auth/JWT y security, usuarios,
   recuperación de contraseña, email, FCM, Firebase y las categorías de
   Norday (`Categoria`, `/api/categorias`; desde la V50, D-122).
@@ -18,11 +20,12 @@ tiene dentro su propia estructura por capas (`config`, `controller`,
   logros, tienda (Producto/UsuarioProducto), mascota.
 - **`com.norday.habitos`** — dominio: Habito, Registro, Ritmo,
   Frecuencia, la siembra de las categorías de serie (`CategoriasInitializer`), sus schedulers, controllers y logros de dominio.
-- **`com.norday.conocimiento`** — dominio de la segunda app: píldoras de
-  microaprendizaje, preferencias de categoría y valoraciones. Hermano de
-  `habitos`, no descendiente suyo. Su subpaquete `contenido` (T-324) lee y
-  valida la carpeta de contenido (`LectorContenido`), sin base de datos ni
-  Spring salvo el `@Component`; ver `contenido-conocimiento.md`.
+- **`com.norday.conocimiento`** — dominio de Norday Conocimiento: temas y
+  subtemas, Match, la Biblioteca, lecturas, medallas, retos y aviso diario (ver
+  `conocimiento.md`). Hermano de
+  `habitos`, no descendiente suyo. Su subpaquete `contenido` lee y valida
+  la carpeta de contenido (`LectorContenido`, sin base de datos) y la carga
+  (`ImportadorContenido`); ver `contenido-conocimiento.md`.
 - **`com.norday.enfoque`** — dominio de Norday Focus: sesiones de
   concentración (`sesion_enfoque`), su resumen y su historial. Hermano de
   `habitos` y `conocimiento`. Lleva minutos a los hábitos sin conocerlos, por
@@ -44,7 +47,7 @@ tiene dentro su propia estructura por capas (`config`, `controller`,
 - `enfoque` ↔ `habitos` y `enfoque` ↔ `conocimiento` : **PROHIBIDO** en los
   dos sentidos, por lo mismo. Cuando un dominio necesita algo de otro, el
   motor declara un puerto y el otro lo implementa (`DestinoMinutos`,
-  `CumplimientoDiarioPort`).
+  `CumplimientoDiarioPort`, `OyenteCategorias`).
 
 ### Puertos del motor
 
@@ -53,8 +56,9 @@ tiene dentro su propia estructura por capas (`config`, `controller`,
 - `CumplimientoDiarioPort` — si el usuario cumplió hoy lo suyo en cada app;
   `CumplimientoCombinado` junta las respuestas de las apps en uso.
 - `ProgresoSeriesPort` (T-121c) — por dónde va el usuario en cada serie de
-  logros: `app()` (el appId de `AppNorday`) y `valores(usuarioId)` (serie →
-  valor, en el orden de presentación). Lo implementan `ProgresoSeriesHabitos`
+  logros: `app()` (el appId de `AppNorday`), `valores(usuarioId)` (serie →
+  valor, en el orden de presentación) y `nombres()` (cómo se llaman las series que
+  salen del contenido y el cliente no puede conocer; por defecto, ninguna). Lo implementan `ProgresoSeriesHabitos`
   (`habitos`), `ProgresoSeriesConocimiento` (`conocimiento`) y
   `ProgresoSeriesEnfoque` (`enfoque`); `ProgresoLogrosService`
   (motor) pide los valores a las apps de `usuario_app` del usuario y los
