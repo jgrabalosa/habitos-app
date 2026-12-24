@@ -1,6 +1,6 @@
 # Los logros de Norday Conocimiento premian recordar
 
-_22-dic-2026. Pendiente del sí de Quim._
+_22-dic-2026. Decidido por Quim ese mismo día._
 
 ## Contexto
 
