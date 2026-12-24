@@ -109,13 +109,24 @@ public class GlobalExceptionHandler {
                 .body(Map.of("mensaje", mensajeSeguro(e)));
     }
 
-    @ExceptionHandler(RuntimeException.class)
-    public ResponseEntity<?> manejarRuntimeException(RuntimeException e) {
-        // Se loguea a propósito: antes este handler devolvía 400 en silencio y
-        // dejaba fallos reales invisibles en el log del servidor.
-        log.error("RuntimeException no tipada", e);
+    /** Un dato que no vale (una nota fuera de rango): el texto lo escribe quien lo lanza. */
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<?> manejarDatoNoValido(IllegalArgumentException e) {
+        log.warn("Dato no válido", e);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(Map.of("mensaje", mensajeSeguro(e)));
+    }
+
+    /**
+     * Lo que nadie ha previsto: el detalle, solo en el log. Su mensaje puede
+     * traer la consulta SQL entera, o decir qué correo está ya en uso. Lo que
+     * tenga que explicar algo lleva su excepción (PeticionInvalidaException).
+     */
+    @ExceptionHandler(RuntimeException.class)
+    public ResponseEntity<?> manejarRuntimeException(RuntimeException e) {
+        log.error("RuntimeException no tipada", e);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(Map.of("mensaje", "No se ha podido completar la petición"));
     }
 
     /** Map.of no admite valores null y muchas excepciones no traen mensaje. */

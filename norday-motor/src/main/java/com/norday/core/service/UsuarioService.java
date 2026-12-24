@@ -10,6 +10,7 @@ import com.norday.core.repository.IUsuarioDAO;
 import com.norday.gamificacion.service.MotorLogrosService;
 import com.norday.gamificacion.service.ProductoService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import java.time.Duration;
@@ -41,6 +42,25 @@ public class UsuarioService {
     private CorreoBienvenidaService correoBienvenidaService;
 
     @Autowired
+    private SesionService sesionService;
+
+    @Autowired
+    private SegundoPlano segundoPlano;
+
+    @Autowired
+    private EmailService emailService;
+
+    @Autowired
+    private TextosService textosService;
+
+    /**
+     * Si cambiar el correo exige la contraseña. Apagado mientras haya apps
+     * publicadas que no la mandan (ver {@link #cambiarCorreo}).
+     */
+    @Value("${norday.cuenta.correo-pide-contrasena:false}")
+    private boolean correoPideContrasena;
+
+    @Autowired
     private MotorLogrosService motorLogrosService;
 
     @Autowired
@@ -68,6 +88,7 @@ public class UsuarioService {
         if (usuarioDAO.findByUsername(usuario.getUsername()) != null) {
             throw new ConflictoException("Ya existe un usuario con ese username");
         }
+        usuario.setProveedorAuth("LOCAL");
         usuario.setFechaRegistro(LocalDateTime.now(ZoneOffset.UTC));
         usuario.setContrasena(passwordEncoder.encode(usuario.getContrasena()));
         usuarioDAO.save(usuario);
@@ -112,21 +133,36 @@ public class UsuarioService {
         }
     }
 
+    /** Lo que se contesta a quien no entra, sea cual sea el motivo. */
+    public static final String CREDENCIALES_MAL = "Correo o contraseña incorrectos";
+
     public Usuario login(String email, String contrasena) {
         Usuario usuario = usuarioDAO.findByEmail(email);
-        if (usuario == null) {
-            throw new RuntimeException("Email no encontrado");
-        }
-        if (Usuario.PROVEEDOR_INVITADO.equals(usuario.getProveedorAuth())) {
-            throw new RuntimeException("Email no encontrado");
-        }
-        if ("GOOGLE".equals(usuario.getProveedorAuth())) {
-            throw new RuntimeException("Esta cuenta usa Google para iniciar sesión. Pulsa \"Continuar con Google\".");
-        }
-        if (!passwordEncoder.matches(contrasena, usuario.getContrasena())) {
-            throw new RuntimeException("Contraseña incorrecta");
+        if (!entraConContrasena(usuario, contrasena)) {
+            throw new PeticionInvalidaException(CREDENCIALES_MAL);
         }
         return usuario;
+    }
+
+    /** El hash de una contraseña que no es de nadie; se calcula la primera vez que hace falta. */
+    private volatile String hashDeNadie;
+
+    /**
+     * ¿Es la contraseña de esa cuenta? Una de Google o un invitado no entran
+     * con contraseña. Sin cuenta que comprobar se compara igual, con el hash de
+     * nadie: si no, contestar en 4 ms en vez de en 80 decía que el correo no
+     * existe.
+     */
+    private boolean entraConContrasena(Usuario usuario, String contrasena) {
+        boolean tieneContrasena = usuario != null
+                && !Usuario.PROVEEDOR_INVITADO.equals(usuario.getProveedorAuth())
+                && !"GOOGLE".equals(usuario.getProveedorAuth());
+        if (!tieneContrasena && hashDeNadie == null) {
+            hashDeNadie = passwordEncoder.encode(java.util.UUID.randomUUID().toString());
+        }
+        boolean casa = passwordEncoder.matches(contrasena == null ? "" : contrasena,
+                tieneContrasena ? usuario.getContrasena() : hashDeNadie);
+        return tieneContrasena && casa;
     }
 
     private static final int MAX_INTENTOS_USERNAME_INVITADO = 5;
@@ -269,11 +305,8 @@ public class UsuarioService {
         Usuario destino = email == null ? null : usuarioDAO.findByEmail(email.trim());
         // Como el login: un invitado o una cuenta de Google no entran con
         // contraseña (la de Google, por juntar-google).
-        if (destino == null || contrasena == null
-                || Usuario.PROVEEDOR_INVITADO.equals(destino.getProveedorAuth())
-                || "GOOGLE".equals(destino.getProveedorAuth())
-                || !passwordEncoder.matches(contrasena, destino.getContrasena())) {
-            throw new PeticionInvalidaException("Correo o contraseña incorrectos");
+        if (!entraConContrasena(destino, contrasena)) {
+            throw new PeticionInvalidaException(CREDENCIALES_MAL);
         }
         return juntar(invitadoId, destino.getUsuarioId());
     }
@@ -282,6 +315,7 @@ public class UsuarioService {
      * Igual que {@link #juntarInvitado}, con el correo que ha verificado Google
      * (la cuenta puede ser de Google o de correo: Google prueba que el correo
      * es suyo). Sin cuenta con ese correo: 400 (para eso está convertir-google).
+     * Si era de correo, pasa a Google, como al entrar ({@link #pasarAGoogle}).
      */
     @Transactional
     public Usuario juntarInvitadoConGoogle(int invitadoId, String email) {
@@ -289,7 +323,9 @@ public class UsuarioService {
         if (destino == null) {
             throw new PeticionInvalidaException("No hay ninguna cuenta con ese correo");
         }
-        return juntar(invitadoId, destino.getUsuarioId());
+        Usuario cuenta = juntar(invitadoId, destino.getUsuarioId());
+        pasarAGoogle(cuenta);
+        return cuenta;
     }
 
     private Usuario juntar(int invitadoId, int destinoId) {
@@ -334,6 +370,21 @@ public class UsuarioService {
         return usuario;
     }
 
+    /**
+     * Una cuenta de correo en la que entra su dueño con Google pasa a ser de
+     * Google: deja de valer la contraseña y se cierran las sesiones que había.
+     * El alta no comprueba que el correo sea de quien lo pone, y Google sí: si
+     * la creó otro, aquí se queda fuera. Con el usuario ya bloqueado.
+     */
+    private void pasarAGoogle(Usuario usuario) {
+        if ("GOOGLE".equals(usuario.getProveedorAuth())) {
+            return;
+        }
+        usuario.setProveedorAuth("GOOGLE");
+        usuarioDAO.update(usuario);
+        sesionService.cerrarTodas(usuario.getUsuarioId());
+    }
+
     @Transactional
     public ResultadoLoginGoogle loginConGoogle(String email, String nombre) {
         return loginConGoogle(email, nombre, AppNorday.SIN_CABECERA);
@@ -360,10 +411,7 @@ public class UsuarioService {
         }
 
         if (usuario != null) {
-            if (!"GOOGLE".equals(usuario.getProveedorAuth())) {
-                usuario.setProveedorAuth("GOOGLE");
-                usuarioDAO.update(usuario);
-            }
+            pasarAGoogle(usuario);
             motorLogrosService.evaluarTrasLoginGoogle(usuario);
             return new ResultadoLoginGoogle(usuario, false);
         }
@@ -407,42 +455,76 @@ public class UsuarioService {
         if (usuario.getNombre() != null) {
             existente.setNombre(usuario.getNombre());
         }
-        if (usuario.getUsername() != null) {
+        if (usuario.getUsername() != null
+                && !usuario.getUsername().equals(existente.getUsername())) {
+            if (usuarioDAO.findByUsername(usuario.getUsername()) != null) {
+                throw new ConflictoException("Ya existe un usuario con ese username");
+            }
             existente.setUsername(usuario.getUsername());
         }
         if (usuario.getEmail() != null
                 && !usuario.getEmail().equals(existente.getEmail())) {
-            if ("GOOGLE".equals(existente.getProveedorAuth())) {
-                throw new RuntimeException(
-                        "Las cuentas de Google no pueden cambiar su email");
-            }
-            existente.setEmail(usuario.getEmail());
+            cambiarCorreo(existente, usuario.getEmail(), usuario.getContrasena());
         }
         usuarioDAO.update(existente);
         motorLogrosService.evaluarTrasActualizarPerfil(existente);
     }
 
-    public void cambiarContrasena(int id, String contrasenaActual, String contrasenaNueva) {
-        Usuario usuario = usuarioDAO.findById(id);
+    /**
+     * El correo es la llave de la cuenta: con él se recupera la contraseña. Por
+     * eso, con la sesión sola no debería bastar. {@code contrasena} es la
+     * actual (el campo «contrasena» del cuerpo del PUT). Las apps publicadas no
+     * la mandan: sin ella se admite mientras {@code
+     * norday.cuenta.correo-pide-contrasena} esté apagada; si llega, tiene que
+     * ser la buena. Siempre se avisa a la dirección de antes.
+     */
+    private void cambiarCorreo(Usuario existente, String nuevo, String contrasena) {
+        if ("GOOGLE".equals(existente.getProveedorAuth())) {
+            throw new PeticionInvalidaException("Las cuentas de Google no pueden cambiar su email");
+        }
+        if (Usuario.PROVEEDOR_INVITADO.equals(existente.getProveedorAuth())) {
+            // Para ponerle correo a un invitado está convertir.
+            throw new PeticionInvalidaException("Una cuenta de invitado no tiene correo que cambiar");
+        }
+        if (contrasena == null ? correoPideContrasena : !entraConContrasena(existente, contrasena)) {
+            throw new PeticionInvalidaException("La contraseña actual no es correcta");
+        }
+        if (usuarioDAO.findByEmail(nuevo) != null) {
+            throw new ConflictoException("Ya existe un usuario con ese email");
+        }
+        String antes = existente.getEmail();
+        java.util.Locale idioma = textosService.localeDe(existente);
+        existente.setEmail(nuevo);
+        segundoPlano.lanzar("aviso de correo cambiado", () -> emailService.enviarEmail(antes,
+                "email.correo.cambiado.asunto", "email.correo.cambiado.cuerpo", idioma));
+    }
+
+    /** Cambia la contraseña y cierra todas las sesiones de la cuenta, también la que lo pide. */
+    @Transactional
+    public Usuario cambiarContrasena(int id, String contrasenaActual, String contrasenaNueva) {
+        // Bloqueado y releído (ver IUsuarioDAO.bloquearYReleer): se guarda entero.
+        Usuario usuario = usuarioDAO.bloquearYReleer(id);
         if (usuario == null) {
             throw new RecursoNoEncontradoException("Usuario no encontrado");
         }
 
         if ("GOOGLE".equals(usuario.getProveedorAuth())) {
-            throw new RuntimeException("Las cuentas de Google no tienen contraseña propia");
+            throw new PeticionInvalidaException("Las cuentas de Google no tienen contraseña propia");
         }
 
         if (contrasenaActual == null
                 || !passwordEncoder.matches(contrasenaActual, usuario.getContrasena())) {
-            throw new RuntimeException("La contraseña actual no es correcta");
+            throw new PeticionInvalidaException("La contraseña actual no es correcta");
         }
 
         if (contrasenaNueva == null || contrasenaNueva.length() < 6) {
-            throw new RuntimeException("La nueva contraseña debe tener al menos 6 caracteres");
+            throw new PeticionInvalidaException("La nueva contraseña debe tener al menos 6 caracteres");
         }
 
         usuario.setContrasena(passwordEncoder.encode(contrasenaNueva));
         usuarioDAO.update(usuario);
+        sesionService.cerrarTodas(id);
+        return usuario;
     }
 
     @Transactional

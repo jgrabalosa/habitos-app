@@ -13,6 +13,7 @@ import org.mockito.InjectMocks;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
@@ -33,6 +34,9 @@ class UsuarioServiceTest {
 
     @Mock
     private ProductoService productoService;
+
+    @Mock
+    private PasswordEncoder passwordEncoder;
 
     @InjectMocks
     private UsuarioService usuarioService;
@@ -95,5 +99,25 @@ class UsuarioServiceTest {
         verify(limpiadorA, never()).limpiar(any());
         verify(limpiadorB, never()).limpiar(any());
         verify(usuarioDAO, never()).delete(anyInt());
+    }
+
+    /** Comprobar una contraseña tarda: no hacerlo decía que ese correo no tiene cuenta. */
+    @Test
+    void alEntrarConUnCorreoSinCuenta_seCompruebaUnaContrasenaIgual() {
+        when(passwordEncoder.encode(any())).thenReturn("hash-de-nadie");
+
+        assertThrows(RuntimeException.class, () -> usuarioService.login("nadie@ejemplo.test", "secreta"));
+
+        verify(passwordEncoder).matches("secreta", "hash-de-nadie");
+    }
+
+    @Test
+    void alEntrarEnUnaCuentaDeGoogle_seCompruebaIgual_yNoEntraNiAcertando() {
+        usuario.setProveedorAuth("GOOGLE");
+        when(usuarioDAO.findByEmail("ana@ejemplo.test")).thenReturn(usuario);
+        when(passwordEncoder.encode(any())).thenReturn("hash-de-nadie");
+        when(passwordEncoder.matches("secreta", "hash-de-nadie")).thenReturn(true);
+
+        assertThrows(RuntimeException.class, () -> usuarioService.login("ana@ejemplo.test", "secreta"));
     }
 }

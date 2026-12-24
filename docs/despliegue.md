@@ -209,6 +209,7 @@ Conocimiento, que está en `wip-conocimiento`:
 | V52 | guardar aparte del estado, el aviso diario | sí | no |
 | V53 | las animaciones de las tarjetas | sí | no |
 | V54 | `usuario_temario` y lo ganado en cada lectura; guardar una sin leer la deja por leer | **no** | no |
+| V55 | cerrar las sesiones y contar los intentos del código (`funcionamiento/seguridad-cuenta.md`) | no | no |
 
 - **La V54 va a la vez que una APK nueva de Norday Conocimiento.** Su código quita
   `/hoy`, `/rutas`, `/cola`, `/categorias`, `/preferencias` y las listas viejas de
@@ -216,7 +217,10 @@ Conocimiento, que está en `wip-conocimiento`:
   Focus no les cambia nada de eso.
 - Después de desplegar se importa el contenido (arriba).
 - A producción, por `main` y con el sí de Quim.
-- La siguiente migración libre es la V55.
+- **La V55 no necesita APK nueva** y el jar anterior funciona con ella. Lo único que nota
+  quien tenga la app publicada: al cambiar la contraseña, tiene que volver a entrar.
+- Con ella va Spring Boot 3.5.16 (en producción y staging, 3.4.5).
+- La siguiente migración libre es la V56.
 
 **Con la V50 aplicada no se vuelve a un jar anterior, ni con la V52, ni con la V54**
 (uno anterior no borra `usuario_temario`, y la baja de quien tenga filas ahí fallaría):

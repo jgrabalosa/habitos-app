@@ -21,18 +21,35 @@ public class CodigoRecuperacionDAO implements ICodigoRecuperacionDAO {
     }
 
     @Override
-    public CodigoRecuperacion findVigenteByEmailYCodigo(String email, String codigo) {
+    public CodigoRecuperacion findVigenteByEmail(String email) {
         return em.createQuery(
                         "SELECT c FROM CodigoRecuperacion c " +
-                                "WHERE c.email = :email AND c.codigo = :codigo " +
+                                "WHERE c.email = :email " +
                                 "AND c.usado = false AND c.fechaExpiracion > :ahora " +
                                 "ORDER BY c.fechaExpiracion DESC", CodigoRecuperacion.class)
                 .setParameter("email", email)
-                .setParameter("codigo", codigo)
                 .setParameter("ahora", LocalDateTime.now())
                 .getResultStream()
                 .findFirst()
                 .orElse(null);
+    }
+
+    @Override
+    public boolean gastarIntento(int codigoId, int maximo) {
+        return em.createNativeQuery("UPDATE codigo_recuperacion SET intentos = intentos + 1 "
+                        + "WHERE codigo_id = :id AND usado = false AND intentos < :maximo")
+                .setParameter("id", codigoId)
+                .setParameter("maximo", maximo)
+                .executeUpdate() == 1;
+    }
+
+    @Override
+    public long contarQueCaducanDespuesDe(String email, LocalDateTime cuando) {
+        return em.createQuery("SELECT COUNT(c) FROM CodigoRecuperacion c "
+                        + "WHERE c.email = :email AND c.fechaExpiracion > :cuando", Long.class)
+                .setParameter("email", email)
+                .setParameter("cuando", cuando)
+                .getSingleResult();
     }
 
     @Override

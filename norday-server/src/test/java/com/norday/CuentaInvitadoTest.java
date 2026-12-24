@@ -189,7 +189,7 @@ class CuentaInvitadoTest {
                         .content("{\"email\":\"" + email + "\",\"contrasena\":\"" + SECRETO + "\"}"))
                 .andReturn();
         assertEquals(401, r.getResponse().getStatus());
-        assertEquals("Email no encontrado", r.getResponse().getContentAsString());
+        assertEquals("Correo o contraseña incorrectos", r.getResponse().getContentAsString());
     }
 
     @Test

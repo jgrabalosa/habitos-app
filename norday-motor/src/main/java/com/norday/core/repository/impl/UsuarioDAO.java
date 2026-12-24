@@ -151,6 +151,22 @@ public class UsuarioDAO implements IUsuarioDAO {
     }
 
     @Override
+    public Integer versionSesion(int usuarioId) {
+        return em.createQuery("SELECT u.versionSesion FROM Usuario u WHERE u.usuarioId = :id", Integer.class)
+                .setParameter("id", usuarioId)
+                .getResultStream()
+                .findFirst()
+                .orElse(null);
+    }
+
+    @Override
+    public void subirVersionSesion(int usuarioId) {
+        em.createNativeQuery("UPDATE usuario SET version_sesion = version_sesion + 1 WHERE usuario_id = :id")
+                .setParameter("id", usuarioId)
+                .executeUpdate();
+    }
+
+    @Override
     public void delete(int id) {
         Usuario usuario = findById(id);
         if (usuario != null) {

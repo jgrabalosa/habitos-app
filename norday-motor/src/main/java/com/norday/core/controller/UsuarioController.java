@@ -1,16 +1,18 @@
 package com.norday.core.controller;
 
+import com.norday.core.exception.PeticionInvalidaException;
 import com.norday.core.model.AppNorday;
 import com.norday.core.model.Usuario;
 import com.norday.core.model.dto.ConvertirInvitadoRequest;
 import com.norday.core.model.dto.ResultadoLoginGoogle;
 import com.norday.core.security.ControladorAutorizado;
-import com.norday.core.security.JwtUtil;
 import com.norday.core.service.DispositivoService;
 import com.norday.core.service.ExportacionDatosService;
 import com.norday.core.service.OrigenInstalacionService;
 import com.norday.core.service.PreferenciasService;
 import com.norday.core.service.RecuperacionService;
+import com.norday.core.service.SegundoPlano;
+import com.norday.core.service.SesionService;
 import com.norday.core.service.UsoAppService;
 import com.norday.core.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,7 +40,10 @@ public class UsuarioController extends ControladorAutorizado {
     private UsuarioService usuarioService;
 
     @Autowired
-    private JwtUtil jwtUtil;
+    private SesionService sesionService;
+
+    @Autowired
+    private SegundoPlano segundoPlano;
 
     @Autowired
     private RecuperacionService recuperacionService;
@@ -87,17 +92,19 @@ public class UsuarioController extends ControladorAutorizado {
     public ResponseEntity<?> login(@RequestBody Usuario usuario) {
         // Este catch se conserva a propósito: el login siempre debe devolver
         // 401 en cualquier fallo de credenciales, no el 400 por defecto del
-        // manejador global.
+        // manejador global. Y siempre con el mismo texto, sin decir el motivo.
         try {
             Usuario encontrado = usuarioService.login(
                     usuario.getEmail(), usuario.getContrasena());
             usuarioService.asegurarIdentidadSiProcede(encontrado);
-            String token = jwtUtil.generateToken(
-                    encontrado.getUsuarioId(), encontrado.getEmail());
+            String token = sesionService.tokenPara(encontrado);
             return ResponseEntity.ok(payloadSesion(encontrado, token, null));
         } catch (RuntimeException e) {
+            if (!(e instanceof PeticionInvalidaException)) {
+                log.error("Fallo inesperado en el login", e);
+            }
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(e.getMessage());
+                    .body(UsuarioService.CREDENCIALES_MAL);
         }
     }
 
@@ -121,8 +128,7 @@ public class UsuarioController extends ControladorAutorizado {
             // Se llama también para usuarios nuevos: la ventana de gracia de
             // 24h los descarta sola, así no hay que distinguir el caso aquí.
             usuarioService.asegurarIdentidadSiProcede(usuario);
-            String token = jwtUtil.generateToken(
-                    usuario.getUsuarioId(), usuario.getEmail());
+            String token = sesionService.tokenPara(usuario);
 
             return ResponseEntity.ok(payloadSesion(usuario, token, resultado.esNuevo()));
         } catch (Exception e) {
@@ -137,7 +143,12 @@ public class UsuarioController extends ControladorAutorizado {
                 .setAudience(Collections.singletonList(
                         "1086143132391-vprrrjr7s3u12q544flm2tclllj61ami.apps.googleusercontent.com"))
                 .build();
-        return verifier.verify(idTokenString);
+        GoogleIdToken idToken = verifier.verify(idTokenString);
+        // Un correo que Google dice que no ha comprobado no prueba de quién es.
+        if (idToken != null && Boolean.FALSE.equals(idToken.getPayload().getEmailVerified())) {
+            return null;
+        }
+        return idToken;
     }
 
     @Autowired
@@ -239,7 +250,7 @@ public class UsuarioController extends ControladorAutorizado {
     }
 
     private ResponseEntity<?> respuestaConversion(Usuario usuario) {
-        String token = jwtUtil.generateToken(usuario.getUsuarioId(), usuario.getEmail());
+        String token = sesionService.tokenPara(usuario);
         return ResponseEntity.ok(payloadSesion(usuario, token, null));
     }
 
@@ -256,7 +267,7 @@ public class UsuarioController extends ControladorAutorizado {
         }
         Usuario invitado = usuarioService.crearInvitado(s);
         usuarioService.asegurarIdentidadSiProcede(invitado);
-        String token = jwtUtil.generateToken(invitado.getUsuarioId(), invitado.getEmail());
+        String token = sesionService.tokenPara(invitado);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(payloadSesion(invitado, token, true));
     }
@@ -274,18 +285,16 @@ public class UsuarioController extends ControladorAutorizado {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Credenciales no válidas");
         }
         usuarioService.asegurarIdentidadSiProcede(invitado);
-        String token = jwtUtil.generateToken(invitado.getUsuarioId(), invitado.getEmail());
+        String token = sesionService.tokenPara(invitado);
         return ResponseEntity.ok(payloadSesion(invitado, token, null));
     }
 
     @PostMapping("/recuperar")
     public ResponseEntity<?> recuperarContrasena(@RequestBody Map<String, String> body) {
-        try {
-            recuperacionService.solicitarCodigo(body.get("email"));
-        } catch (Exception e) {
-            // No revelamos nada: la respuesta es la misma en todos los casos
-            log.warn("Error al enviar código de recuperación: {}", e.getMessage());
-        }
+        // En segundo plano: ni la respuesta ni lo que tarda dicen si hay una
+        // cuenta con ese correo.
+        String email = body.get("email");
+        segundoPlano.lanzar("código de recuperación", () -> recuperacionService.solicitarCodigo(email));
         return ResponseEntity.ok(
                 "Si el email está registrado, recibirás un código de recuperación");
     }
@@ -437,10 +446,13 @@ public class UsuarioController extends ControladorAutorizado {
         if (!esElUsuarioAutenticado(id, authentication)) {
             return prohibido();
         }
-        usuarioService.cambiarContrasena(id,
+        Usuario usuario = usuarioService.cambiarContrasena(id,
                 body.get("contrasenaActual"),
                 body.get("contrasenaNueva"));
-        return ResponseEntity.ok("Contraseña actualizada correctamente");
+        // Todas las sesiones se han cerrado, también esta: aquí va la nueva. La
+        // app que aún no la lea (las publicadas ignoran el cuerpo) vuelve a
+        // pedir la contraseña.
+        return ResponseEntity.ok(payloadSesion(usuario, sesionService.tokenPara(usuario), null));
     }
 
     /**

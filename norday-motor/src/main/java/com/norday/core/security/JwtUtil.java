@@ -20,6 +20,9 @@ public class JwtUtil {
     /** Claim con la clave primaria del usuario: es lo que se usa para autorizar. */
     public static final String CLAIM_USUARIO_ID = "usuarioId";
 
+    /** Claim con la tanda de la sesión (ver SesionService). */
+    public static final String CLAIM_VERSION_SESION = "version";
+
     private SecretKey getKey() {
         return Keys.hmacShaKeyFor(SECRET.getBytes());
     }
@@ -29,14 +32,23 @@ public class JwtUtil {
      * ya había), pero el id viaja como claim aparte porque el email es
      * editable y el id no.
      */
-    public String generateToken(int usuarioId, String email) {
+    public String generateToken(int usuarioId, String email, int versionSesion) {
         return Jwts.builder()
                 .subject(email)
                 .claim(CLAIM_USUARIO_ID, usuarioId)
+                .claim(CLAIM_VERSION_SESION, versionSesion)
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + EXPIRATION))
                 .signWith(getKey())
                 .compact();
+    }
+
+    /**
+     * Un token de la primera tanda: solo vale para una cuenta que nunca ha
+     * cerrado sus sesiones. El servidor los da con {@code SesionService.tokenPara}.
+     */
+    public String generateToken(int usuarioId, String email) {
+        return generateToken(usuarioId, email, 0);
     }
 
     public String extractEmail(String token) {
@@ -51,6 +63,12 @@ public class JwtUtil {
     public Integer extractUsuarioId(String token) {
         Object valor = getClaims(token).get(CLAIM_USUARIO_ID);
         return valor instanceof Number numero ? numero.intValue() : null;
+    }
+
+    /** La tanda del token; 0 en los de antes de que la llevaran (V55). */
+    public int extractVersionSesion(String token) {
+        Object valor = getClaims(token).get(CLAIM_VERSION_SESION);
+        return valor instanceof Number numero ? numero.intValue() : 0;
     }
 
     public boolean isTokenValid(String token) {

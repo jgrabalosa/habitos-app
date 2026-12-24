@@ -230,7 +230,7 @@ public class ProductoService {
         bloquearUsuario(usuario);
         Producto producto = productoDAO.findById(productoId);
         if (producto == null || !producto.isActivo()) {
-            throw new RuntimeException("Producto no disponible");
+            throw new PeticionInvalidaException("Producto no disponible");
         }
         if (!VersionCore.alcanza(versionCore, producto.getVersionMinimaCore())) {
             throw new ConflictoException("Actualiza la app");
@@ -294,7 +294,7 @@ public class ProductoService {
         bloquearUsuario(usuario);
         Producto producto = productoDAO.findById(productoId);
         if (producto == null || !producto.isActivo()) {
-            throw new RuntimeException("Producto no disponible");
+            throw new PeticionInvalidaException("Producto no disponible");
         }
 
         UsuarioProducto existente = usuarioProductoDAO.findByUsuarioYProducto(
@@ -333,12 +333,12 @@ public class ProductoService {
         UsuarioProducto poseido = usuarioProductoDAO.findByUsuarioYProducto(
                 usuario.getUsuarioId(), productoId);
         if (poseido == null) {
-            throw new RuntimeException("No posees este producto");
+            throw new PeticionInvalidaException("No posees este producto");
         }
 
         Producto producto = poseido.getProducto();
         if (!"EQUIPABLE".equals(producto.getTipo())) {
-            throw new RuntimeException("Este producto no es equipable");
+            throw new PeticionInvalidaException("Este producto no es equipable");
         }
 
         // Lo puesto vive en usuario_equipado, una fila por sitio: cambiar de
@@ -370,7 +370,7 @@ public class ProductoService {
         UsuarioProducto poseido = usuarioProductoDAO.findByUsuarioYProducto(
                 usuario.getUsuarioId(), productoId);
         if (poseido == null) {
-            throw new RuntimeException("No posees este producto");
+            throw new PeticionInvalidaException("No posees este producto");
         }
         usuarioEquipadoDAO.quitar(usuario.getUsuarioId(), poseido.getProducto().getCategoria(),
                 poseido.getUsuarioProductoId());
@@ -410,12 +410,12 @@ public class ProductoService {
         UsuarioProducto poseido = usuarioProductoDAO.findByUsuarioYProducto(
                 usuario.getUsuarioId(), productoId);
         if (poseido == null) {
-            throw new RuntimeException("No posees este producto");
+            throw new PeticionInvalidaException("No posees este producto");
         }
 
         Producto producto = poseido.getProducto();
         if (!"CONSUMIBLE".equals(producto.getTipo())) {
-            throw new RuntimeException("Este producto no es consumible");
+            throw new PeticionInvalidaException("Este producto no es consumible");
         }
 
         // Desde aquí (Mascota) solo se usa la comida. Los consumibles con uso
@@ -426,7 +426,7 @@ public class ProductoService {
         }
 
         if (poseido.getCantidad() <= 0) {
-            throw new RuntimeException("No te quedan unidades de este producto");
+            throw new PeticionInvalidaException("No te quedan unidades de este producto");
         }
 
         // El tope diario, con el usuario ya bloqueado y antes de gastar nada:

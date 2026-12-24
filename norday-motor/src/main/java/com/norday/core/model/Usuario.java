@@ -40,6 +40,9 @@ public class Usuario {
     @Column(name = "contrasena", nullable = false, length = 255)
     private String contrasena;
 
+    // READ_ONLY: sale en las respuestas, pero no se acepta en un cuerpo. Un alta
+    // que dijera «GOOGLE» dejaba una cuenta en la que nadie podía entrar.
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @Column(name = "proveedor_auth", nullable = false, length = 20)
     private String proveedorAuth = "LOCAL";
 
@@ -114,6 +117,14 @@ public class Usuario {
     @JsonIgnore
     @Column(name = "ultimo_acceso")
     private LocalDateTime ultimoAcceso;
+
+    // La tanda de sesiones que vale (ver SesionService). Aquí solo se lee:
+    // updatable = false para que guardar al usuario entero, desde una copia
+    // vieja, no reabra las sesiones que otro acaba de cerrar.
+    @JsonIgnore
+    @Column(name = "version_sesion", nullable = false, insertable = false, updatable = false,
+            columnDefinition = "integer default 0")
+    private int versionSesion;
 
     public static final String IDIOMA_POR_DEFECTO = "es";
     public static final String ZONA_POR_DEFECTO = "Europe/Madrid";

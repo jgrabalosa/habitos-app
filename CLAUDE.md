@@ -113,6 +113,9 @@ por fichero):
   `docs/funcionamiento/paquetes-y-modulos.md`.
 - Antes de tocar el registro, el login o `proveedor_auth`, lee
   `docs/funcionamiento/cuenta-invitado.md`.
+- Antes de tocar `SesionService`, `JwtFilter`, `RateLimitFilter`, `SegundoPlano`,
+  `GlobalExceptionHandler`, la contraseña, el correo o la recuperación, lee
+  `docs/funcionamiento/seguridad-cuenta.md`.
 - Antes de tocar `UsuarioService.eliminarCuenta`, `ExportacionDatosService`,
   un `Limpiador*`, `Exportador*` o `Fusionador*`, o `ComoNosConociste*` (la
   respuesta va sin usuario), lee `docs/funcionamiento/datos-de-usuario.md`.

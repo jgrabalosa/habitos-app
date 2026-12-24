@@ -46,7 +46,8 @@ Los dos están en `permitAll` (son de API, no de la web estática) y en el
 
 ## Lo que un invitado no puede hacer
 
-- `login` con su correo de relleno: «Email no encontrado».
+- `login` con su correo de relleno: el mismo 401 que cualquier contraseña mala.
+- Cambiarse el correo por `PUT /{id}`: 400. Para eso está convertir.
 - `RecuperacionService.solicitarCodigo` lo trata como si no existiera.
 
 ## Convertir
@@ -93,7 +94,8 @@ ella (Quim, 11-dic: «juntar al guardar»).
 - `{id}` no es `INVITADO`: **409**. Correo o contraseña que no valen, una
   cuenta de Google por la vía de la contraseña, otro invitado o él mismo:
   **400** (no 401, como en convertir-google). Con Google, el correo lo verifica
-  Google y la cuenta puede ser de correo o de Google; sin cuenta con ese
+  Google y la cuenta puede ser de correo o de Google (la de correo pasa a
+  Google, como en `login-google`: `seguridad-cuenta.md`); sin cuenta con ese
   correo, 400 (para eso está convertir-google).
 - Las dos filas, bloqueadas en orden de id (`bloquearYReleer`); cada módulo
   pasa lo suyo con su `FusionadorDatosUsuario` (el mismo patrón que los
