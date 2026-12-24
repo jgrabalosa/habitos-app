@@ -564,9 +564,9 @@ intentos tienen límite por dominio.
 ### Staging es público, y se asume
 
 A los siete segundos de emitirse el certificado, un rastreador
-(`ForestEngine`) ya había pedido `/favicon.ico` al subdominio. No es una filtración: cada certificado que emite Let's Encrypt se
-publica en los registros de Certificate Transparency, y hay bots que los leen
-en tiempo real.
+(`ForestEngine`) ya había pedido `/favicon.ico` al subdominio. No es una
+filtración: cada certificado que emite Let's Encrypt se publica en los registros de
+Certificate Transparency, y hay bots que los leen en tiempo real.
 
 Se ha decidido dejarlo público en vez de restringir por IP (la IP doméstica
 cambia y el móvil por datos no entraría) o poner autenticación básica de
