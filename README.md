@@ -16,7 +16,7 @@ queda en esa carpeta está jubilada.
 
 ## Stack
 
-Java 21 · Spring Boot 3.4.5 · PostgreSQL · Flyway · Maven multimódulo.
+Java 21 · Spring Boot 3.5.16 · PostgreSQL · Flyway · Maven multimódulo.
 Autenticación con JWT, registro con email, con Google o como invitado,
 notificaciones con Firebase Cloud Messaging. Textos en español, inglés y portugués.
 
