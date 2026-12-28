@@ -1,6 +1,9 @@
 package com.norday;
 
+import com.norday.core.model.Usuario;
 import com.norday.core.security.JwtUtil;
+import com.norday.core.service.UsuarioService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -24,10 +27,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * Los 26 endpoints que llevan el id del usuario en la URL, contra la cadena
  * de seguridad de verdad: filtro JWT incluido.
  *
- * No siembra datos y no los necesita. JwtFilter construye el principal a
- * partir de los claims del token sin consultar la base de datos, y el
- * control de autorizacion compara el id de la URL con el del token antes de
- * tocar nada. Un token firmado para un usuario que no existe vale igual.
+ * La cuenta del token existe de verdad: JwtFilter rechaza con un 401 la de
+ * una que no (28-dic-2026). El control de autorizacion compara el id de la
+ * URL con el del token antes de tocar nada; el ajeno no hace falta que exista.
  *
  * Son dos afirmaciones, no una. La primera es la obvia: con el id de otro,
  * 403. La segunda es la que impide que la primera pase por casualidad — un
@@ -42,20 +44,29 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @AutoConfigureMockMvc
 class AutorizacionPorUsuarioTest {
 
-    private static final int ID_DEL_TOKEN = 1;
-    private static final int ID_AJENO = 2;
-
     @Autowired
     private MockMvc mockMvc;
 
     @Autowired
     private JwtUtil jwtUtil;
 
+    @Autowired
+    private UsuarioService usuarioService;
+
+    private int titular;
     private String token;
 
     @BeforeEach
     void generarToken() {
-        token = jwtUtil.generateToken(ID_DEL_TOKEN, "titular@norday.local");
+        Usuario usuario = usuarioService.crearInvitado("s".repeat(43));
+        titular = usuario.getUsuarioId();
+        token = jwtUtil.generateToken(titular, usuario.getEmail());
+    }
+
+    @AfterEach
+    void borrarTitular() {
+        // Una de las peticiones ya la borra.
+        if (usuarioService.buscarPorId(titular) != null) usuarioService.eliminarCuenta(titular);
     }
 
     /**
@@ -84,7 +95,8 @@ class AutorizacionPorUsuarioTest {
                 Arguments.of("GET",    "/api/gamificacion/logros/progreso/%d"),
                 Arguments.of("GET",    "/api/gamificacion/productos/usuario/%d"),
                 Arguments.of("POST",   "/api/gamificacion/productos/comprar/%d/1"),
-                Arguments.of("POST",   "/api/gamificacion/productos/otorgar/%d/1"),
+                // Un producto que no existe: con uno de pago contesta 403 por no ser gratis.
+                Arguments.of("POST",   "/api/gamificacion/productos/otorgar/%d/0"),
                 Arguments.of("POST",   "/api/gamificacion/identidad/elegir/%d/1"),
                 Arguments.of("POST",   "/api/gamificacion/productos/equipar/%d/1"),
                 Arguments.of("POST",   "/api/gamificacion/productos/desequipar/%d/1"),
@@ -120,21 +132,22 @@ class AutorizacionPorUsuarioTest {
     @ParameterizedTest(name = "{0} {1} con el id de otro usuario da 403")
     @MethodSource("endpointsConElUsuarioEnLaUrl")
     void conElIdDeOtroUsuario_devuelve403(String metodo, String plantilla) throws Exception {
-        assertEquals(403, lanzar(metodo, plantilla, ID_AJENO).getResponse().getStatus());
+        assertEquals(403, lanzar(metodo, plantilla, titular + 1).getResponse().getStatus());
     }
 
     /**
      * Sin try/catch a proposito. GlobalExceptionHandler tiene un
      * @ExceptionHandler(Exception.class) que convierte cualquier fallo en un
      * 500, asi que de mockMvc.perform nunca sale una excepcion: siempre hay
-     * un codigo que mirar. Con la base de datos de test vacia estos
-     * endpoints devuelven 404, 400 o 500, y todos valen — lo que se afirma
-     * es solo que no fue la autorizacion quien corto la peticion. Tragarse
+     * un codigo que mirar. Cualquiera vale menos el 401 y el 403 — lo que se
+     * afirma es solo que no fue la autorizacion quien corto la peticion. Tragarse
      * una excepcion aqui convertiria cualquier fallo futuro en un aprobado.
      */
     @ParameterizedTest(name = "{0} {1} con el id propio no da 403")
     @MethodSource("endpointsConElUsuarioEnLaUrl")
     void conElIdPropio_noDevuelve403(String metodo, String plantilla) throws Exception {
-        assertNotEquals(403, lanzar(metodo, plantilla, ID_DEL_TOKEN).getResponse().getStatus());
+        int estado = lanzar(metodo, plantilla, titular).getResponse().getStatus();
+        assertNotEquals(403, estado);
+        assertNotEquals(401, estado);
     }
 }
