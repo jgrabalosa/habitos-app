@@ -272,6 +272,26 @@ class AnimoDeNoriTest {
         assertEquals("exultante", animo(a), "Habits completo; Focus probado una vez no cuenta");
     }
 
+    /** Quim, 28-dic-2026: lo que hagas hoy, en cualquier app, la alegra. */
+    @Test
+    void habitsSinTocarHaceDias_yUnaSesionDeFocus_laAlegraAlMomento() throws Exception {
+        int a = usuario(60);
+        habitoDeVecesDiario(a);
+        assertEquals("triste", animo(a), "días sin hacer nada en ninguna");
+
+        sesionHoy(a, 9, 25);
+        assertFalse(cumplimientoEnfoque.enUso(a), "una sola sesión aún no es usar Focus");
+        assertEquals(AvanceDeHoy.AUSENTE, cumplimientoHabitos.comoVaHoy(a));
+        assertEquals("feliz", animo(a));
+
+        String cuerpo = json(a);
+        for (int dia = 1; dia <= 3; dia++) {
+            assertTrue(cuerpo.contains("{\"fecha\":\"" + hoy.plusDays(dia) + "\",\"animo\":\"dormida\"}"), cuerpo);
+        }
+        assertTrue(cuerpo.contains("{\"fecha\":\"" + hoy.plusDays(4) + "\",\"animo\":\"triste\"}"),
+                "tras tres días enteros sin nada en ninguna: " + cuerpo);
+    }
+
     @Test
     void habitsEnUso_yFocusEnTresDias_FocusYaCuenta() throws Exception {
         int a = usuario(60);

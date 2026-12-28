@@ -50,8 +50,39 @@ class CumplimientoCombinadoTest {
         // Habits en uso y completo; Focus probado a medias: Focus no lo baja (12-dic-2026).
         assertEquals(COMPLETO, con(new App(true, COMPLETO), new Probada(EMPEZADO)).comoVaHoy(1));
         assertTrue(con(new App(true, COMPLETO), new Probada(EMPEZADO)).hoyCumplido(1));
-        assertEquals(List.of(AUSENTE, AUSENTE),
+        for (AvanceDeHoy probada : AvanceDeHoy.values()) {
+            assertEquals(COMPLETO, con(new App(true, COMPLETO), new Probada(probada)).comoVaHoy(1));
+            assertEquals(EMPEZADO, con(new App(true, EMPEZADO), new Probada(probada)).comoVaHoy(1));
+        }
+    }
+
+    // ── Lo hecho hoy en cualquier app la alegra (Quim, 28-dic-2026) ──
+
+    @Test
+    void laAppProbada_conAlgoHoy_laAlegra_aunqueLaDeSiempreEsteSinTocar() {
+        for (AvanceDeHoy hecho : List.of(EMPEZADO, COMPLETO)) {
+            assertEquals(EMPEZADO, con(new App(true, AUSENTE), new Probada(hecho)).comoVaHoy(1));
+            assertEquals(EMPEZADO, con(new App(true, SIN_EMPEZAR), new Probada(hecho)).comoVaHoy(1));
+            // Alegrar no es cumplir: lo de hoy de la app en uso sigue sin hacer.
+            assertFalse(con(new App(true, AUSENTE), new Probada(hecho)).hoyCumplido(1));
+        }
+    }
+
+    @Test
+    void triste_soloSiTampocoHayNadaEnLaAppProbada() {
+        assertEquals(SIN_EMPEZAR, con(new App(true, AUSENTE), new Probada(SIN_EMPEZAR)).comoVaHoy(1));
+        assertEquals(AUSENTE, con(new App(true, AUSENTE), new Probada(AUSENTE)).comoVaHoy(1));
+        assertEquals(SIN_EMPEZAR, con(new App(true, SIN_EMPEZAR), new Probada(AUSENTE)).comoVaHoy(1));
+        // Una app que no se ha tocado no quita ni pone.
+        assertEquals(AUSENTE, con(new App(true, AUSENTE), new App(false, SIN_EMPEZAR)).comoVaHoy(1));
+    }
+
+    @Test
+    void proximosDias_conLaMismaReglaQueHoy() {
+        assertEquals(List.of(EMPEZADO, EMPEZADO),
                 con(new App(true, AUSENTE), new Probada(COMPLETO)).comoVaLosProximosDias(1, 2));
+        assertEquals(List.of(SIN_EMPEZAR, SIN_EMPEZAR),
+                con(new App(true, AUSENTE), new Probada(SIN_EMPEZAR)).comoVaLosProximosDias(1, 2));
     }
 
     @Test

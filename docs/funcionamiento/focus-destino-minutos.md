@@ -67,8 +67,9 @@ todos los destinos como `List<DestinoMinutos>` y elige por `tipo()`.
 - **El ánimo de Nori junta las apps** (`CumplimientoCombinado`, motor): cada
   app implementa `CumplimientoDiarioPort` con `enUso`, y solo cuentan las que
   el usuario usa. Focus está en uso con sesiones en 3 días distintos de los
-  últimos 14; con menos, es `usoReciente`, que solo cuenta si no hay ninguna
-  app en uso (12-dic-2026). Con una sola, el ánimo es el suyo, sin cambios. Una app
+  últimos 14; con menos, es `usoReciente`: cuenta entera si no hay ninguna
+  app en uso (12-dic-2026) y, si la hay, solo puede alegrarla: una sesión hoy
+  la pone feliz aunque los hábitos lleven días sin tocar (28-dic-2026). Con una sola, el ánimo es el suyo, sin cambios. Una app
   nueva que mueva el ánimo aporta su implementación.
 
 ## Categorías, cronómetro y valoración (V50, D-122)

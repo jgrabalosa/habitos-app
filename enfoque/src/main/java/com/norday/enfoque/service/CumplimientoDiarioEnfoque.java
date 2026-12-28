@@ -30,9 +30,9 @@ import static com.norday.enfoque.model.ParametrosPremioEnfoque.DIAS_SIN_SESION_P
  *
  * <ul>
  *   <li>En uso: sesiones en 3 días distintos de los últimos 14 (12-dic-2026).</li>
- *   <li>Uso reciente: alguna sesión en los últimos 14 días. Solo cuenta si
- *       no hay ninguna app en uso (CumplimientoCombinado): quien solo usa
- *       Focus ve a Nori moverse desde la primera sesión.</li>
+ *   <li>Uso reciente: alguna sesión en los últimos 14 días. Cuenta entera si
+ *       no hay ninguna app en uso y, si la hay, solo alegra
+ *       (CumplimientoCombinado): Nori se mueve desde la primera sesión.</li>
  *   <li>COMPLETO: un «día de enfoque», 50 minutos o más hoy.</li>
  *   <li>EMPEZADO: alguna sesión hoy.</li>
  *   <li>AUSENTE: 3 días seguidos o más sin ninguna antes de hoy, contando
