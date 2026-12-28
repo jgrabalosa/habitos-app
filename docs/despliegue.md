@@ -199,9 +199,9 @@ _Al día el 28-dic-2026._
 | | Commit | Migración | Desde |
 |---|---|---|---|
 | Producción | `6447763` | V51 | 20-dic-2026, 20:39 (Habits 2.1 y Focus) |
-| Staging | `fcb9b58` (rama `wip-conocimiento`) | V55 | 28-dic-2026, 12:04 |
+| Staging | `e42fd29` (rama `wip-conocimiento`) | V55 | 28-dic-2026, 20:51 |
 
-`main` solo añade documentación sobre `6447763`, y `wip-conocimiento`, sobre `fcb9b58`.
+`main` solo añade documentación sobre `6447763`, y `wip-conocimiento`, sobre `e42fd29`.
 **Pendiente de producción:** Norday Conocimiento, que está en `wip-conocimiento`:
 
 | Migración | Qué trae | Staging | Producción |
