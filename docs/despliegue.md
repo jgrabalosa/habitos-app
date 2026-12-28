@@ -194,32 +194,32 @@ LB_BD=habitos_db_staging`. Al acabar, `rm -r /root/linea-base`.
 
 ## Dónde está cada uno
 
-_Al día el 25-dic-2026._
+_Al día el 28-dic-2026._
 
 | | Commit | Migración | Desde |
 |---|---|---|---|
 | Producción | `6447763` | V51 | 20-dic-2026, 20:39 (Habits 2.1 y Focus) |
-| Staging | `a805cf1` (rama `wip-conocimiento`) | V53 | 23-dic-2026, 10:11 |
+| Staging | `fcb9b58` (rama `wip-conocimiento`) | V55 | 28-dic-2026, 12:04 |
 
-`main` solo añade documentación sobre `6447763`. **Pendiente de desplegar:** Norday
-Conocimiento, que está en `wip-conocimiento`:
+`main` solo añade documentación sobre `6447763`, y `wip-conocimiento`, sobre `fcb9b58`.
+**Pendiente de producción:** Norday Conocimiento, que está en `wip-conocimiento`:
 
 | Migración | Qué trae | Staging | Producción |
 |---|---|---|---|
 | V52 | guardar aparte del estado, el aviso diario | sí | no |
 | V53 | las animaciones de las tarjetas | sí | no |
-| V54 | `usuario_temario` y lo ganado en cada lectura; guardar una sin leer la deja por leer | **no** | no |
-| V55 | cerrar las sesiones y contar los intentos del código (`funcionamiento/seguridad-cuenta.md`) | no | no |
+| V54 | `usuario_temario` y lo ganado en cada lectura; guardar una sin leer la deja por leer | sí | no |
+| V55 | cerrar las sesiones y contar los intentos del código (`funcionamiento/seguridad-cuenta.md`) | sí | no |
 
-- **La V54 va a la vez que una APK nueva de Norday Conocimiento.** Su código quita
-  `/hoy`, `/rutas`, `/cola`, `/categorias`, `/preferencias` y las listas viejas de
-  `/pildoras`: la APK de prueba instalada deja de funcionar. A Norday Habits y Norday
-  Focus no les cambia nada de eso.
-- Después de desplegar se importa el contenido (arriba).
+- **La V54 quita** `/hoy`, `/rutas`, `/cola`, `/categorias`, `/preferencias` y las listas
+  viejas de `/pildoras`: una APK de Norday Conocimiento anterior al 28-dic-2026 no
+  funciona con ella. A Norday Habits y Norday Focus no les cambia nada de eso.
+- **En staging hay dos píldoras de ejemplo.** Después de desplegar, o cuando haya
+  píldoras nuevas, se importa el contenido (arriba).
 - A producción, por `main` y con el sí de Quim.
 - **La V55 no necesita APK nueva** y el jar anterior funciona con ella. Lo único que nota
   quien tenga la app publicada: al cambiar la contraseña, tiene que volver a entrar.
-- Con ella va Spring Boot 3.5.16 (en producción y staging, 3.4.5).
+- Con ella va Spring Boot 3.5.16 (en staging, desde el 28-dic; en producción, 3.4.5).
 - La siguiente migración libre es la V56.
 
 **Con la V50 aplicada no se vuelve a un jar anterior, ni con la V52, ni con la V54**
