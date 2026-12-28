@@ -442,13 +442,15 @@ public class UsuarioController extends ControladorAutorizado {
     @PutMapping("/{id}/contrasena")
     public ResponseEntity<?> cambiarContrasena(@PathVariable int id,
                                                @RequestBody Map<String, String> body,
+                                               @RequestHeader(value = "X-Norday-App", required = false) String cabeceraApp,
                                                Authentication authentication) {
         if (!esElUsuarioAutenticado(id, authentication)) {
             return prohibido();
         }
         Usuario usuario = usuarioService.cambiarContrasena(id,
                 body.get("contrasenaActual"),
-                body.get("contrasenaNueva"));
+                body.get("contrasenaNueva"),
+                AppNorday.deCabecera(cabeceraApp));
         // Todas las sesiones se han cerrado, también esta: aquí va la nueva. La
         // app que aún no la lea (las publicadas ignoran el cuerpo) vuelve a
         // pedir la contraseña.

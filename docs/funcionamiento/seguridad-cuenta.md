@@ -8,10 +8,17 @@ Del 24-dic-2026. Tests: `SeguridadDeLaCuentaTest` y `UsuarioServiceTest`.
   la **tanda** de la cuenta (`usuario.version_sesion`) cuando se creó. `JwtFilter`
   solo lo acepta si la cuenta sigue en esa tanda: una consulta por clave primaria
   en cada petición con sesión.
+- **Con la cuenta borrada, tampoco vale: 401** (Quim, 28-dic-2026; también la del invitado
+  ya juntado). Hasta entonces pasaba el filtro y cada sitio contestaba 404: no salía ningún
+  dato, pero las otras apps no se enteraban y seguían abiertas con lo guardado en el móvil.
+  `BarridoDeSesionesTest` lo comprueba en **todas** las direcciones, que saca de Spring.
 - **`SesionService.cerrarTodas` sube la tanda** y deja fuera a todos los tokens de la
   cuenta, en todos los móviles y en todas las apps. Pasa al **cambiar la contraseña**, al
   **restablecerla** y cuando **una cuenta de correo pasa a Google** (`login-google` o
   `juntar-google`, solo la primera vez).
+- **Con las sesiones se van los avisos** (`DispositivoService.olvidarAlCerrarSesiones`): el
+  móvil que se queda fuera no sigue recibiéndolos. Al cambiar la contraseña conserva los suyos
+  la app desde la que se cambia (`X-Norday-App`). Al volver a entrar, la app manda su token.
 - **Un token de antes de la V55** no lleva tanda y cuenta como 0: desplegar no echa a nadie.
 - **Los tokens los da `SesionService.tokenPara(usuario)`**, nunca `jwtUtil.generateToken(id,
   email)`, que es de la tanda 0 (la usan los tests).

@@ -36,6 +36,9 @@ class UsuarioServiceTest {
     private ProductoService productoService;
 
     @Mock
+    private com.norday.core.service.DispositivoService dispositivoService;
+
+    @Mock
     private PasswordEncoder passwordEncoder;
 
     @InjectMocks

@@ -32,12 +32,13 @@ public class SesionService {
     }
 
     /**
-     * ¿Sigue valiendo un token de esa tanda? Si la cuenta ya no existe, sí: el
-     * token no da nada (404 o 403 en cada sitio) y así era antes.
+     * ¿Sigue valiendo un token de esa tanda? Si la cuenta ya no existe, no:
+     * hace falta el 401 para que las otras apps y los otros móviles, que la
+     * tenían abierta, cierren la sesión (28-dic-2026).
      */
     public boolean sigueValiendo(int usuarioId, int versionDelToken) {
         Integer version = usuarioDAO.versionSesion(usuarioId);
-        return version == null || versionDelToken >= version;
+        return version != null && versionDelToken >= version;
     }
 
     /** Todos los tokens que hay de esa cuenta dejan de valer. */

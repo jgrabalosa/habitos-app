@@ -46,6 +46,9 @@ public class RecuperacionService {
     @Autowired
     private SesionService sesionService;
 
+    @Autowired
+    private DispositivoService dispositivoService;
+
     /**
      * Genera y envía un código de recuperación.
      * Si el email no existe o es una cuenta Google, no hace nada
@@ -145,6 +148,7 @@ public class RecuperacionService {
         codigoRecuperacionDAO.update(registro);
 
         usuario.setContrasena(passwordEncoder.encode(contrasenaNueva));
+        dispositivoService.olvidarAlCerrarSesiones(usuario, null);
         usuarioDAO.update(usuario);
         sesionService.cerrarTodas(usuario.getUsuarioId());
     }

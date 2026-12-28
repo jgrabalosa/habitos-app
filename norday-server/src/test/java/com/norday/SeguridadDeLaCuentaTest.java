@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.norday.core.model.Usuario;
 import com.norday.core.repository.IUsuarioDAO;
 import com.norday.core.security.JwtUtil;
+import com.norday.core.service.DispositivoService;
 import com.norday.core.service.RecuperacionService;
 import com.norday.core.service.UsuarioService;
 import org.junit.jupiter.api.AfterEach;
@@ -68,6 +69,8 @@ class SeguridadDeLaCuentaTest {
     private IUsuarioDAO usuarioDAO;
     @Autowired
     private JdbcTemplate jdbc;
+    @Autowired
+    private DispositivoService dispositivoService;
 
     @MockitoBean
     private JavaMailSender mailSender;
@@ -171,6 +174,50 @@ class SeguridadDeLaCuentaTest {
 
         assertEquals(401, abrirPerfil(ana, robado));
         assertEquals(200, estado(login(ana.getEmail(), "restablecida")));
+    }
+
+    // ── Y con las sesiones, los avisos (28-dic-2026) ───────
+
+    /** El móvil que se ha quedado fuera no sigue leyendo avisos de la cuenta. */
+    private void ponerAvisos() {
+        dispositivoService.registrarToken(ana.getUsuarioId(), "habitos", "token-habitos");
+        dispositivoService.registrarToken(ana.getUsuarioId(), "enfoque", "token-enfoque");
+    }
+
+    private String avisosDe(String app) {
+        return dispositivoService.tokenDe(ana.getUsuarioId(), app);
+    }
+
+    @Test
+    void alRestablecerLaContrasena_ningunMovilSigueRecibiendoAvisos() throws Exception {
+        ponerAvisos();
+        recuperacionService.solicitarCodigo(ana.getEmail());
+        assertEquals(200, estado(restablecer(codigoDe(ana))));
+        assertNull(avisosDe("habitos"));
+        assertNull(avisosDe("enfoque"));
+    }
+
+    @Test
+    void alPasarAGoogle_ningunMovilSigueRecibiendoAvisos_soloLaPrimeraVez() {
+        ponerAvisos();
+        usuarioService.loginConGoogle(ana.getEmail(), "Ana");
+        assertNull(avisosDe("habitos"));
+        assertNull(avisosDe("enfoque"));
+
+        ponerAvisos();
+        usuarioService.loginConGoogle(ana.getEmail(), "Ana");
+        assertEquals("token-habitos", avisosDe("habitos"));
+        assertEquals("token-enfoque", avisosDe("enfoque"));
+    }
+
+    @Test
+    void alCambiarLaContrasena_soloSigueAvisandoLaAppQueLaCambia() throws Exception {
+        String cuerpo = "{\"contrasenaActual\":\"" + CLAVE + "\",\"contrasenaNueva\":\"la-nueva\"}";
+        ponerAvisos();
+        assertEquals(200, estado(pedir(put("/api/usuarios/" + ana.getUsuarioId() + "/contrasena")
+                .header("X-Norday-App", "enfoque"), entrar(ana), cuerpo)));
+        assertEquals("token-enfoque", avisosDe("enfoque"));
+        assertNull(avisosDe("habitos"));
     }
 
     @Test

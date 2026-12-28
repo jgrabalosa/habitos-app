@@ -45,6 +45,9 @@ public class UsuarioService {
     private SesionService sesionService;
 
     @Autowired
+    private DispositivoService dispositivoService;
+
+    @Autowired
     private SegundoPlano segundoPlano;
 
     @Autowired
@@ -381,6 +384,7 @@ public class UsuarioService {
             return;
         }
         usuario.setProveedorAuth("GOOGLE");
+        dispositivoService.olvidarAlCerrarSesiones(usuario, null);
         usuarioDAO.update(usuario);
         sesionService.cerrarTodas(usuario.getUsuarioId());
     }
@@ -499,9 +503,13 @@ public class UsuarioService {
                 "email.correo.cambiado.asunto", "email.correo.cambiado.cuerpo", idioma));
     }
 
-    /** Cambia la contraseña y cierra todas las sesiones de la cuenta, también la que lo pide. */
+    /**
+     * Cambia la contraseña y cierra todas las sesiones de la cuenta, también la
+     * que lo pide (recibe otra). {@code app}, desde la que se cambia: la única
+     * que sigue recibiendo avisos.
+     */
     @Transactional
-    public Usuario cambiarContrasena(int id, String contrasenaActual, String contrasenaNueva) {
+    public Usuario cambiarContrasena(int id, String contrasenaActual, String contrasenaNueva, String app) {
         // Bloqueado y releído (ver IUsuarioDAO.bloquearYReleer): se guarda entero.
         Usuario usuario = usuarioDAO.bloquearYReleer(id);
         if (usuario == null) {
@@ -522,6 +530,7 @@ public class UsuarioService {
         }
 
         usuario.setContrasena(passwordEncoder.encode(contrasenaNueva));
+        dispositivoService.olvidarAlCerrarSesiones(usuario, app);
         usuarioDAO.update(usuario);
         sesionService.cerrarTodas(id);
         return usuario;
