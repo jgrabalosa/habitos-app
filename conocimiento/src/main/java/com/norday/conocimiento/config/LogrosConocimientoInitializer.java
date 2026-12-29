@@ -81,12 +81,12 @@ public class LogrosConocimientoInitializer implements CommandLineRunner {
             {PRIMER_ACIERTO, "Primer acierto", "Acierta tu primer reto. Yo aplaudo.", "Inicio", "Facil", "50"},
             {PRIMER_REPASO, "Te acordabas", "Acierta un reto de los que te traigo días después.", "Inicio", "Facil", "50"},
             // Constancia: la racha (con sus protectores) y los días, seguidos o no
-            {racha(3), "Tres días de curiosidad", "Lee o repasa 3 días seguidos. Yo llevo la cuenta.", "Constancia", "Facil", "50"},
+            {racha(3), "Tres días de curiosidad", "Lee 3 días seguidos. Yo llevo la cuenta.", "Constancia", "Facil", "50"},
             {racha(7), "Una semana de curiosidad", "Llega a una racha de 7 días. Si se escapa uno, uso un protector.", "Constancia", "Medio", "100"},
-            {racha(30), "Un mes de curiosidad", "Llega a una racha de 30 días. Si falta alguno, tiro de protectores.", "Constancia", "Dificil", "250"},
-            {dias(15), "Quince días contigo", "Lee o repasa 15 días distintos. Los cuento todos, seguidos o no.", "Constancia", "Facil", "50"},
-            {dias(40), "Cuarenta días contigo", "Lee o repasa 40 días distintos. No hace falta que sean seguidos.", "Constancia", "Medio", "100"},
-            {dias(100), "Cien días contigo", "Lee o repasa 100 días distintos, a tu ritmo. Yo no tengo prisa.", "Constancia", "Dificil", "250"},
+            {racha(30), "Un mes de curiosidad", "Llega a una racha de 30 días. Si falta alguno, gasto un protector.", "Constancia", "Dificil", "250"},
+            {dias(15), "Quince días contigo", "Lee 15 días distintos. Los cuento todos, seguidos o no.", "Constancia", "Facil", "50"},
+            {dias(40), "Cuarenta días contigo", "Lee 40 días distintos. No hace falta que sean seguidos.", "Constancia", "Medio", "100"},
+            {dias(100), "Cien días contigo", "Lee 100 días distintos, a tu ritmo. Yo no tengo prisa.", "Constancia", "Dificil", "250"},
             {DE_VUELTA, "Qué alegría verte", "Vuelve después de unos días fuera. Te guardo el sitio.", "Constancia", "Facil", "50"},
             // Memoria: lo que se recuerda días después
             {PRIMERA_A_7_DIAS, "Una semana después", "Acierta a la primera un reto 7 días o más después de leer su píldora. Yo te lo guardo.", "Memoria", "Medio", "100"},
@@ -99,14 +99,14 @@ public class LogrosConocimientoInitializer implements CommandLineRunner {
             {aciertos(150), "Memoria de elefante", "Acierta 150 retos. Voy a necesitar otra libreta.", "Volumen", "Medio", "100"},
             {aciertos(300), "Trescientos aciertos", "Acierta 300 retos. Los tengo todos apuntados.", "Volumen", "Medio", "100"},
             {pildoras(10), "Diez píldoras", "Lee 10 píldoras. Voy haciendo sitio.", "Volumen", "Medio", "100"},
-            {pildoras(20), "Veinte píldoras", "Lee 20 píldoras. Me hace falta otra balda.", "Volumen", "Medio", "100"},
-            {pildoras(30), "Treinta píldoras", "Lee 30 píldoras. Menuda colección tenemos.", "Volumen", "Medio", "100"},
-            {NIVEL_COMPLETO, "Tanda completa", "Las píldoras de un tema salen por tandas. Lee una entera, de 3 o más, y te espero al final.", "Volumen", "Medio", "100"},
+            {pildoras(20), "Veinte píldoras", "Lee 20 píldoras. Me hace falta otro estante.", "Volumen", "Medio", "100"},
+            {pildoras(30), "Treinta píldoras", "Lee 30 píldoras. Vaya colección tenemos.", "Volumen", "Medio", "100"},
+            {NIVEL_COMPLETO, "Tanda completa", "Las píldoras de un tema salen por tandas. Lee una tanda entera, de 3 o más, y te espero al final.", "Volumen", "Medio", "100"},
             {rutas(1), "Colección completa", "Completa la colección de un tema, de 5 píldoras o más. Voy contigo.", "Volumen", "Medio", "100"},
-            {rutas(3), "Tres colecciones", "Completa 3 colecciones, de 5 píldoras o más. Ya no caben en la balda.", "Volumen", "Medio", "100"},
+            {rutas(3), "Tres colecciones", "Completa 3 colecciones, de 5 píldoras o más. Ya no caben en el estante.", "Volumen", "Medio", "100"},
             // Variedad y exploración
             {TRES_RAMAS, "Un poco de todo", "Lee píldoras de 3 temas distintos. Me gusta variar.", "Variedad", "Medio", "100"},
-            {RELECTURA, "Otra vez, otro día", "Relee otro día una píldora que ya terminaste. Siempre pillo algo nuevo.", "Exploración", "Facil", "50"},
+            {RELECTURA, "Otra vez, otro día", "Relee otro día una píldora que ya terminaste. Yo siempre encuentro algo nuevo.", "Exploración", "Facil", "50"},
     };
 
     /**
