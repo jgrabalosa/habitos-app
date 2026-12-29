@@ -72,6 +72,15 @@ public class LecturaPildora {
     @Column(name = "premio_tope", nullable = false)
     private boolean premioTope = false;
 
+    /** Las medallas de su subtema que dio (los cuartos, de 1 a 4), separadas por comas; null si ninguna. V54. */
+    @Column(name = "medallas", length = 10)
+    private String medallas;
+
+    /** Si con esta lectura salieron píldoras nuevas de su subtema. V54. */
+    @ColumnDefault("false")
+    @Column(name = "abrio_nivel", nullable = false)
+    private boolean abrioNivel = false;
+
     // Constructor vacío — obligatorio para JPA
     public LecturaPildora() {}
 
@@ -112,6 +121,12 @@ public class LecturaPildora {
 
     public boolean isPremioTope() { return premioTope; }
     public void setPremioTope(boolean premioTope) { this.premioTope = premioTope; }
+
+    public String getMedallas() { return medallas; }
+    public void setMedallas(String medallas) { this.medallas = medallas; }
+
+    public boolean isAbrioNivel() { return abrioNivel; }
+    public void setAbrioNivel(boolean abrioNivel) { this.abrioNivel = abrioNivel; }
 
     @Override
     public String toString() {

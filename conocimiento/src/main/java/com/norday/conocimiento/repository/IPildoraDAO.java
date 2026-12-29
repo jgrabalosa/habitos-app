@@ -1,26 +1,24 @@
 package com.norday.conocimiento.repository;
 
-import com.norday.conocimiento.model.Categoria;
 import com.norday.conocimiento.model.Pildora;
 import com.norday.conocimiento.model.PildoraCategoria;
-import com.norday.core.model.Usuario;
+import java.util.Collection;
 import java.util.List;
 
 public interface IPildoraDAO {
 
     Pildora findById(int id);
 
+    /** Las de todas las rutas activas: por ruta, nivel y orden. Con la ruta cargada. */
+    List<Pildora> findActivasConRuta();
+
     /**
-     * Píldoras activas de una categoría que el usuario aún no ha leído.
-     *
-     * Deja pasar a propósito las que descartó: la reaparición (3 strikes y
-     * las 10 interacciones de espera) se decide en Java, en el servicio, con
-     * datos que esta consulta no tiene por qué conocer.
+     * Las que ha leído y ya no se publican (la píldora o su ruta, retiradas),
+     * por el orden de su ruta. Con la ruta y su rama cargadas.
      */
-    List<Pildora> findActivasElegibles(Usuario usuario, int categoriaId);
+    List<Pildora> findLeidasRetiradas(int usuarioId);
 
-    /** La relación marcada como principal, para saber a qué categoría sumar afinidad. */
-    PildoraCategoria findCategoriaPrincipal(int pildoraId);
+    /** La rama principal de cada una de esas píldoras, con la categoría cargada. */
+    List<PildoraCategoria> findPrincipales(Collection<Integer> pildoraIds);
 
-    List<Categoria> findCategorias(int pildoraId);
 }

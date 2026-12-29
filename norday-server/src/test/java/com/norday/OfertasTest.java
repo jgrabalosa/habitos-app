@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.norday.core.model.Usuario;
 import com.norday.core.security.JwtUtil;
+import com.norday.core.service.UsuarioService;
 import com.norday.gamificacion.model.Oferta;
 import com.norday.gamificacion.model.Producto;
 import com.norday.gamificacion.model.UsuarioProducto;
@@ -55,6 +56,7 @@ class OfertasTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private JwtUtil jwtUtil;
     @Autowired private ObjectMapper json;
+    @Autowired private UsuarioService usuarioService;
 
     @MockitoSpyBean
     private RelojTienda reloj;
@@ -82,8 +84,8 @@ class OfertasTest {
     }
 
     private JsonNode catalogo() throws Exception {
-        // El catálogo pide sesión; el token vale aunque el usuario no exista.
-        String token = "Bearer " + jwtUtil.generateToken(1, "titular@norday.local");
+        Usuario titular = usuarioService.crearInvitado("s".repeat(43));
+        String token = "Bearer " + jwtUtil.generateToken(titular.getUsuarioId(), titular.getEmail());
         String cuerpo = mockMvc.perform(get("/api/gamificacion/productos/catalogo")
                         .header("Authorization", token)
                         .header("X-Norday-App", "habitos"))

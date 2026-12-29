@@ -9,7 +9,11 @@ Cada módulo siembra lo suyo con su propio `CommandLineRunner`:
 `CategoriasInitializer`, `LogrosHabitosInitializer` y
 `ProductosHabitosInitializer` (habitos; este último, la `PAUSA_HABITO` de la
 tienda, con `origenApp = habitos`), `LogrosEnfoqueInitializer` (enfoque: los
-21 logros de Norday Focus, con `origenApp = enfoque`) y
+21 logros de Norday Focus, con `origenApp = enfoque`),
+`LogrosConocimientoInitializer` (conocimiento, T-322: los 26 logros `CONO_*`,
+con `origenApp = conocimiento`; sin él los retiraría el siguiente
+arranque; además de la serie, pone al día `activo` según `InterruptorRetos`:
+los diez de retos, inactivos con los retos apagados) y
 `CatalogoGamificacionInitializer` (gamificacion; también las cuatro prendas
 de Nori, genéricas, con su colección, la versión mínima del core y su
 oferta: ver «Catálogo de productos» en `docs/Logicas/03`) y las cinco comidas
@@ -18,6 +22,10 @@ temporada (chocolate, turrón) llevan oferta con el mismo criterio que las
 prendas, desde un método propio (`inicializarComidas`); las demás no llevan
 oferta y se venden siempre. Cambiar el nombre de un producto que ya existe
 exige migración (el initializer no toca lo creado): V37 con `COMIDA_BASICA`.
+
+Los logros `CONO_SUBTEMA_…` (las medallas de los subtemas, T-387) no están en
+ningún array: los pone y los retira `LogrosSubtemas`, y ningún otro
+inicializador los toca.
 
 La comprobación de idempotencia de logros y productos es **por código,
 fila a fila** (`findByCodigo(...) != null` → saltar), no una guarda
@@ -43,6 +51,18 @@ el mapa queda suelto, con las tres a `null`. Medallas: `BRONCE`, `PLATA`, `ORO`,
 | `ENFOQUE_DIAS`, `ENFOQUE_HORAS` | enfoque | 4 escalones | BRONCE…DIAMANTE |
 | `ENFOQUE_SEGUIDOS` | enfoque | `ENFOQUE_RACHA_3`, `_7`, `_30` | BRONCE, PLATA, ORO |
 | `ENFOQUE_SESION` | enfoque | `_60`, `_120` | BRONCE, PLATA |
+| `CONO_MEMORIA` | conocimiento | `_10`, `_25`, `_40` | BRONCE, PLATA, ORO |
+| `CONO_ACIERTOS` | conocimiento | `CONO_50_ACIERTOS`, `CONO_150_…`, `CONO_300_…` | BRONCE, PLATA, ORO |
+| `CONO_RACHA` | conocimiento | `_3`, `_7`, `_30` | BRONCE, PLATA, ORO |
+| `CONO_DIAS` | conocimiento | `_15`, `_40`, `_100` | BRONCE, PLATA, ORO |
+| `CONO_PILDORAS` | conocimiento | `_10`, `_20`, `_30` | BRONCE, PLATA, ORO |
+| `CONO_RUTAS` | conocimiento | `_1`, `_3` | BRONCE, PLATA |
+| `CONO_SUBTEMA_<id>`, una por subtema | conocimiento | un cuarto, la mitad, tres cuartos y todas sus píldoras | BRONCE…DIAMANTE |
+
+El nombre de cada serie lo pone el core (`LogrosScreen`): una serie que no conoce solo sale en «Tus
+series» si el servidor manda su `nombre` (core `v0.75.0` o más); si no, sus logros se quedan en
+«Por conseguir», sueltos. Las seis `CONO_*` fijas necesitan el core `v0.74.0` o más; las de los
+subtemas, el `v0.75.0`.
 
 `SeriesLogrosTest` cuenta los logros de cada serie: un escalón nuevo sin serie
 se nota ahí.
@@ -64,14 +84,16 @@ alguna app de `usuario_app` del usuario, con todos sus campos. Sin filas en
 otro, 403) dice por dónde va el usuario en cada serie, para pintar «te faltan N
 para la plata» bajo cada medalla. Solo lee y no guarda nada: se calcula al
 pedirlo. Una entrada por serie de las apps de `usuario_app` del usuario (sin
-filas, `habitos`), primero las de `habitos` y luego las de `enfoque`, cada una
+filas, `habitos`), en el orden de `AppNorday.ORDEN` (`habitos`, `conocimiento`, `enfoque`), cada una
 en el orden de la tabla de arriba:
 
 ```json
-{"serie": "DIAS_HABITO", "app": "habitos", "valor": 42, "medalla": "ORO",
+{"serie": "DIAS_HABITO", "nombre": null, "app": "habitos", "valor": 42, "medalla": "ORO",
  "siguiente": {"codigo": "RACHA_45", "escalon": 45, "medalla": "ORO", "faltan": 3}}
 ```
 
+- `nombre`: solo en las series que salen del contenido (las de los subtemas de Conocimiento);
+  `null` en las demás, que el core ya sabe nombrar.
 - `valor`: lo da el puerto de la app (`ProgresoSeriesPort`, ver
   `paquetes-y-modulos.md`).
 - `medalla`: la del escalón más alto **que el usuario tiene conseguido**
@@ -95,6 +117,12 @@ otorgado, así que no pueden contar distinto):
 | `ENFOQUE_HORAS` | minutos totales / 60 | `LogrosEnfoqueService.horasTotales` |
 | `ENFOQUE_SEGUIDOS` | `rachaHasta` de hoy (en su zona) | `LogrosEnfoqueService.rachaHasta` |
 | `ENFOQUE_SESION` | mayor `duracion_objetivo_min` de sus sesiones COMPLETADA; 0 si ninguna | `LogrosEnfoqueService.sesionMasLarga` |
+| `CONO_MEMORIA`, `CONO_ACIERTOS` | retos recordados y aciertos; con los retos apagados no salen | `LogrosConocimientoService.respuestasDe` |
+| `CONO_RACHA` | la racha de hoy (el logro se da con la mejor) | `CalculoRacha.calcular` |
+| `CONO_DIAS` | días distintos con actividad | `LogrosConocimientoService.hasta` |
+| `CONO_PILDORAS` | píldoras hechas | `PildorasHechasService.progreso` |
+| `CONO_RUTAS` | rutas enteras; baja si a una le llegan píldoras | `LogrosConocimientoService.rutasCompletas` |
+| `CONO_SUBTEMA_<id>` | píldoras leídas del subtema | `SubtemasService.de` |
 
 `ENFOQUE_SEGUIDOS` termina hoy, como al otorgar termina en el día de la sesión
 nueva: quien hoy aún no ha hecho ninguna sesión ve 0.

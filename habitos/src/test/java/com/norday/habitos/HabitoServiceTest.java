@@ -47,6 +47,9 @@ class HabitoServiceTest {
     private static final LocalDate HOY = LocalDate.now(ZONA);
 
     @Mock
+    private com.norday.core.service.TextosService textosService;
+
+    @Mock
     private IHabitoDAO habitoDAO;
 
     @Mock
@@ -281,6 +284,26 @@ class HabitoServiceTest {
 
         assertThrows(RecursoNoEncontradoException.class, () -> habitoService.crearHabito(nuevo, 7));
         verify(habitoDAO, never()).save(any());
+    }
+
+    @Test
+    void crearHabito_conCienYa_lanza409YNoGuarda() {
+        when(habitoDAO.findByPropietario(usuario)).thenReturn(java.util.Collections.nCopies(100, existente));
+
+        assertThrows(com.norday.core.exception.ConflictoException.class,
+                () -> habitoService.crearHabito(habito(0, Frecuencia.DIARIO, 1), null));
+        verify(habitoDAO, never()).save(any());
+    }
+
+    @Test
+    void crearHabito_conNoventaYNueve_entra() {
+        Habito nuevo = habito(0, Frecuencia.DIARIO, 1);
+        when(habitoDAO.findByPropietario(usuario)).thenReturn(java.util.Collections.nCopies(99, existente));
+        when(diaUsuario.zonaDe(nuevo)).thenReturn(ZONA);
+
+        habitoService.crearHabito(nuevo, null);
+
+        verify(habitoDAO).save(nuevo);
     }
 
     @Test

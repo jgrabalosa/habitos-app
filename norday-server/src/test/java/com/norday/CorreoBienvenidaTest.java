@@ -42,7 +42,8 @@ class CorreoBienvenidaTest {
     @BeforeEach
     void preparar() {
         ReloadableResourceBundleMessageSource ms = new ReloadableResourceBundleMessageSource();
-        ms.setBasenames("classpath:mensajes/habitos", "classpath:mensajes/enfoque", "classpath:mensajes/core");
+        ms.setBasenames("classpath:mensajes/habitos", "classpath:mensajes/enfoque",
+                "classpath:mensajes/conocimiento", "classpath:mensajes/core");
         ms.setDefaultEncoding("UTF-8");
         ms.setFallbackToSystemLocale(false);
         ms.setUseCodeAsDefaultMessage(true);
@@ -289,9 +290,51 @@ class CorreoBienvenidaTest {
         String habits = servicio.html(usuario("Ana", "es"));
         assertEquals(habits, servicio.html(usuario("Ana", "es"), "habitos"));
         assertEquals(habits, servicio.html(usuario("Ana", "es"), null));
-        // Norday Conocimiento aún no tiene el suyo: el de Habits, como antes de T-230.
-        assertEquals(habits, servicio.html(usuario("Ana", "es"), "conocimiento"));
+        // Una app sin claves propias (aquí, una inventada) manda el de Habits.
+        assertEquals(habits, servicio.html(usuario("Ana", "es"), "appinventada"));
         assertTrue(habits.contains("Abrir Norday Habits"));
+    }
+
+    // ── El correo propio de Conocimiento (T-343) ──────────────────
+
+    private void comprobarConocimiento(String html) {
+        assertTrue(html.contains("href=\"https://play.google.com/store/apps/details?id=com.norday.conocimiento\""));
+        assertFalse(html.contains("Norday Habits"), "nada de Habits en el correo de Conocimiento");
+        assertFalse(html.contains("{{"), "marcador sin resolver");
+    }
+
+    @Test
+    void desdeConocimiento_es() {
+        String html = servicio.html(usuario("Ana", "es"), "conocimiento");
+        comprobarConocimiento(html);
+        assertTrue(html.contains("Hola, Ana. Soy Nori."));
+        assertTrue(html.contains("Abrir Norday Conocimiento"));
+    }
+
+    @Test
+    void desdeConocimiento_en() {
+        String html = servicio.html(usuario("Ana", "en"), "conocimiento");
+        comprobarConocimiento(html);
+        assertTrue(html.contains("Hi Ana, I&#39;m Nori."));
+        assertTrue(html.contains("Open Norday Conocimiento"));
+    }
+
+    @Test
+    void desdeConocimiento_pt() {
+        String html = servicio.html(usuario("Ana", "pt"), "conocimiento");
+        comprobarConocimiento(html);
+        assertTrue(html.contains("Olá, Ana. Sou o Nori."));
+        assertTrue(html.contains("Abrir o Norday Conocimiento"));
+    }
+
+    @Test
+    void desdeConocimiento_enIngles_elApostrofoSobrevive() {
+        String texto = servicio.texto(usuario("Ana", "en"), "conocimiento");
+        assertTrue(texto.startsWith("Hi Ana, I'm Nori."), texto);
+        assertFalse(texto.contains("Im Nori"));
+        assertTrue(texto.contains("For now I'm an egg"), texto);
+        assertFalse(servicio.html(usuario("Ana", "en"), "conocimiento").contains("Im Nori"));
+        assertFalse(texto.contains("Norday Habits"));
     }
 
     @Test

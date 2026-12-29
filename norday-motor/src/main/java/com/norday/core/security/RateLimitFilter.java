@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.time.Duration;
+import java.util.regex.Pattern;
 
 @Component
 public class RateLimitFilter extends OncePerRequestFilter {
@@ -26,6 +27,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private final Cache<String, Bucket> buckets = Caffeine.newBuilder()
             .expireAfterAccess(Duration.ofMinutes(10))
             .build();
+
+    private static final Pattern CUENTA = Pattern.compile("/api/usuarios/\\d+(/contrasena)?");
 
     private Bucket crearBucket() {
         // Subido de 5 a 10/min: 5 era agresivo con CGNAT, donde varios
@@ -72,6 +75,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 // {id} en medio, por el final.
                 || (uri.startsWith("/api/usuarios/") && (uri.endsWith("/juntar")
                         || uri.endsWith("/juntar-google")))
+                // Cambiar la contraseña comprueba la actual, y guardar el perfil
+                // dice si un correo está en uso: los dos, como el login.
+                || ("PUT".equals(request.getMethod()) && CUENTA.matcher(uri).matches())
                 // La exportación lleva {id} en medio de la ruta, así que equals
                 // nunca casaría: endsWith es la única forma de reconocerla.
                 || uri.endsWith("/exportar")) {

@@ -27,4 +27,13 @@ public interface ProgresoSeriesPort {
      * 0, no falta.
      */
     Map<String, Integer> valores(int usuarioId);
+
+    /**
+     * Cómo se llaman las series que el cliente no puede conocer, porque dependen
+     * del contenido de la app: por código de serie. Las de siempre no van aquí:
+     * su nombre lo pone, traducido, quien las pinta.
+     */
+    default Map<String, String> nombres() {
+        return Map.of();
+    }
 }

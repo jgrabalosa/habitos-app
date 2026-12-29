@@ -1,199 +1,226 @@
 package com.norday.conocimiento.service;
 
-import com.norday.conocimiento.model.Categoria;
 import com.norday.conocimiento.model.EstadoPildora;
+import com.norday.conocimiento.model.MotivosConocimiento;
+import com.norday.conocimiento.model.ParametrosConocimiento;
 import com.norday.conocimiento.model.Pildora;
-import com.norday.conocimiento.model.PildoraCategoria;
+import com.norday.conocimiento.model.PildoraAutor;
+import com.norday.conocimiento.model.Reto;
 import com.norday.conocimiento.model.UsuarioPildora;
-import com.norday.conocimiento.model.ValoracionPildora;
-import com.norday.conocimiento.model.dto.PildoraColeccionItemDTO;
+import com.norday.conocimiento.model.dto.FuenteDTO;
 import com.norday.conocimiento.model.dto.PildoraDetalleDTO;
+import com.norday.conocimiento.model.dto.RetoDTO;
+import com.norday.conocimiento.model.dto.TarjetaDTO;
+import com.norday.conocimiento.repository.IContenidoPildoraDAO;
+import com.norday.conocimiento.repository.ILecturaPildoraDAO;
 import com.norday.conocimiento.repository.IPildoraDAO;
+import com.norday.conocimiento.repository.IRespuestaRetoDAO;
+import com.norday.conocimiento.repository.IRetoDAO;
 import com.norday.conocimiento.repository.IUsuarioPildoraDAO;
-import com.norday.conocimiento.repository.IValoracionPildoraDAO;
 import com.norday.core.exception.RecursoNoEncontradoException;
 import com.norday.core.model.Usuario;
+import com.norday.core.repository.IUsuarioDAO;
+import com.norday.core.service.TextosService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Map;
 
 @Service
 public class PildoraService {
 
-    /** Afinidad que da leer una píldora por primera vez. */
-    private static final double AFINIDAD_MATCH = 1;
-
-    /** Guardar es la señal fuerte: el usuario dice que quiere volver a esto. */
-    private static final double AFINIDAD_GUARDAR = 5;
-
-    @Autowired
-    private IPildoraDAO pildoraDAO;
-
-    @Autowired
-    private IUsuarioPildoraDAO usuarioPildoraDAO;
-
-    @Autowired
-    private IValoracionPildoraDAO valoracionDAO;
-
-    @Autowired
-    private PreferenciaCategoriaService preferenciaCategoriaService;
+    @Autowired private IUsuarioDAO usuarioDAO;
+    @Autowired private IPildoraDAO pildoraDAO;
+    @Autowired private IUsuarioPildoraDAO usuarioPildoraDAO;
+    @Autowired private IContenidoPildoraDAO contenidoDAO;
+    @Autowired private ILecturaPildoraDAO lecturaDAO;
+    @Autowired private IRespuestaRetoDAO respuestaDAO;
+    @Autowired private IRetoDAO retoDAO;
+    @Autowired private SubtemasService subtemasService;
+    @Autowired private BandejaService bandejaService;
+    @Autowired private InterruptorRetos retos;
+    @Autowired private ResumenPildoraService resumenService;
+    @Autowired private RelojConocimiento reloj;
+    @Autowired private TextosService textosService;
 
     /**
-     * El usuario destapa una píldora. Es el único punto donde viaja el
-     * contenido completo.
+     * Abre una píldora: el único punto por el que sale el contenido, y donde
+     * actúan el candado y el freno. Una que ya ha leído se abre siempre, aunque
+     * se haya retirado. No escribe nada: ni paga, ni programa, ni la da por
+     * vista; eso es terminar la lectura (LecturaService).
      */
-    @Transactional
-    public PildoraDetalleDTO match(Usuario usuario, int pildoraId) {
+    @Transactional(readOnly = true)
+    public PildoraDetalleDTO abrir(Usuario usuario, int pildoraId) {
+        int usuarioId = usuario.getUsuarioId();
         Pildora pildora = pildoraDAO.findById(pildoraId);
-        if (pildora == null || !pildora.isActiva()) {
-            throw new RecursoNoEncontradoException("Píldora no encontrada");
+        boolean leida = pildora != null && lecturaDAO.findPrimeraDe(usuarioId, pildoraId) != null;
+        if (pildora == null || !pildora.isActiva() && !leida) {
+            throw noEncontrada(usuario);
         }
-
-        LocalDateTime ahora = LocalDateTime.now();
-        UsuarioPildora interaccion = usuarioPildoraDAO.findByUsuarioYPildora(usuario, pildoraId);
-
-        // Solo la primera lectura suma: volver a abrir algo ya leído no es una
-        // señal nueva sobre lo que le interesa al usuario.
-        boolean esPrimeraLectura = interaccion == null
-                || interaccion.getEstado() == EstadoPildora.DESCARTADA;
-
-        if (interaccion == null) {
-            interaccion = new UsuarioPildora(usuario, pildora, EstadoPildora.VISTA, 0, ahora);
-            usuarioPildoraDAO.save(interaccion);
-        } else {
-            if (interaccion.getEstado() == EstadoPildora.DESCARTADA) {
-                interaccion.setEstado(EstadoPildora.VISTA);
+        if (!leida) {
+            UsuarioPildora fila = usuarioPildoraDAO.findByUsuarioYPildora(usuario, pildoraId);
+            // La que tiene «por leer» ya es suya: no se le cierra.
+            if (fila == null || fila.getEstado() != EstadoPildora.EN_COLA) {
+                comprobarNivel(usuario, pildora);
             }
-            interaccion.setFechaUltimaInteraccion(ahora);
-            usuarioPildoraDAO.update(interaccion);
+            BandejaService.Estado bandeja = bandejaService.estado(usuario);
+            if (bandeja.faltan() > 0) {
+                throw new ConflictoConocimientoException(MotivosConocimiento.BANDEJA_LLENA,
+                        textosService.texto("conocimiento.bandeja.llena", usuario, bandeja.faltan()),
+                        Map.of("pendientes", bandeja.atrasados(),
+                                "limite", ParametrosConocimiento.LIMITE_ATRASADOS,
+                                "faltan", bandeja.faltan()));
+            }
         }
+        Reto inmediato = !retos.activos()
+                || respuestaDAO.findPildorasConInmediatoContestado(usuarioId).contains(pildoraId)
+                ? null : retoDAO.findInmediatoActivo(pildoraId);
+        return PildoraDetalleDTO.de(resumenService.resumen(usuario, pildora), pildora,
+                contenidoDAO.findTarjetas(pildoraId).stream().map(TarjetaDTO::de).toList(),
+                contenidoDAO.findFuentes(pildoraId).stream().map(f -> FuenteDTO.de(f.getFuente())).toList(),
+                contenidoDAO.findAutores(pildoraId).stream().map(PildoraAutor::getNombre).toList(),
+                leida, RetoDTO.de(inmediato));
+    }
 
-        if (esPrimeraLectura) {
-            sumarAfinidadCategoriaPrincipal(usuario, pildoraId, AFINIDAD_MATCH);
+    private void comprobarNivel(Usuario usuario, Pildora pildora) {
+        int faltan = subtemasService.faltanPara(usuario, pildora);
+        if (faltan > 0) {
+            throw new ConflictoConocimientoException(MotivosConocimiento.NIVEL_CERRADO,
+                    textosService.texto("conocimiento.nivel.cerrado", usuario, faltan), Map.of("faltan", faltan));
         }
+    }
 
-        return aDetalleDTO(usuario, pildora, interaccion.getEstado());
+    /** La consigue: pasa a «por leer». Repetirlo, o hacerlo con una ya leída, no cambia nada. */
+    @Transactional
+    public void ponerEnCola(Usuario usuario, int pildoraId) {
+        bloquear(usuario);
+        Pildora pildora = activa(usuario, pildoraId);
+        UsuarioPildora fila = usuarioPildoraDAO.findByUsuarioYPildora(usuario, pildoraId);
+        if (fila != null && (fila.getEstado() == EstadoPildora.EN_COLA || fila.getEstado() == EstadoPildora.LEIDA)
+                || lecturaDAO.findPrimeraDe(usuario.getUsuarioId(), pildoraId) != null) {
+            return;
+        }
+        comprobarNivel(usuario, pildora);
+        LocalDateTime ahora = reloj.ahoraUtc();
+        if (fila == null) {
+            usuarioPildoraDAO.save(new UsuarioPildora(usuario, pildora, EstadoPildora.EN_COLA, 0, ahora));
+        } else {
+            fila.setEstado(EstadoPildora.EN_COLA);
+            fila.setFechaUltimaInteraccion(ahora);
+            usuarioPildoraDAO.update(fila);
+        }
     }
 
     /**
-     * El usuario aparta una píldora sin leerla. No toca la afinidad: es una
-     * señal demasiado débil — puede no apetecerle ahora y sí mañana.
+     * Deja de estar «por leer»: cuenta como un «No», así que vuelve a Match
+     * más adelante. Si no lo estaba, no hace nada.
      */
-    public void descartar(Usuario usuario, int pildoraId) {
-        Pildora pildora = pildoraDAO.findById(pildoraId);
-        if (pildora == null || !pildora.isActiva()) {
-            throw new RecursoNoEncontradoException("Píldora no encontrada");
+    @Transactional
+    public void quitarDeCola(Usuario usuario, int pildoraId) {
+        bloquear(usuario);
+        UsuarioPildora fila = usuarioPildoraDAO.findByUsuarioYPildora(usuario, pildoraId);
+        if (fila == null || fila.getEstado() != EstadoPildora.EN_COLA) {
+            return;
         }
+        fila.setEstado(EstadoPildora.DESCARTADA);
+        fila.setNumDescartes(fila.getNumDescartes() + 1);
+        fila.setFechaUltimaInteraccion(reloj.ahoraUtc());
+        usuarioPildoraDAO.update(fila);
+    }
 
-        LocalDateTime ahora = LocalDateTime.now();
+    /** «No» en Match: aparta una píldora sin leerla. Vuelve cuando se acaban las demás. */
+    @Transactional
+    public void descartar(Usuario usuario, int pildoraId) {
+        bloquear(usuario);
+        Pildora pildora = activa(usuario, pildoraId);
+        LocalDateTime ahora = reloj.ahoraUtc();
         UsuarioPildora interaccion = usuarioPildoraDAO.findByUsuarioYPildora(usuario, pildoraId);
-
         if (interaccion == null) {
             usuarioPildoraDAO.save(
                     new UsuarioPildora(usuario, pildora, EstadoPildora.DESCARTADA, 1, ahora));
             return;
         }
-
-        // Lo ya leído no se "des-lee". Silencio en vez de excepción: el cliente
-        // puede mandar un descarte tardío por una pulsación doble, y eso no es
-        // un error que merezca romperle la pantalla.
-        if (interaccion.getEstado() != EstadoPildora.DESCARTADA) {
+        // Lo ya leído o «por leer» no se aparta. Silencio en vez de excepción: el
+        // cliente puede mandar un descarte tardío por una pulsación doble, y eso
+        // no es un error que merezca romperle la pantalla.
+        if (interaccion.getEstado() == EstadoPildora.EN_COLA || interaccion.getEstado() == EstadoPildora.LEIDA) {
             return;
         }
-
+        interaccion.setEstado(EstadoPildora.DESCARTADA);
         interaccion.setNumDescartes(interaccion.getNumDescartes() + 1);
         interaccion.setFechaUltimaInteraccion(ahora);
         usuarioPildoraDAO.update(interaccion);
     }
 
+    /** «Deshacer» un «No»: vuelve a ser una que aún no ha visto. Si no estaba apartada, no hace nada. */
+    @Transactional
+    public void deshacerDescarte(Usuario usuario, int pildoraId) {
+        bloquear(usuario);
+        UsuarioPildora fila = usuarioPildoraDAO.findByUsuarioYPildora(usuario, pildoraId);
+        if (fila == null || fila.getEstado() != EstadoPildora.DESCARTADA) {
+            return;
+        }
+        fila.setEstado(EstadoPildora.VISTA);
+        fila.setNumDescartes(Math.max(0, fila.getNumDescartes() - 1));
+        fila.setFechaUltimaInteraccion(reloj.ahoraUtc());
+        usuarioPildoraDAO.update(fila);
+    }
+
     /**
-     * Marca o desmarca como guardada. Desmarcar no resta afinidad: lo ganado
-     * no se retira, solo deja de sumar.
+     * Marca o desmarca como guardada, la haya leído o no: el botón está en la
+     * píldora desde el principio. Guardar una sin leer la deja «por leer»: si la
+     * quiere guardada, la quiere.
      */
     @Transactional
     public void guardar(Usuario usuario, int pildoraId, boolean guardar) {
-        UsuarioPildora interaccion = usuarioPildoraDAO.findByUsuarioYPildora(usuario, pildoraId);
-        if (interaccion == null || interaccion.getEstado() == EstadoPildora.DESCARTADA) {
-            throw new IllegalArgumentException("No puedes guardar una píldora que no has leído");
+        bloquear(usuario);
+        UsuarioPildora fila = usuarioPildoraDAO.findByUsuarioYPildora(usuario, pildoraId);
+        if (fila != null && fila.isGuardada() == guardar || fila == null && !guardar) {
+            return;
         }
-
-        boolean estabaGuardada = interaccion.getEstado() == EstadoPildora.GUARDADA;
-
-        interaccion.setEstado(guardar ? EstadoPildora.GUARDADA : EstadoPildora.VISTA);
-        interaccion.setFechaUltimaInteraccion(LocalDateTime.now());
-        usuarioPildoraDAO.update(interaccion);
-
-        if (guardar && !estabaGuardada) {
-            sumarAfinidadCategoriaPrincipal(usuario, pildoraId, AFINIDAD_GUARDAR);
-        }
-    }
-
-    public List<PildoraColeccionItemDTO> obtenerColeccion(Usuario usuario, Integer categoriaId, String estado) {
-        EstadoPildora filtroEstado = null;
-        if (estado != null && !estado.isBlank()) {
-            try {
-                filtroEstado = EstadoPildora.valueOf(estado);
-            } catch (IllegalArgumentException e) {
-                throw new IllegalArgumentException("Estado no válido: " + estado);
+        if (fila == null) {
+            Pildora pildora = activa(usuario, pildoraId);
+            fila = new UsuarioPildora(usuario, pildora, estadoAlGuardar(usuario, pildora), 0, reloj.ahoraUtc());
+            fila.setGuardada(true);
+            usuarioPildoraDAO.save(fila);
+        } else {
+            fila.setGuardada(guardar);
+            // «Por leer», la fecha es su puesto: guardarla no la mueve.
+            if (fila.getEstado() != EstadoPildora.EN_COLA) {
+                fila.setFechaUltimaInteraccion(reloj.ahoraUtc());
             }
-            if (filtroEstado == EstadoPildora.DESCARTADA) {
-                throw new IllegalArgumentException("Lo descartado no forma parte de tu colección");
+            if (guardar && fila.getEstado() != EstadoPildora.EN_COLA && fila.getEstado() != EstadoPildora.LEIDA) {
+                fila.setEstado(estadoAlGuardar(usuario, fila.getPildora()));
             }
+            usuarioPildoraDAO.update(fila);
         }
-
-        List<PildoraColeccionItemDTO> items = new ArrayList<>();
-        for (UsuarioPildora interaccion : usuarioPildoraDAO.findParaColeccion(usuario, categoriaId, filtroEstado)) {
-            Pildora pildora = interaccion.getPildora();
-
-            PildoraColeccionItemDTO item = new PildoraColeccionItemDTO();
-            item.setPildoraId(pildora.getPildoraId());
-            item.setTitulo(pildora.getTitulo());
-            item.setImagenUrl(pildora.getImagenUrl());
-            item.setEstado(interaccion.getEstado().name());
-
-            PildoraCategoria principal = pildoraDAO.findCategoriaPrincipal(pildora.getPildoraId());
-            item.setCategoriaPrincipal(principal != null ? principal.getCategoria().getNombre() : null);
-
-            items.add(item);
-        }
-        return items;
     }
 
-    private void sumarAfinidadCategoriaPrincipal(Usuario usuario, int pildoraId, double delta) {
-        PildoraCategoria principal = pildoraDAO.findCategoriaPrincipal(pildoraId);
-        if (principal == null) {
-            return; // píldora sin principal marcada: no hay a quién sumarle
-        }
-        preferenciaCategoriaService.sumarAfinidad(
-                usuario, principal.getCategoria().getCategoriaId(), delta);
+    /** Por leer, salvo que ya la haya leído (sin fila que lo diga) o que su nivel no esté abierto. */
+    private EstadoPildora estadoAlGuardar(Usuario usuario, Pildora pildora) {
+        return lecturaDAO.findPrimeraDe(usuario.getUsuarioId(), pildora.getPildoraId()) == null
+                && subtemasService.faltanPara(usuario, pildora) == 0 ? EstadoPildora.EN_COLA : EstadoPildora.VISTA;
     }
 
-    private PildoraDetalleDTO aDetalleDTO(Usuario usuario, Pildora pildora, EstadoPildora estado) {
-        PildoraDetalleDTO dto = new PildoraDetalleDTO();
-        dto.setPildoraId(pildora.getPildoraId());
-        dto.setTitulo(pildora.getTitulo());
-        dto.setContenidoCompleto(pildora.getContenidoCompleto());
-        dto.setLibroOrigen(pildora.getLibroOrigen());
-        dto.setImagenUrl(pildora.getImagenUrl());
-        dto.setEstado(estado.name());
-
-        List<String> nombres = new ArrayList<>();
-        for (Categoria categoria : pildoraDAO.findCategorias(pildora.getPildoraId())) {
-            nombres.add(categoria.getNombre());
+    /** Dos toques a la vez no crean dos filas del mismo par usuario-píldora. */
+    private void bloquear(Usuario usuario) {
+        if (!usuarioDAO.bloquear(usuario.getUsuarioId())) {
+            throw new RecursoNoEncontradoException(textosService.texto("conocimiento.usuario.no.encontrado", usuario));
         }
-        dto.setCategorias(nombres);
-
-        ValoracionPildora valoracion =
-                valoracionDAO.findByUsuarioYPildora(usuario, pildora.getPildoraId());
-        dto.setValoracionUsuario(valoracion != null ? valoracion.getPuntuacion() : null);
-        // La nota vuelve al cliente para que pueda precargarla al reabrir el
-        // diálogo de valoración: `valorar()` sobrescribe con lo que reciba, así
-        // que sin esto cambiar solo la puntuación borraría la nota ya escrita.
-        dto.setNotaPersonalUsuario(valoracion != null ? valoracion.getNotaPersonal() : null);
-
-        return dto;
     }
+
+    private Pildora activa(Usuario usuario, int pildoraId) {
+        Pildora pildora = pildoraDAO.findById(pildoraId);
+        if (pildora == null || !pildora.isActiva()) {
+            throw noEncontrada(usuario);
+        }
+        return pildora;
+    }
+
+    private RecursoNoEncontradoException noEncontrada(Usuario usuario) {
+        return new RecursoNoEncontradoException(textosService.texto("conocimiento.pildora.no.encontrada", usuario));
+    }
+
 }

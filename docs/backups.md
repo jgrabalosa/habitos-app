@@ -139,6 +139,16 @@ se comparan fila a fila.
 el cliente de la misma versión mayor o superior. La versión menor no importa:
 un `pg_restore` 18.4 restaura sin problema un dump de un servidor 18.6.
 
+## Si algún día se restaura producción de verdad
+
+Dos cosas antes de arrancar el servicio, porque una sesión es solo el id del usuario:
+
+1. **Adelantar los ids:** las cuentas creadas después del dump ya no están, pero sus
+   móviles guardan una sesión de hasta 30 días. Si otra persona recibe ese mismo id, esa
+   sesión entra en su cuenta. `SELECT setval(pg_get_serial_sequence('usuario','usuario_id'),
+   (SELECT max(usuario_id) FROM usuario) + 100000);`, como `postgres`, en la base restaurada.
+2. **Volver a borrar las cuentas que se dieron de baja después del dump:** vuelven con él.
+
 ## Comparar producción con staging
 
 `pg_restore -l` de los dos dumps y comparar las entradas. El dump de staging

@@ -24,6 +24,11 @@ public class CodigoRecuperacion {
     @Column(name = "usado", nullable = false)
     private boolean usado = false;
 
+    /** Cuántas veces se ha probado: la cuenta solo la lleva ICodigoRecuperacionDAO.gastarIntento. */
+    @Column(name = "intentos", nullable = false, insertable = false, updatable = false,
+            columnDefinition = "integer default 0")
+    private int intentos;
+
     // Constructor vacío — obligatorio para JPA
     public CodigoRecuperacion() {}
 

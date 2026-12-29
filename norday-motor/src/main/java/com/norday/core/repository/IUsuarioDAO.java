@@ -42,6 +42,12 @@ public interface IUsuarioDAO {
     Usuario bloquearYReleer(int usuarioId);
     void delete(int id);
 
+    /** La tanda de sesiones que vale, leída de la base de datos; null si no hay tal usuario. */
+    Integer versionSesion(int usuarioId);
+
+    /** Sube la tanda de sesiones: un UPDATE de esa columna, que {@link #update} no toca nunca. */
+    void subirVersionSesion(int usuarioId);
+
     /**
      * La columna de transición usuario.fcm_token de esos usuarios, por id;
      * quien la tiene a null no aparece.

@@ -112,6 +112,23 @@ public class DispositivoService {
     }
 
     /**
+     * Al cerrar todas las sesiones de una cuenta, los móviles que se quedan
+     * fuera dejan de recibir sus avisos: al volver a entrar, la app manda su
+     * token otra vez. {@code appQueSigue} es la que conserva la sesión (null
+     * si no la conserva ninguna). Quien llama guarda después al usuario.
+     */
+    public void olvidarAlCerrarSesiones(Usuario usuario, String appQueSigue) {
+        for (UsuarioDispositivo dispositivo : dispositivoDAO.findByUsuario(usuario.getUsuarioId())) {
+            if (!dispositivo.getAppId().equals(appQueSigue)) {
+                dispositivoDAO.borrar(usuario.getUsuarioId(), dispositivo.getAppId());
+            }
+        }
+        if (!AppNorday.HABITOS.equals(appQueSigue)) {
+            usuario.setFcmToken(null);
+        }
+    }
+
+    /**
      * FCM ha dado el token por dado de baja (UNREGISTERED). La guía de FCM
      * pide quitarlo del servidor y dejar de enviarle
      * (https://firebase.google.com/docs/cloud-messaging/error-codes). Solo se

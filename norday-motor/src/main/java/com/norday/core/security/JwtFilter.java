@@ -1,6 +1,7 @@
 package com.norday.core.security;
 
 import com.norday.core.model.AppNorday;
+import com.norday.core.service.SesionService;
 import com.norday.core.service.UltimoAccesoService;
 import com.norday.core.service.UsoAppService;
 import jakarta.servlet.FilterChain;
@@ -21,6 +22,9 @@ public class JwtFilter extends OncePerRequestFilter {
 
     @Autowired
     private JwtUtil jwtUtil;
+
+    @Autowired
+    private SesionService sesionService;
 
     @Autowired
     private UltimoAccesoService ultimoAccesoService;
@@ -44,7 +48,9 @@ public class JwtFilter extends OncePerRequestFilter {
                 // que el id viajara en el JWT. Quedan invalidados a propósito.
                 Integer usuarioId = jwtUtil.extractUsuarioId(token);
 
-                if (usuarioId != null) {
+                // Y de una tanda ya cerrada (contraseña nueva), tampoco: 401.
+                if (usuarioId != null
+                        && sesionService.sigueValiendo(usuarioId, jwtUtil.extractVersionSesion(token))) {
                     UsuarioAutenticado principal = new UsuarioAutenticado(
                             usuarioId, jwtUtil.extractEmail(token));
 

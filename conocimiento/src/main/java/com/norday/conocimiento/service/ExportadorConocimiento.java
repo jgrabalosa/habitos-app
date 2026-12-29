@@ -1,16 +1,20 @@
 package com.norday.conocimiento.service;
 
+import com.norday.conocimiento.model.AvisoConocimiento;
 import com.norday.conocimiento.model.LecturaPildora;
 import com.norday.conocimiento.model.RespuestaReto;
 import com.norday.conocimiento.model.UsuarioCategoriaPreferencia;
 import com.norday.conocimiento.model.UsuarioPildora;
 import com.norday.conocimiento.model.UsuarioReto;
+import com.norday.conocimiento.model.UsuarioTemario;
 import com.norday.conocimiento.model.ValoracionPildora;
+import com.norday.conocimiento.repository.IAvisoConocimientoDAO;
 import com.norday.conocimiento.repository.ILecturaPildoraDAO;
 import com.norday.conocimiento.repository.IRespuestaRetoDAO;
 import com.norday.conocimiento.repository.IUsuarioCategoriaPreferenciaDAO;
 import com.norday.conocimiento.repository.IUsuarioPildoraDAO;
 import com.norday.conocimiento.repository.IUsuarioRetoDAO;
+import com.norday.conocimiento.repository.IUsuarioTemarioDAO;
 import com.norday.conocimiento.repository.IValoracionPildoraDAO;
 import com.norday.core.model.Usuario;
 import com.norday.core.service.ExportacionDatosService;
@@ -24,7 +28,7 @@ import java.util.stream.Collectors;
 /**
  * Aporta los datos de conocimiento a la exportación RGPD: estado de
  * píldoras, preferencias de categoría, valoraciones y, desde V40, lecturas,
- * repasos de los retos y respuestas. No incluye `contenidoCompleto` ni las
+ * repasos de los retos y respuestas, el aviso y lo de cada subtema. No incluye `contenidoCompleto` ni las
  * opciones de los retos: son propiedad intelectual del proyecto, no dato
  * personal del usuario. Tampoco la clave de las lecturas y respuestas, que es
  * un detalle técnico de la app (como en la exportación de Focus).
@@ -49,6 +53,12 @@ public class ExportadorConocimiento implements ExportadorDatosUsuario {
 
     @Autowired
     private IRespuestaRetoDAO respuestaRetoDAO;
+
+    @Autowired
+    private IAvisoConocimientoDAO avisoDAO;
+
+    @Autowired
+    private IUsuarioTemarioDAO usuarioTemarioDAO;
 
     @Override
     public String seccion() {
@@ -77,7 +87,32 @@ public class ExportadorConocimiento implements ExportadorDatosUsuario {
         datos.put("respuestas", respuestaRetoDAO.findByUsuario(id).stream()
                 .map(this::datosRespuesta)
                 .collect(Collectors.toList()));
+        datos.put("aviso", datosAviso(avisoDAO.findByUsuario(id)));
+        datos.put("subtemas", usuarioTemarioDAO.findByUsuario(id).stream()
+                .map(this::datosSubtema)
+                .collect(Collectors.toList()));
         return datos;
+    }
+
+    private Map<String, Object> datosSubtema(UsuarioTemario subtema) {
+        Map<String, Object> mapa = new LinkedHashMap<>();
+        mapa.put("titulo", subtema.getTemario().getTitulo());
+        mapa.put("apagado", subtema.isApagado());
+        mapa.put("nivelAbierto", subtema.getNivelAbierto());
+        mapa.put("medallas", subtema.getMedallas());
+        return mapa;
+    }
+
+    /** Null si no lo ha tocado: no hay nada suyo que exportar. */
+    private Map<String, Object> datosAviso(AvisoConocimiento aviso) {
+        if (aviso == null) {
+            return null;
+        }
+        Map<String, Object> mapa = new LinkedHashMap<>();
+        mapa.put("activo", aviso.isActivo());
+        mapa.put("hora", aviso.getHora().toString());
+        mapa.put("ultimoAviso", ExportacionDatosService.texto(aviso.getUltimoAviso()));
+        return mapa;
     }
 
     private Map<String, Object> datosLectura(LecturaPildora lectura) {
@@ -120,6 +155,7 @@ public class ExportadorConocimiento implements ExportadorDatosUsuario {
         Map<String, Object> mapa = new LinkedHashMap<>();
         mapa.put("titulo", usuarioPildora.getPildora().getTitulo());
         mapa.put("estado", usuarioPildora.getEstado().name());
+        mapa.put("guardada", usuarioPildora.isGuardada());
         mapa.put("numDescartes", usuarioPildora.getNumDescartes());
         mapa.put("fechaUltimaInteraccion", ExportacionDatosService.texto(usuarioPildora.getFechaUltimaInteraccion()));
         return mapa;

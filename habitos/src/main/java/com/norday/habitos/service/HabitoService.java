@@ -121,6 +121,9 @@ public class HabitoService {
         habito.setMinutosObjetivo(unidad == Unidad.MINUTOS ? minutosObjetivo : null);
     }
 
+    /** Muchos más de los que nadie va a llevar: es un freno para un programa, no para una persona. */
+    static final int MAX_HABITOS = 100;
+
     private static final java.util.regex.Pattern ICONO_VALIDO = java.util.regex.Pattern.compile("[a-zA-Z0-9]{1,40}");
 
     /** El icono, si llega, es un código de 1 a 40 letras o cifras (400 si no). */
@@ -169,6 +172,10 @@ public class HabitoService {
         // bloqueado antes que nada (ver bloquearUsuario).
         validarIcono(habito.getIcono(), habito.getPropietario());
         bloquearUsuario(habito.getPropietario());
+        // Con el usuario bloqueado: dos altas a la vez no se cuelan las dos.
+        if (habitoDAO.findByPropietario(habito.getPropietario()).size() >= MAX_HABITOS) {
+            throw new ConflictoException(textosService.texto("habito.tope", habito.getPropietario(), MAX_HABITOS));
+        }
         aplicarUnidad(habito, unidad != null ? unidad : Unidad.VECES, minutosObjetivo);
         habito.setTipo(resolverCategoria(categoriaId, habito.getPropietario()));
         normalizarPlanificacion(habito);

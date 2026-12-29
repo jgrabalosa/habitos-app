@@ -68,17 +68,19 @@ public class ProgresoLogrosService {
         for (String app : appsDelUsuario(usuarioId)) {
             for (ProgresoSeriesPort puerto : puertos) {
                 if (!app.equals(puerto.app())) continue;
+                Map<String, String> nombres = puerto.nombres();
                 for (Map.Entry<String, Integer> serie : puerto.valores(usuarioId).entrySet()) {
                     TreeMap<Integer, Logro> escalones = escalonesPorSerie.get(serie.getKey());
                     if (escalones == null) continue;
-                    resultado.add(progresoDeSerie(serie.getKey(), app, serie.getValue(), escalones, conseguidos));
+                    resultado.add(progresoDeSerie(serie.getKey(), nombres.get(serie.getKey()), app,
+                            serie.getValue(), escalones, conseguidos));
                 }
             }
         }
         return resultado;
     }
 
-    private ProgresoSerieDTO progresoDeSerie(String serie, String app, int valor,
+    private ProgresoSerieDTO progresoDeSerie(String serie, String nombre, String app, int valor,
                                              TreeMap<Integer, Logro> escalones, Set<Integer> conseguidos) {
         String medalla = null;
         ProgresoSerieDTO.Siguiente siguiente = null;
@@ -92,7 +94,7 @@ public class ProgresoLogrosService {
                         logro.getCodigo(), logro.getEscalon(), logro.getMedalla(), faltan);
             }
         }
-        return new ProgresoSerieDTO(serie, app, valor, medalla, siguiente);
+        return new ProgresoSerieDTO(serie, nombre, app, valor, medalla, siguiente);
     }
 
     /**
