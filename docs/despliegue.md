@@ -123,8 +123,14 @@ se importaría también. En staging:
 
 ```bash
 cd /opt/norday-backend-staging
-java -jar norday-server/target/norday-server-*.jar importar-contenido /root/contenido --simular --spring.profiles.active=staging 2>&1 | tail -20
+java -jar norday-server/target/norday-server-*.jar importar-contenido /root/contenido --simular --spring.profiles.active=staging 2>&1 | tee /tmp/importar.txt | grep -E '^(Ramas|Fuentes|Rutas|Píldoras|Retos): |^(ERROR|CON ERRORES|ENSAYO|IMPORTADO|No |Uso)' | awk '!v[$0]++'
 ```
+
+Salen las cinco cuentas, los errores si los hay y cómo ha acabado (el `awk` quita las
+repetidas: cada línea sale también en el log). Los avisos no: son muchos y tapaban lo
+demás. La salida entera queda en `/tmp/importar.txt`; los avisos,
+`grep ^AVISO /tmp/importar.txt | sort -u`. Si no sale nada, no ha llegado a arrancar: se mira
+ahí.
 
 Si acaba en `ENSAYO: no se ha guardado nada.` y las cuentas son las esperadas, lo
 mismo sin `--simular`: tiene que acabar en `IMPORTADO.`. En producción, con el

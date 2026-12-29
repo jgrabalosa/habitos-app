@@ -129,6 +129,11 @@ línea de cada una dice su tipo entre corchetes:
   distintas, sin negrita; no tiene respuesta correcta; `| Autor` es opcional.
 - «Cómo aplicarlo hoy»: párrafo de la final que empieza por
   `**Cómo aplicarlo hoy:**`; marca `aplicarHoy`.
+- «De dónde sale»: también en la final, detrás, un párrafo que empieza por
+  `**De dónde sale:**` y **todos los que le sigan** hasta el final de la tarjeta: qué viene
+  de cada fuente, qué es nuestro (lo inventado para un dibujo) y los «ojo». El servidor no lo
+  aparta: va dentro del texto de la final. La app no lo enseña con la idea, sino en «De
+  dónde sale», encima de las fuentes (`TextoFinal`).
 - Texto: párrafos, `**negrita**`, `*cursiva*`; nada de imágenes, enlaces ni HTML.
   Se guarda **tal cual**, con sus `##`, `###` y `- `: los interpreta la app.
 
@@ -143,6 +148,29 @@ que diga «script» vale). Colores y letra en atributos, no en hojas de estilo.
 Animación: Lottie en JSON, 256 KB, con `v`, `w`, `h`, `fr`, `ip`, `op`, `layers`;
 20 segundos como mucho; sin imágenes (`assets` con `p` o `u`), sin expresiones
 (`x` con texto) y sin capas de texto (`ty: 5`); solo capas `ty` 4, 1, 3 y 0.
+
+**Lo que solo entiende la app.** Las marcas (`markers`) y estos dos campos de la raíz del
+`.json` se guardan y se mandan tal cual: el servidor **no los comprueba**. Uno mal escrito
+no da error ni aviso al importar, y solo se ve en la app: el juego no sale, o el sitio del
+dibujo se queda vacío. Cómo los lee, en
+`docs/funcionamiento/la-pildora.md` de `conocimiento_app_mobile` («Toque a toque»).
+
+| En la raíz del `.json` | Qué hace |
+|---|---|
+| `markers`: `paso-1`, `paso-2`… | con tantos párrafos en la tarjeta como marcas, se cuenta toque a toque: un párrafo y su trozo de dibujo cada vez |
+| `juego` | uno por tarjeta: en ese paso, el dibujo se toca o se arrastra, y salta a otro trozo de la misma animación |
+| `dibujo` | la animación no trae el dibujo, sino cuál es: uno hecho con código que lleva la app |
+
+- `juego`: `paso` (en cuál), `dice` (qué se puede hacer) y `luego` (lo que se dice después), y
+  una de dos: `zonas`, una lista de `{"x0", "y0", "x1", "y1", "tramo", "nombre"}` (`tramo` es
+  otra marca; `nombre`, lo que lee TalkBack: sin él la zona no se anuncia), o `dedo`,
+  `{"tramo", "x0", "x1", "y0", "y", "en", "va"}`, para arrastrar. Las medidas son las de la
+  animación.
+- `dibujo`: `{"nombre": "moneda", "tarjeta": 1}`. **El `nombre` no se cambia nunca**: es lo que
+  une la píldora con su código, que va en la app. Una versión que no lo lleve enseña la
+  tarjeta con su `visual` quieto y todo el texto. El resto del fichero cumple lo de arriba como
+  cualquier otro (alguna capa en `layers`, 20 segundos como mucho) y lleva sus marcas.
+- Los dos son parte de la animación: si cambian, sube `version`.
 
 Colores que la app cambia por los de cada identidad; cualquier otro es fijo:
 
