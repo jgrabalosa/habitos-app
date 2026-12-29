@@ -163,7 +163,9 @@ El procedimiento: capturar las respuestas de los endpoints afectados, hacer
 el despliegue, capturarlas otra vez y comparar con `diff -r`. Normalizar las
 dos con el mismo `json.dump(..., sort_keys=True, ensure_ascii=False)`.
 Lo que depende de "hoy" obliga a que el antes y el después sean el mismo
-día. `/dashboard` y `/semana` se retiraron en T-039 y ya no se piden.
+día. `/dashboard` y `/semana` se retiraron en T-039 y ya no se piden. **Antes de
+parar producción se comprueba que las respuestas de «antes» están y son todas
+200:** el 30-dic-2026 no había ninguna, porque la cuenta elegida ya no existía.
 
 Hace falta un token, y se firma con el `jwt.secret` que viaja dentro del jar
 del servicio, en `BOOT-INF/classes/application.properties`. Se extrae con
@@ -200,39 +202,39 @@ LB_BD=habitos_db_staging`. Al acabar, `rm -r /root/linea-base`.
 
 ## Dónde está cada uno
 
-_Al día el 28-dic-2026._
+_Al día el 30-dic-2026._
 
 | | Commit | Migración | Desde |
 |---|---|---|---|
-| Producción | `6447763` | V51 | 20-dic-2026, 20:39 (Habits 2.1 y Focus) |
-| Staging | `e42fd29` (rama `wip-conocimiento`) | V55 | 28-dic-2026, 20:51 |
+| Producción | `e416c50` (`main`) | V55 | 30-dic-2026, 00:19 |
+| Staging | `a8404f4` (el mismo contenido) | V55 | 29-dic-2026, 23:43 |
 
-`main` solo añade documentación sobre `6447763`, y `wip-conocimiento`, sobre `e42fd29`.
-**Pendiente de producción:** Norday Conocimiento, que está en `wip-conocimiento`:
+**No queda nada pendiente de producción.** Lo que trajo la última salida, con Norday
+Conocimiento y la seguridad de la cuenta:
 
-| Migración | Qué trae | Staging | Producción |
-|---|---|---|---|
-| V52 | guardar aparte del estado, el aviso diario | sí | no |
-| V53 | las animaciones de las tarjetas | sí | no |
-| V54 | `usuario_temario` y lo ganado en cada lectura; guardar una sin leer la deja por leer | sí | no |
-| V55 | cerrar las sesiones y contar los intentos del código (`funcionamiento/seguridad-cuenta.md`) | sí | no |
+| Migración | Qué trae |
+|---|---|
+| V52 | guardar aparte del estado, el aviso diario |
+| V53 | las animaciones de las tarjetas |
+| V54 | `usuario_temario` y lo ganado en cada lectura; guardar una sin leer la deja por leer |
+| V55 | cerrar las sesiones y contar los intentos del código (`funcionamiento/seguridad-cuenta.md`) |
 
 - **La V54 quita** `/hoy`, `/rutas`, `/cola`, `/categorias`, `/preferencias` y las listas
   viejas de `/pildoras`: una APK de Norday Conocimiento anterior al 28-dic-2026 no
   funciona con ella. A Norday Habits y Norday Focus no les cambia nada de eso.
-- **En staging hay dos píldoras de ejemplo.** Después de desplegar, o cuando haya
-  píldoras nuevas, se importa el contenido (arriba).
+- **En staging hay dos píldoras de ejemplo; en producción, aún ninguna de verdad.**
+  Cuando haya píldoras nuevas, se importa el contenido (arriba).
 - A producción, por `main` y con el sí de Quim.
 - **La V55 no necesita APK nueva** y el jar anterior funciona con ella. Lo único que nota
   quien tenga la app publicada: al cambiar la contraseña, tiene que volver a entrar.
-- Con ella va Spring Boot 3.5.16 (en staging, desde el 28-dic; en producción, 3.4.5).
+- Con ella va Spring Boot 3.5.16, en las dos.
 - La siguiente migración libre es la V56.
 
 **Con la V50 aplicada no se vuelve a un jar anterior, ni con la V52, ni con la V54**
 (uno anterior no borra `usuario_temario`, y la baja de quien tenga filas ahí fallaría):
 si algo falla, se arregla hacia delante o se restaura un backup (`docs/backups.md`).
 
-`version_app` en producción (21-dic-2026): `habitos`, mínima 13 y recomendada
+`version_app` en producción (30-dic-2026): `habitos`, mínima 13 y recomendada
 14; `enfoque` y `conocimiento`, mínima 1.
 
 La salida de la V50 y la V51 (20-dic-2026), la de la 2.0 (V34 a V49), la de las
@@ -297,7 +299,7 @@ prueba, y luego producción.
 
 ### La música de Focus (T-137)
 
-Las tres instrumentales de Norday Focus van por el mismo `/arte/`, en
+Las músicas de Norday Focus van por el mismo `/arte/`, en
 `sonidos/` y con su propio manifiesto, `manifiesto-sonidos-v1.json` (el del
 arte, `manifiesto-v1.json`, no se toca). **El Caddyfile no cambia:** el
 manifiesto casa con `@manifiesto` (5 minutos) y los `.opus`, con la huella del
@@ -307,15 +309,17 @@ fichero en el nombre, con `@fichero` (un año, inmutables).
   genera en el PC, fuera de los repos, se copia con `scp` a `/root/` y de ahí,
   como `root`, a la carpeta: **primero los `.opus` y después el manifiesto**,
   para que nunca apunte a un fichero que no está. Primero staging y, con el sí
-  de Quim, producción con la misma salida. **En staging desde el 12-dic-2026 y
-  en producción desde el 16-dic** (la salida del script, en
-  `/root/musica-focus/`):
+  de Quim, producción con lo mismo. **Las seis de la 1.0.1, con sus muestras: en
+  staging desde el 28-dic-2026 y en producción desde el 29-dic**, copiadas de una
+  carpeta a la otra dentro del servidor:
 
   ```bash
-  install -d -m 755 /var/www/norday-arte/sonidos
-  install -m 644 /root/musica-focus/sonidos/*.opus /var/www/norday-arte/sonidos/
-  install -m 644 /root/musica-focus/manifiesto-sonidos-v1.json /var/www/norday-arte/
+  cd /var/www/norday-arte-staging
+  install -m 644 $(grep -oE 'sonidos/[a-z0-9_.]+\.opus' manifiesto-sonidos-v1.json) /var/www/norday-arte/sonidos/
+  install -m 644 manifiesto-sonidos-v1.json /var/www/norday-arte/
   ```
+- **El nombre de cada `.opus` lleva las 8 primeras cifras de su SHA-256:** se
+  comprueba desde fuera con `curl -s <dirección> | sha256sum`.
 - **No se enlazan desde ningún sitio** (ni la web ni nada público): la
   licencia de Pixabay deja usarlas dentro de la app, no ofrecer los archivos
   para descargar. La dirección solo la conoce la app, por el manifiesto. Sin
@@ -326,7 +330,7 @@ fichero en el nombre, con `@fichero` (un año, inmutables).
   ```bash
   curl -sI https://api.norday.app/arte/manifiesto-sonidos-v1.json | grep -i -E "^HTTP|cache-control|content-type"
   curl -sI https://api.norday.app/arte/sonidos/ | grep -i "^HTTP"
-  curl -sI https://api.norday.app/arte/sonidos/focus_instrumental_piano.d7859885.opus | grep -i -E "^HTTP|cache-control"
+  curl -sI https://api.norday.app/arte/sonidos/focus_meditacion.d67e85fe.opus | grep -i -E "^HTTP|cache-control"
   ```
 
   (En staging, lo mismo con `staging-api.norday.app`.) Esperado: 200 con
