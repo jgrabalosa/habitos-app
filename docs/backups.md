@@ -101,8 +101,8 @@ producción, sin tocar `habitos_db`). Dos dumps:
   producción, 1.009 registros y 3 respuestas de «¿Cómo nos conociste?», igual
   que producción.
 
-Siguiente, hacia el 20-ene-2027 o antes si entra una migración que cambie el
-esquema. Anotar aquí cada una con su fecha y sus cifras: sin eso no se sabe si
+**Toca hacer la siguiente:** el 30-dic-2026 entraron en producción de la V52 a la
+V55, que cambian el esquema. Después, una al mes. Anotar aquí cada una con su fecha y sus cifras: sin eso no se sabe si
 toca.
 
 Anterior: 24-nov-2026, con `habitos_db_2026-11-24_0300.dump` en Windows (30
