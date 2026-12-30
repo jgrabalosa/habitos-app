@@ -80,7 +80,7 @@ grep -rnE "\b(Habito|Registro|Racha)\w*" norday-motor/src/main/java
   registrarlo en el array de `CatalogoGamificacionInitializer` son la misma
   acción: si no, el siguiente arranque lo retira. Idempotencia por `codigo`,
   fila a fila. Retirado no es borrado; reactivar no es simétrico.
-- **Identidad:** no reutilizar `otorgarProducto` para elegir identidad.
+- **Identidad:** gratis, solo la primera (`otorgarIdentidadElegida`).
   `asegurarIdentidad` se llama desde el controlador, nunca desde un servicio
   `@Transactional`.
 - **Hora:** nunca `LocalDate.now()` sin zona; la zona sale del usuario

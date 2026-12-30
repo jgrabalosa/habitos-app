@@ -110,11 +110,11 @@ class ProductoServiceTest {
 
     @Test
     void elegirIdentidad_siNoEsCategoriaTema_lanzaConflicto() {
-        Producto avatar = new Producto();
-        avatar.setProductoId(20);
-        avatar.setCategoria("Avatar");
-        avatar.setActivo(true);
-        when(productoDAO.findById(20)).thenReturn(avatar);
+        Producto gorro = new Producto();
+        gorro.setProductoId(20);
+        gorro.setCategoria("Cabeza");
+        gorro.setActivo(true);
+        when(productoDAO.findById(20)).thenReturn(gorro);
 
         assertThrows(ConflictoException.class,
                 () -> productoService.otorgarIdentidadElegida(usuario, 20));
@@ -268,15 +268,15 @@ class ProductoServiceTest {
 
     @Test
     void comprarProducto_siNoEsCategoriaTema_noOtorgaLogro() {
-        Producto avatar = new Producto();
-        avatar.setProductoId(20);
-        avatar.setCodigo("AVATAR_ZORRO");
-        avatar.setCategoria("Avatar");
-        avatar.setTipo("EQUIPABLE");
-        avatar.setPrecio(500);
-        avatar.setActivo(true);
+        Producto gorro = new Producto();
+        gorro.setProductoId(20);
+        gorro.setCodigo("PRENDA_GORRO_LANA");
+        gorro.setCategoria("Cabeza");
+        gorro.setTipo("EQUIPABLE");
+        gorro.setPrecio(500);
+        gorro.setActivo(true);
 
-        when(productoDAO.findById(20)).thenReturn(avatar);
+        when(productoDAO.findById(20)).thenReturn(gorro);
         when(usuarioProductoDAO.findByUsuarioYProducto(1, 20)).thenReturn(null);
         when(usuarioMonedaService.consultarSaldo(1)).thenReturn(1000);
 

@@ -222,8 +222,8 @@ ninguna fila de `usuario_equipado` en un sitio viejo.
 `0.65.0` o más recibe `OBJETO_ALFOMBRA_REDONDA` ya puesta en la casilla `alfombra`, con su
 movimiento `REGALO` («Alfombra de bienvenida»). Va en
 `ProductoService.otorgarIdentidadElegida(usuario, productoId, versionCore)`,
-después de la comida, con las mismas reglas: nunca tumba la elección, no usa
-`otorgarProducto` y avisa en el log si la alfombra no está activa. Sin la
+después de la comida, con las mismas reglas: nunca tumba la elección
+y avisa en el log si la alfombra no está activa. Sin la
 cabecera `X-Norday-Core` (o con un core anterior) no se regala: la APK vieja no
 sabe pintarla, y el inventario no se filtra por core, así que sin esa
 comprobación recibiría una alfombra invisible. El core nuevo la conseguirá al
@@ -308,7 +308,7 @@ comentada en su initializer con fecha y motivo.
 | `ESCUDO_RACHA` | 24-ago-2026 | Se vendía sin estar implementado (migración V6) |
 | `INTERACCION_RESENA` | 24-ago-2026 | Premiar la reseña va contra la política de Google Play (V7). El diálogo de reseña sigue en la app; sólo se quita la recompensa |
 | `TEMA_ALBA` | 6-sep-2026 | Se sale a Google Play con tres identidades: Profundidad, Neotokyo+ y Dulce |
-| Los diez `AVATAR_*` | 15-sep-2026 | No encajaban con la app. El esqueleto sigue en `norday_flutter_core` |
+| Los diez `AVATAR_*` | 15-sep-2026 | No encajaban con la app. Borrados del todo, del core (0.67.0) y de aquí, con el endpoint que los regalaba (D-120): no se reactivan |
 | `IDENTIDAD_ALBA` | 17-sep-2026 | Inalcanzable sin `TEMA_ALBA` |
 
 Para retirar un logro o producto genérico basta con sacarlo del array de
@@ -337,11 +337,10 @@ El usuario elige identidad (tema visual) la primera vez que entra:
 `POST /api/gamificacion/identidad/elegir/{usuarioId}/{productoId}` →
 `otorgarIdentidadElegida`, que otorga **y** equipa en un solo paso.
 
-**No reutilizar `otorgarProducto` para esto.** Su guarda solo impide repetir
-el *mismo* producto: llamándola cuatro veces con códigos distintos se
-conseguían las cuatro identidades gratis (4000 monedas). La guarda correcta
-es "¿ya tiene *alguna* de categoría Tema?", y para eso está
-`poseeAlgunoDeCategoria` en el DAO.
+**La guarda es "¿ya tiene *alguna* de categoría Tema?"**
+(`poseeAlgunoDeCategoria`, en el DAO), no "¿ya tiene *esta*?": con la segunda,
+llamando varias veces con códigos distintos se conseguían todas las identidades
+gratis.
 
 `asegurarIdentidad` es la red de seguridad: si un usuario llega sin ninguna
 identidad, le otorga `TEMA_PROFUNDIDAD`.

@@ -74,8 +74,8 @@ class UsuarioProductoDAOTest {
     }
 
     @Test
-    void usuarioConAvatarPeroNingunTema() {
-        adquirirProducto(usuario, "Avatar");
+    void usuarioConUnaPrendaPeroNingunTema() {
+        adquirirProducto(usuario, "Cabeza");
         em.flush();
 
         boolean posee = usuarioProductoDAO.poseeAlgunoDeCategoria(usuario.getUsuarioId(), "Tema");

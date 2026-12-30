@@ -134,37 +134,9 @@ public class GamificacionController extends ControladorAutorizado {
         ));
     }
 
-    @PostMapping("/productos/otorgar/{usuarioId}/{productoId}")
-    public ResponseEntity<?> otorgarProducto(@PathVariable int usuarioId, @PathVariable int productoId,
-                                             Authentication authentication) {
-        if (!esElUsuarioAutenticado(usuarioId, authentication)) {
-            return prohibido();
-        }
-        Usuario usuario = usuarioService.buscarPorId(usuarioId);
-        if (usuario == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Usuario no encontrado");
-        }
-        // "Otorgar" es un regalo: a diferencia de comprarProducto, nunca cobra
-        // monedas. El único uso real hoy es SelectorAvatarGratis (elegir un
-        // avatar gratis en el onboarding), así que se restringe a esa
-        // categoría; si no, cualquiera podría autorregalarse cualquier
-        // producto de pago, temas incluidos, sin gastar nada.
-        Producto producto = productoService.buscarPorId(productoId);
-        if (producto == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Producto no encontrado");
-        }
-        if (!"Avatar".equals(producto.getCategoria())) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body("Solo los avatares pueden otorgarse gratis por esta vía");
-        }
-        productoService.otorgarProducto(usuario, productoId);
-        return ResponseEntity.ok("Producto otorgado correctamente");
-    }
-
     /**
-     * Elección de identidad en el onboarding. Endpoint aparte del de otorgar
-     * porque la regla es distinta: una sola vez por cuenta, y solo de la
-     * categoría Tema.
+     * Elección de identidad en el onboarding: gratis, una sola vez por cuenta
+     * y solo de la categoría Tema.
      */
     @PostMapping("/identidad/elegir/{usuarioId}/{productoId}")
     public ResponseEntity<?> elegirIdentidad(@PathVariable int usuarioId,

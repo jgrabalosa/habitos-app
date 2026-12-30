@@ -5,6 +5,7 @@ import com.norday.core.security.JwtUtil;
 import com.norday.core.service.UsuarioService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -95,8 +96,6 @@ class AutorizacionPorUsuarioTest {
                 Arguments.of("GET",    "/api/gamificacion/logros/progreso/%d"),
                 Arguments.of("GET",    "/api/gamificacion/productos/usuario/%d"),
                 Arguments.of("POST",   "/api/gamificacion/productos/comprar/%d/1"),
-                // Un producto que no existe: con uno de pago contesta 403 por no ser gratis.
-                Arguments.of("POST",   "/api/gamificacion/productos/otorgar/%d/0"),
                 Arguments.of("POST",   "/api/gamificacion/identidad/elegir/%d/1"),
                 Arguments.of("POST",   "/api/gamificacion/productos/equipar/%d/1"),
                 Arguments.of("POST",   "/api/gamificacion/productos/desequipar/%d/1"),
@@ -149,5 +148,15 @@ class AutorizacionPorUsuarioTest {
         int estado = lanzar(metodo, plantilla, titular).getResponse().getStatus();
         assertNotEquals(403, estado);
         assertNotEquals(401, estado);
+    }
+
+    /**
+     * «Otorgar» regalaba un avatar sin cobrarlo; se quito con ellos (D-120).
+     * Con el id propio y un producto cualquiera, la ruta ya no existe.
+     */
+    @Test
+    void otorgarGratis_yaNoExiste() throws Exception {
+        int estado = lanzar("POST", "/api/gamificacion/productos/otorgar/%d/1", titular).getResponse().getStatus();
+        assertEquals(404, estado);
     }
 }

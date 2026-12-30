@@ -290,43 +290,6 @@ public class ProductoService {
     }
 
     @Transactional
-    public void otorgarProducto(Usuario usuario, int productoId) {
-        bloquearUsuario(usuario);
-        Producto producto = productoDAO.findById(productoId);
-        if (producto == null || !producto.isActivo()) {
-            throw new PeticionInvalidaException("Producto no disponible");
-        }
-
-        UsuarioProducto existente = usuarioProductoDAO.findByUsuarioYProducto(
-                usuario.getUsuarioId(), productoId);
-
-        if (existente != null && "EQUIPABLE".equals(producto.getTipo())) {
-            throw new ConflictoException("Ya tienes este producto");
-        }
-
-        if (existente != null && "CONSUMIBLE".equals(producto.getTipo())) {
-            existente.setCantidad(existente.getCantidad() + 1);
-            usuarioProductoDAO.update(existente);
-        } else {
-            UsuarioProducto nuevo = new UsuarioProducto(usuario, producto, 1);
-            usuarioProductoDAO.save(nuevo);
-        }
-
-        usuarioMonedaService.registrarMovimiento(
-                usuario, 0, "REGALO", productoId,
-                "Regalo: " + producto.getNombre()
-        );
-
-        // Hoy esta llamada no se ejecuta nunca con una identidad:
-        // GamificacionController rechaza cualquier categoría que no sea
-        // "Avatar" antes de llegar aquí. Se conserva a propósito. Este método
-        // es público y si el controlador dejara pasar un Tema, quitarla
-        // significaría dejar de otorgar el logro en silencio, que es
-        // exactamente el tipo de fallo que no da la cara.
-        otorgarLogroDeIdentidad(usuario, producto);
-    }
-
-    @Transactional
     public List<String> equiparProducto(Usuario usuario, int productoId) {
         // Equipar una identidad concede su logro: como el resto de la tienda.
         bloquearUsuario(usuario);
@@ -560,11 +523,10 @@ public class ProductoService {
     }
 
     /**
-     * Identidad gratuita del onboarding. NO reutiliza otorgarProducto a
-     * propósito: aquella solo impide repetir el mismo producto, así que
-     * llamándola cuatro veces con códigos distintos se conseguían las cuatro
-     * identidades gratis. Aquí la guarda es "¿ya tiene ALGUNA?", que es la
-     * regla real: una y solo una, la primera vez.
+     * Identidad gratuita del onboarding. La guarda es "¿ya tiene ALGUNA?" y no
+     * "¿ya tiene esta?": con la segunda, llamando varias veces con códigos
+     * distintos se conseguían todas las identidades gratis. Una y solo una,
+     * la primera vez.
      *
      * Equipa además de otorgar: si solo otorgara, el usuario elegiría en el
      * onboarding y la app seguiría con el aspecto por defecto. Se marca
@@ -621,9 +583,8 @@ public class ProductoService {
      * una alfombra invisible. El core nuevo la conseguirá al abrir la casa
      * (T-068b). Sin cabecera, no sale: es lo normal y no se avisa.
      *
-     * Las mismas reglas que la comida: nunca tumba la elección, no usa
-     * otorgarProducto (que lanza excepción y marcaría la transacción entera), y
-     * se avisa en el log si la alfombra no está en el catálogo activo.
+     * Las mismas reglas que la comida: nunca tumba la elección (una excepción
+     * marcaría la transacción entera), y se avisa en el log si la alfombra no está en el catálogo activo.
      */
     private void regalarAlfombraDeBienvenida(Usuario usuario, String versionCore) {
         Producto alfombra = productoDAO.findByCodigo(CODIGO_ALFOMBRA_BIENVENIDA);
@@ -660,8 +621,7 @@ public class ProductoService {
      *
      * Nunca puede tumbar la elección de identidad: si la comida no está en
      * el catálogo activo, se avisa en el log y se sigue, igual que
-     * asegurarIdentidad. No reutiliza otorgarProducto porque ése lanza
-     * excepción y marcaría la transacción entera.
+     * asegurarIdentidad: una excepción marcaría la transacción entera.
      *
      * La red de seguridad (asegurarIdentidad) no la regala a propósito:
      * quien llega por ahí no ha visto el onboarding.
