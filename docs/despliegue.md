@@ -235,6 +235,21 @@ seguridad de la cuenta:
 (uno anterior no borra `usuario_temario`, y la baja de quien tenga filas ahí fallaría):
 si algo falla, se arregla hacia delante o se restaura un backup (`docs/backups.md`).
 
+### Spring Boot 4.2.1 (sin desplegar)
+
+En la rama `wip-spring-boot-4`. No trae migraciones ni cambia ningún endpoint: el jar
+anterior funciona con la misma base, así que la vuelta atrás es volver a poner el jar.
+
+- **Jackson 3** viene con otros valores por defecto (ordena los campos, rechaza un `null`
+  en un primitivo). `spring.jackson.use-jackson2-defaults=true` deja los de siempre, y va
+  en `application-default.properties` **y** en `application-staging.properties`: con el
+  perfil `staging` el primero no se lee. Lo vigila `ContratoJsonTest`.
+- Las consultas nativas devuelven `LocalDate`, no `java.sql.Date` (Hibernate 7).
+- **Antes de staging:** mirar que el `application.properties` de cada máquina no lleva
+  ninguna propiedad `spring.*` renombrada (en el arranque no avisa: simplemente no hace nada).
+- **En staging:** entrar con contraseña y con Google desde las dos apps, completar un
+  hábito, cerrar una sesión de Focus y recibir un aviso (Firebase) y un correo.
+
 `version_app` en producción (30-dic-2026): `habitos`, mínima 13 y recomendada
 14; `enfoque` y `conocimiento`, mínima 1.
 

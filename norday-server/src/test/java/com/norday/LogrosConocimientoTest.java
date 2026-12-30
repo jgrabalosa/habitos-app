@@ -1,7 +1,7 @@
 package com.norday;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.norday.conocimiento.config.LogrosConocimientoInitializer;
 import com.norday.conocimiento.model.Categoria;
 import com.norday.conocimiento.model.LecturaPildora;
@@ -29,7 +29,7 @@ import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
@@ -397,7 +397,7 @@ class LogrosConocimientoTest {
         List<String> resumen = new java.util.ArrayList<>();
         for (JsonNode s : series) {
             resumen.add(s.get("serie").asText() + " " + s.get("valor").asInt() + " "
-                    + s.get("medalla").asText() + " " + s.get("siguiente").get("faltan").asInt());
+                    + (s.get("medalla").isNull() ? null : s.get("medalla").asText()) + " " + s.get("siguiente").get("faltan").asInt());
         }
         // Hace 12 y hace 2 días: sin racha hoy, dos días, una ruta entera de cinco.
         assertEquals(List.of("CONO_MEMORIA 5 null 5", "CONO_ACIERTOS 10 null 40", "CONO_RACHA 0 null 3",

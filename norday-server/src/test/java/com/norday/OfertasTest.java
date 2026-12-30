@@ -1,7 +1,7 @@
 package com.norday;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.norday.core.model.Usuario;
 import com.norday.core.security.JwtUtil;
 import com.norday.core.service.UsuarioService;
@@ -14,7 +14,7 @@ import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -102,7 +102,7 @@ class OfertasTest {
 
     private static Set<String> campos(JsonNode nodo) {
         Set<String> campos = new HashSet<>();
-        nodo.fieldNames().forEachRemaining(campos::add);
+        campos.addAll(nodo.propertyNames());
         return campos;
     }
 
