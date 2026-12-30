@@ -488,8 +488,8 @@ recargar.
 
 **La web ya no sale de este repo.** Desde el 23-dic-2026 a las 09:16 la sirve Caddy
 como ficheros, desde `/var/www/norday-web`, con lo que hay en el repositorio público
-[`norday-web`](https://github.com/jgrabalosa/norday-web) (`main`, `f6c8717`). Ni pasa
-por Spring ni se despliega con el backend.
+[`norday-web`](https://github.com/jgrabalosa/norday-web) (`main`; lo último publicado,
+`54e0bf9`, el 30-dic-2026). Ni pasa por Spring ni se despliega con el backend.
 
 - **Publicarla** (en el VPS, como `root`, con los cambios ya en `main`): los comandos,
   en el `README.md` de ese repo. Es `tools/servir/publicar.sh <commit>`: comprueba lo
