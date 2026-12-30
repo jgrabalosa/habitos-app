@@ -206,11 +206,12 @@ _Al día el 30-dic-2026._
 
 | | Commit | Migración | Desde |
 |---|---|---|---|
-| Producción | `e416c50` (`main`) | V55 | 30-dic-2026, 00:19 |
-| Staging | `a8404f4` (el mismo contenido) | V55 | 29-dic-2026, 23:43 |
+| Producción | `0cc0cb4` (`main`) | V55 | 30-dic-2026, 01:23 |
+| Staging | `0cc0cb4` (`main`) | V55 | 30-dic-2026, 01:16 |
 
-**No queda nada pendiente de producción.** Lo que trajo la última salida, con Norday
-Conocimiento y la seguridad de la cuenta:
+**No queda nada pendiente de producción.** Lo último (01:23) solo cambió las dos páginas
+legales. Lo que trajo la salida de antes (`e416c50`, 00:19), con Norday Conocimiento y la
+seguridad de la cuenta:
 
 | Migración | Qué trae |
 |---|---|
