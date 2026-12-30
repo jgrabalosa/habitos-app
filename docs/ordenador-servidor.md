@@ -29,8 +29,7 @@ Funciones actuales:
 - **El robot automatizador** (usuario `robot`): otra instalación de Hermes,
   con sus propios perfiles, más Claude Code. Ver la sección 15.
 - Clones locales de los repositorios de Norday.
-- Destino doméstico previsto para determinados backups.
-- Montaje de Google Drive mediante `rclone` para acceder a las notas de Obsidian/Conocimiento.
+- Las notas de Obsidian/Conocimiento, sincronizadas con Syncthing (sección 6).
 
 Hermes está actualmente orientado a convertirse en el **agente principal de Marketing, estrategia, investigación, contenido y publicación en RRSS de Norday**.
 
@@ -207,30 +206,17 @@ Las reglas concretas de trabajo de Hermes deben prevalecer sobre las antiguas in
 
 ---
 
-## 6. Google Drive / rclone
+## 6. Las notas: Syncthing
 
-Las notas de Obsidian/Conocimiento se encuentran actualmente en:
-
-```text
-/home/quim/GoogleDrive/Conocimiento
-```
-
-Comprobación:
+Las notas de Obsidian/Conocimiento están en `/home/quim/sync/Conocimiento` y las
+sincroniza **Syncthing** (servicio de usuario `syncthing.service` de `quim`; su
+página, solo en local, en el puerto 8384). Comprobación, como `quim`:
 
 ```bash
-ls -la ~/GoogleDrive
+systemctl --user status syncthing.service
 ```
 
-Servicio actualmente documentado para el montaje:
-
-```bash
-sudo systemctl status rclone-gdrive.service
-sudo systemctl restart rclone-gdrive.service
-```
-
-Existe una comprobación pendiente sobre el remoto y sobre el alcance real de las credenciales de `rclone`.
-
-No se debe ejecutar ninguna eliminación o modificación del remoto `gdrive` hasta comprobar que corresponde al entorno correcto.
+`rclone` y el montaje de Google Drive ya no están (mirado el 30-dic-2026).
 
 ---
 
@@ -293,20 +279,9 @@ desde el usuario `quim` con `sudo` (sección 15). `robot` no está en el grupo
 
 ## 10. Backups
 
-El servidor forma parte de la estrategia doméstica de almacenamiento de backups.
-
-La situación exacta de:
-
-- backups locales,
-- backups del VPS,
-- espacio disponible,
-- frecuencia,
-- segunda copia,
-- credenciales utilizadas,
-
-queda pendiente de comprobación.
-
-No se deben asumir como actuales las configuraciones descritas en documentación histórica hasta verificarlas en el servidor.
+**En la carpeta de `quim` de este ordenador no se han encontrado copias del VPS**
+(mirado el 30-dic-2026). Las del VPS están en el propio VPS y en el Windows de
+Quim: `docs/backups.md`.
 
 Del robot hay una copia de su configuración, sin secretos, en `servidor/` del
 repositorio privado `norday-robot` (ver la sección 15): con ella se puede
@@ -325,7 +300,6 @@ Los siguientes puntos requieren auditoría antes de considerarse cerrados:
 - [ ] Determinar qué permisos necesita realmente Hermes Marketing.
 - [ ] Separar, si es necesario, permisos de lectura y escritura.
 - [ ] Revisar usuario Linux utilizado por Hermes.
-- [ ] Revisar alcance de las credenciales de `rclone`.
 - [ ] Revisar acceso a backups.
 - [ ] Revisar configuración SSH.
 - [ ] Revisar acceso desde fuera de la red local.
@@ -444,10 +418,9 @@ Las decisiones propias deben distinguirse de las recomendaciones oficiales.
 ### Servidor
 
 - [ ] Revisar configuración SSH.
-- [ ] Revisar reserva de IP.
-- [ ] Auditar espacio de disco.
+- [x] La IP es fija, puesta en el propio ordenador (30-dic-2026).
+- [x] Espacio de disco: ocupado el 10 % (30-dic-2026).
 - [ ] Auditar backups.
-- [ ] Auditar `rclone`.
 - [ ] Auditar permisos y credenciales.
 
 ### GitHub
