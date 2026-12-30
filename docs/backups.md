@@ -88,24 +88,25 @@ eso el script comprueba además la antigüedad de la última copia.
 
 Una vez al mes, y después de cada migración de Flyway que cambie el esquema.
 
-**Última: 20-dic-2026**, en el VPS, sobre una base desechable
+**Última: 30-dic-2026**, en el VPS, sobre una base desechable
 (`habitos_restore_prueba`, creada y borrada en el mismo PostgreSQL 18 de
-producción, sin tocar `habitos_db`). Dos dumps:
-- `habitos_db_2026-12-20_2035.dump`, el de justo antes de la V50 y la V51:
-  `pg_restore --no-owner --no-acl --exit-on-error` sin error, 42 tablas en el
-  dump y 42 en la base, Flyway en la 49 con `success = t`, y los 30 usuarios
-  dados de alta antes del dump, idénticos por ID y fecha de alta (mismo
-  `md5` de `string_agg(usuario_id||'/'||fecha_registro)` en las dos bases).
-- `habitos_db_2026-12-20_2258.dump`, el primero con la V51: sin error, 42
-  tablas, Flyway en la 51 con `t`, 31 usuarios con el mismo `md5` que
-  producción, 1.009 registros y 3 respuestas de «¿Cómo nos conociste?», igual
-  que producción.
+producción, que solo se leyó), con `habitos_db_2026-12-30_0300.dump`, el
+primero del cron con la V55: `pg_restore --no-owner --no-acl --exit-on-error`
+sin error, 46 tablas, las mismas que producción, Flyway en la 55 con
+`success = t`, 37 usuarios y 1.134 registros. Comparado a las 19:37 por ID de
+usuario y por filas de cada tabla: solo lo que había cambiado desde las 03:00
+(cinco altas, una baja y la actividad del día).
 
-**Toca hacer la siguiente:** el 30-dic-2026 entraron en producción de la V52 a la
-V55, que cambian el esquema. Después, una al mes. Anotar aquí cada una con su fecha y sus cifras: sin eso no se sabe si
-toca.
+**La siguiente:** en un mes, o antes si una migración cambia el esquema. Anotar aquí cada una
+con su fecha y sus cifras: sin eso no se sabe si toca.
 
-Anterior: 24-nov-2026, con `habitos_db_2026-11-24_0300.dump` en Windows (30
+**Contar las tablas de un dump:** `pg_restore -l <dump> | grep -cE '^[0-9]+; [0-9]+ [0-9]+ TABLE [a-z_]+ '`.
+Con un simple `grep ' TABLE '` entran también los datos, los permisos (`ACL`) y los
+comentarios: el 30-dic salían 53 en vez de 46.
+
+Anterior: 20-dic-2026, igual, con dos dumps: el de las 20:35 (Flyway 49, 30
+usuarios) y el de las 22:58 (Flyway 51, 31 usuarios, 1.009 registros), 42
+tablas en los dos y todo como producción. Antes, 24-nov-2026, con `habitos_db_2026-11-24_0300.dump` en Windows (30
 tablas, Flyway 33, 28 usuarios idénticos por ID, 95 hábitos, 828 registros).
 Más antiguas: 24-sep-2026, `habitos_db_2026-09-24_0300.dump`, 21 tablas,
 Flyway 13, 6 usuarios, 10 hábitos y 11 registros (el único usuario que
