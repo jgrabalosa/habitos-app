@@ -223,8 +223,9 @@ seguridad de la cuenta:
 - **La V54 quita** `/hoy`, `/rutas`, `/cola`, `/categorias`, `/preferencias` y las listas
   viejas de `/pildoras`: una APK de Norday Conocimiento anterior al 28-dic-2026 no
   funciona con ella. A Norday Habits y Norday Focus no les cambia nada de eso.
-- **En staging hay dos píldoras de ejemplo; en producción, aún ninguna de verdad.**
-  Cuando haya píldoras nuevas, se importa el contenido (arriba).
+- **En staging están las 57 píldoras de la primera versión** (30-dic-2026), y las dos de
+  ejemplo, retiradas. En producción, aún ninguna de verdad: se importan (arriba) cuando
+  Quim las apruebe.
 - A producción, por `main` y con el sí de Quim.
 - **La V55 no necesita APK nueva** y el jar anterior funciona con ella. Lo único que nota
   quien tenga la app publicada: al cambiar la contraseña, tiene que volver a entrar.
