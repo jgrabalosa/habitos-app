@@ -1,6 +1,6 @@
 # Ordenador-Servidor
 
-_Actualizado el 20-nov-2026. Estado real del servidor local, de Hermes y del robot automatizador._
+_Actualizado el 30-dic-2026 en lo de marketing (Hermes y n8n); lo demás, del 20-nov-2026._
 
 ## 1. Qué es cada máquina
 
@@ -25,16 +25,15 @@ quim@<ip-del-servidor>
 
 Funciones actuales:
 
-- **Hermes**, agente local conectado a Telegram (usuario `quim`).
+- **El robot de marketing** (usuario `quim`): n8n lleva la cadena y Telegram, y
+  Hermes escribe, dibuja y revisa las piezas. Ver la sección 2.
 - **El robot automatizador** (usuario `robot`): otra instalación de Hermes,
   con sus propios perfiles, más Claude Code. Ver la sección 15.
 - Clones locales de los repositorios de Norday.
 - Destino doméstico previsto para determinados backups.
 - Montaje de Google Drive mediante `rclone` para acceder a las notas de Obsidian/Conocimiento.
 
-Hermes está actualmente orientado a convertirse en el **agente principal de Marketing, estrategia, investigación, contenido y publicación en RRSS de Norday**.
-
-La arquitectura inicial mantiene **un único Hermes principal**. No se crean subagentes hasta que exista una necesidad real que justifique separarlos.
+El robot de marketing **está en marcha**: prepara y publica cada semana las redes de Norday, y Quim aprueba cada pieza. Es una sola instalación de Hermes, con un perfil por papel.
 
 Un futuro agente independiente de **Mantenimiento** podrá encargarse de la supervisión técnica de los repositorios. Su construcción queda para una fase posterior.
 
@@ -42,7 +41,7 @@ En la máquina hay dos usuarios Linux con trabajo propio:
 
 | Usuario | Qué corre | Servicio |
 |---|---|---|
-| `quim` | Hermes de marketing | `hermes-gateway.service` (`systemd --user`) |
+| `quim` | Robot de marketing: Hermes y n8n | `hermes-gateway.service` (`systemd --user`) y el contenedor `n8n` (Docker) |
 | `robot` | Robot automatizador | `norday-robot-gateway.service` (de sistema) |
 
 Los dos no comparten nada: cada uno tiene su propia instalación de Hermes,
@@ -87,27 +86,22 @@ systemctl --user is-enabled hermes-gateway.service
 systemctl --user is-active hermes-gateway.service
 ```
 
-El gateway utiliza Telegram como interfaz y dispone de procesos auxiliares relacionados con `browser-use`.
-
-### Arquitectura funcional prevista
+### Cómo trabaja con n8n
 
 ```text
-                         HERMES
-                           │
-          ┌────────────────┼────────────────┐
-          │                │                │
-      Marketing       Estrategia       Investigación
-          │                │                │
-          └────────────────┼────────────────┘
-                           │
-                       Contenido
-                           │
-                         RRSS
-                           │
-                    Joaquim aprueba
+Telegram ── n8n (plan, cola, montaje y reparto) ── Buffer y Zernio ── redes
+                       │
+                    Hermes (escribe, dibuja y revisa)
 ```
 
-La prioridad actual es terminar y validar este Hermes principal antes de construir agentes independientes.
+- **n8n**, en Docker (`~/n8n`), solo en `localhost:5678`: se entra por un túnel
+  SSH. Guarda solo un commit de sus flujos cada noche.
+- **Hermes** está fijado en la v0.23.1: no se lanza `hermes update`.
+- **Las skills de Norday** viven en `~/norday/skills`, una sola copia.
+- **Nada sale sin el sí de Quim**, y lo aprobado se suelta la noche antes.
+
+El detalle (flujos, tablas, cómo se cambia y el registro de cambios) está en
+`~/n8n/ROBOT.md`, en el propio servidor. Aquí no se repite.
 
 ---
 
@@ -351,20 +345,8 @@ El robot ya está separado del usuario `quim`:
 
 ### Actual
 
-```text
-                    Telegram
-                       │
-                       ▼
-                 Hermes Gateway
-                       │
-             systemd --user
-                       │
-              Hermes principal
-                       │
-       ┌───────────────┼───────────────┐
-       │               │               │
-   Knowledge         Skills          Tools
-```
+El robot de marketing (n8n y Hermes), como se explica en la sección 2, y el robot
+automatizador, en la sección 15.
 
 ### Futuro
 
@@ -394,7 +376,7 @@ Inicialmente no deberá:
 - hacer push,
 - modificar producción.
 
-La construcción de este agente queda pospuesta hasta terminar Hermes Marketing/RRSS.
+La construcción de este agente queda pospuesta, sin fecha.
 
 ---
 
@@ -467,7 +449,7 @@ Las decisiones propias deben distinguirse de las recomendaciones oficiales.
 - [ ] Auditar errores actuales del gateway.
 - [ ] Completar auditoría de comportamiento.
 - [ ] Completar Ground Truth.
-- [ ] Construir Hermes Marketing/RRSS.
+- [x] Construir Hermes Marketing/RRSS (en marcha; su documentación, en `~/n8n/ROBOT.md`).
 
 ### Robot
 
@@ -479,7 +461,7 @@ Las decisiones propias deben distinguirse de las recomendaciones oficiales.
 
 ### Arquitectura futura
 
-- [x] Mantener inicialmente un único Hermes principal.
+- [x] Una sola instalación de Hermes para marketing, con un perfil por papel.
 - [ ] Definir y construir agente de Mantenimiento en una fase posterior.
 
 ---
